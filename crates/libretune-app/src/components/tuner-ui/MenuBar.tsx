@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect, useCallback, CSSProperties, KeyboardEvent } from 'react';
 import { Check } from 'lucide-react';
 import { MenuItem } from './TunerLayout';
+import { splitMenuMnemonic } from '../../utils/menuMnemonic';
 import './MenuBar.css';
 
 interface MenuBarProps {
@@ -27,20 +28,8 @@ export function MenuBar({ items }: MenuBarProps) {
     }
   }, []);
 
-  // Parse accelerator from label (e.g., "&File" -> { label: "File", accelerator: "F" })
-  const parseLabel = (label: string) => {
-    const match = label.match(/&(.)/);
-    if (match) {
-      const char = match[1];
-      const parts = label.split('&' + char);
-      return {
-        before: parts[0],
-        accelerator: char,
-        after: parts.slice(1).join(char),
-      };
-    }
-    return { before: label, accelerator: null, after: '' };
-  };
+  // Access-key parsing lives in utils/menuMnemonic so the sidebar/tab titles
+  // (which strip the marker) and this underlined rendering stay in lockstep.
 
   // Close menu when clicking outside
   useEffect(() => {
@@ -62,7 +51,7 @@ export function MenuBar({ items }: MenuBarProps) {
       if (e.altKey && !e.ctrlKey && !e.metaKey) {
         const key = e.key.toLowerCase();
         const index = items.findIndex((item) => {
-          const parsed = parseLabel(item.label);
+          const parsed = splitMenuMnemonic(item.label);
           return parsed.accelerator?.toLowerCase() === key;
         });
         if (index !== -1) {
@@ -175,7 +164,7 @@ export function MenuBar({ items }: MenuBarProps) {
               />
             );
           }
-          const parsed = parseLabel(item.label);
+          const parsed = splitMenuMnemonic(item.label);
           const isOpen = openMenuId === item.id;
 
           return (
@@ -341,24 +330,11 @@ function MenuDropdown({ items, onDismissAll, onCloseSubmenu, level = 0, style }:
   const parseMenuItem = (label: string) => {
     // Check for shortcut (e.g., "Save\tCtrl+S")
     const [text, shortcut] = label.split('\t');
-    const parsed = parseAccelerator(text);
+    const parsed = splitMenuMnemonic(text);
     return { ...parsed, shortcut };
   };
 
-  const parseAccelerator = (label: string) => {
-    const match = label.match(/&(.)/);
-    if (match) {
-      const char = match[1];
-      const parts = label.split('&' + char);
-      return {
-        before: parts[0],
-        accelerator: char,
-        after: parts.slice(1).join(char),
-      };
-    }
-    return { before: label, accelerator: null, after: '' };
-  };
-
+  
   return (
     <div
       className={`menu-dropdown menu-dropdown-level-${level}`}

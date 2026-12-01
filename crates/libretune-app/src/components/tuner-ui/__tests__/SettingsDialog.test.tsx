@@ -140,4 +140,45 @@ describe('SettingsDialog', () => {
 
     alertSpy.mockRestore();
   });
+
+  it('offers DeepSeek as a provider and the preset fills its defaults', async () => {
+    (invoke as unknown as any).mockImplementation((cmd: string) => {
+      if (cmd === 'get_settings') return Promise.resolve({});
+      if (cmd === 'get_available_channels') return Promise.resolve([]);
+      if (cmd === 'get_demo_mode') return Promise.resolve(false);
+      return Promise.resolve();
+    });
+
+    render(
+      <UnitPreferencesProvider>
+        <SettingsDialog theme={'dark'} isOpen={true} onClose={() => {}} onSettingsChange={() => {}} onThemeChange={() => {}} />
+      </UnitPreferencesProvider>
+    );
+
+    // Resolve the control sitting next to a FormField label in the AI section.
+    const controlFor = (labelText: string) => {
+      const label = screen.getByText(labelText);
+      return label.parentElement!.querySelector('select, input') as
+        | HTMLSelectElement
+        | HTMLInputElement;
+    };
+
+    // DeepSeek must be selectable directly, not only via the preset — the
+    // preset is a convenience, the provider list is the contract.
+    const providerSelect = controlFor('Provider') as HTMLSelectElement;
+    await waitFor(() =>
+      expect(
+        Array.from(providerSelect.options).map((o) => o.value)
+      ).toContain('deepseek')
+    );
+
+    // The preset must set the model (otherwise the assistant reports itself
+    // as unconfigured) and leave the base URL empty so the provider's own
+    // default (https://api.deepseek.com) applies.
+    fireEvent.change(controlFor('Preset'), { target: { value: 'deepseek' } });
+
+    await waitFor(() => expect((controlFor('Provider') as HTMLSelectElement).value).toBe('deepseek'));
+    expect((controlFor('Model') as HTMLInputElement).value).toBe('deepseek-flash');
+    expect((controlFor('Base URL') as HTMLInputElement).value).toBe('');
+  });
 });

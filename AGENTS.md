@@ -162,7 +162,7 @@ The project aims to provide professional ECU tuning workflow and functionality w
 
 ### 12. AI Assistant (Bring-Your-Own-LLM)
 - Core: `crates/libretune-core/src/agent/` (orchestrator, tools, context, summarize, safety, tiers, apply)
-- LLM providers: `crates/libretune-core/src/llm/` (Provider trait + native OpenAI/Anthropic/Google impls over reqwest)
+- LLM providers: `crates/libretune-core/src/llm/` (Provider trait + native OpenAI/Anthropic/Google impls over reqwest, plus DeepSeek on the OpenAI-compatible transport)
 - Backend commands: `crates/libretune-app/src-tauri/src/commands/agent.rs` (agent_status, agent_send_message, agent_apply_proposals)
 - Frontend: `crates/libretune-app/src/components/agent/` (AgentSidePanel, ChatPanel, ProposalQueue)
 - Features: docked side panel (resizable, pop-out-able), multi-turn read loop (ReadToolExecutor), per-item review queue with safety-tier badges, authority clamping, INI validation

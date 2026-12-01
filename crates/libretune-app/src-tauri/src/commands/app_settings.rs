@@ -170,7 +170,7 @@ pub(crate) struct Settings {
     /// User has acknowledged the "at your own risk" warning.
     #[serde(default = "default_false")]
     pub(crate) ai_risk_acknowledged: bool,
-    /// Provider protocol: "openai" | "anthropic" | "google".
+    /// Provider protocol: "openai" | "anthropic" | "google" | "deepseek".
     #[serde(default = "default_ai_provider")]
     pub(crate) ai_provider: String,
     /// Base URL (empty = provider default; or local endpoint like Ollama).

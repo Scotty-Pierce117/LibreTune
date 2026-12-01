@@ -35,8 +35,8 @@ burning to the ECU is always a separate manual step. See
 ### Do I need an OpenAI account to use the AI Assistant?
 
 No. The assistant is **bring-your-own-LLM**. You can use OpenAI, Anthropic,
-Google, or run a local model (e.g. via Ollama) so your data never leaves your
-machine. See [Providers](./features/ai-assistant.md#providers).
+Google, DeepSeek, or run a local model (e.g. via Ollama) so your data never
+leaves your machine. See [Providers](./features/ai-assistant.md#providers).
 
 ## Connection Issues
 

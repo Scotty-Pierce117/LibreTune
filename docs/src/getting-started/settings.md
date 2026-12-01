@@ -73,6 +73,12 @@ from the top bar**. They remain fully available in the **sidebar** (the
 permanent, collapsible navigation panel on the left). Toggle the sidebar via
 **View → Toggle Sidebar**.
 
+The same switch is reachable without opening Settings: **View → Show Tune
+Menus in Top Bar**. The menu item is a checkbox that always reflects the saved
+setting, so both places stay in sync. Hiding the top-bar copy is purely a
+layout choice — nothing is removed from the sidebar, and no ECU functionality
+is disabled.
+
 ---
 
 ## Connection Settings
@@ -313,6 +319,7 @@ usage details.
   Ollama, LM Studio, vLLM).
 - **Anthropic** — Claude models.
 - **Google** — Gemini models.
+- **DeepSeek** — `deepseek-flash` or `deepseek-v4-pro`.
 
 A **Preset** dropdown fills in the provider, base URL, and a suggested model
 in one click — including local presets (Ollama, LM Studio) that keep your

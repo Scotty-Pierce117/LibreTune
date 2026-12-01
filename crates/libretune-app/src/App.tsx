@@ -49,6 +49,8 @@ import { useLoading } from "./contexts/LoadingContext";
 import { useToast } from "./contexts/ToastContext";
 import { formatError } from "./utils/formatError";
 import { buildSidebarItems } from "./utils/buildSidebarItems";
+import { nextTabId } from "./utils/tabNavigation";
+import { stripMenuMnemonic } from "./utils/menuMnemonic";
 import { TabContentRouter } from "./components/TabContentRouter";
 import { useNativeMacMenu } from "./menus/useNativeMacMenu";
 import { buildMenuItems } from "./menus/buildMenuItems";
@@ -320,6 +322,48 @@ function AppContent() {
   const [tabs, setTabs] = useState<Tab[]>([]);
   const [activeTabId, setActiveTabId] = useState<string | null>(null);
   const [tabContents, setTabContents] = useState<Record<string, TabContent>>({});
+
+  // Tab handlers live here (rather than next to the render code further down)
+  // because `useGlobalShortcuts` needs `closeActiveTab` — and Ctrl+W must go
+  // through the very same close path as the tab bar's × button so non-closable
+  // tabs and the "focus the last remaining tab" fallback behave identically.
+  const handleTabSelect = useCallback((tabId: string) => {
+    setActiveTabId(tabId);
+  }, []);
+
+  const handleTabClose = useCallback(
+    (tabId: string) => {
+      // Don't close tabs marked as non-closable (e.g. Dashboard)
+      const tab = tabs.find((t) => t.id === tabId);
+      if (tab && tab.closable === false) return;
+
+      const newTabs = tabs.filter((t) => t.id !== tabId);
+      const newContents = { ...tabContents };
+      delete newContents[tabId];
+
+      setTabs(newTabs);
+      setTabContents(newContents);
+
+      if (activeTabId === tabId) {
+        setActiveTabId(newTabs[newTabs.length - 1]?.id || "dashboard");
+      }
+    },
+    [tabs, tabContents, activeTabId]
+  );
+
+  const closeActiveTab = useCallback(() => {
+    if (activeTabId) handleTabClose(activeTabId);
+  }, [activeTabId, handleTabClose]);
+
+  // Ctrl+Tab / Ctrl+Shift+Tab. Walks the strip in its on-screen order (the
+  // same array the tab bar renders) and wraps at both ends.
+  const cycleTab = useCallback(
+    (delta: 1 | -1) => {
+      const target = nextTabId(tabs, activeTabId, delta);
+      if (target) setActiveTabId(target);
+    },
+    [tabs, activeTabId]
+  );
 
   // Sidebar state
   const [sidebarVisible, setSidebarVisible] = useState(true);
@@ -833,6 +877,8 @@ function AppContent() {
     setLoadDialogOpen,
     setSaveDialogOpen,
     setBurnDialogOpen,
+    closeActiveTab,
+    cycleTab,
   });
 
   // User-configured cursor/trail colors → root CSS vars
@@ -1555,30 +1601,8 @@ function AppContent() {
   );
 
   // Call a stub backend command - shows "coming soon" toast on expected error
-  // Tab handlers
-  const handleTabSelect = useCallback((tabId: string) => {
-    setActiveTabId(tabId);
-  }, []);
-
-  const handleTabClose = useCallback(
-    (tabId: string) => {
-      // Don't close tabs marked as non-closable (e.g. Dashboard)
-      const tab = tabs.find((t) => t.id === tabId);
-      if (tab && tab.closable === false) return;
-
-      const newTabs = tabs.filter((t) => t.id !== tabId);
-      const newContents = { ...tabContents };
-      delete newContents[tabId];
-
-      setTabs(newTabs);
-      setTabContents(newContents);
-
-      if (activeTabId === tabId) {
-        setActiveTabId(newTabs[newTabs.length - 1]?.id || "dashboard");
-      }
-    },
-    [tabs, tabContents, activeTabId]
-  );
+  // Tab handlers: `handleTabSelect` / `handleTabClose` are defined next to the
+  // tabs state above so the Ctrl+W global shortcut can share them.
 
   const handleTabReorder = useCallback((newTabs: Tab[]) => {
     setTabs(newTabs);
@@ -1623,6 +1647,7 @@ function AppContent() {
     setMathChannelsDialogOpen, setAfrDelayTestOpen, setTpsCalibrationOpen, setBaseMapDialogOpen, setTableComparisonOpen,
     setTuneFileDiffOpen, setDynoOverlayOpen, setPluginPanelOpen, agentPanelVisible, setAgentPanelVisible, setConnectionDialogOpen,
     setUserManualOpen, setUserManualSection, setAboutDialogOpen, setSidebarVisible,
+    setShowEcuMenus: setShowEcuMenusInMenubar,
     setTheme, setTabs, setTabContents, setActiveTabId,
   }), [backendMenus, theme, sidebarVisible, showEcuMenusInMenubar, agentPanelVisible, status.state, ecuType, iniCapabilities, openTarget, handleStdTarget, openHelpTopic, currentProject, tuneModified, showToast, t, tabs, closeProject, handleCreateRestorePoint, setTheme]);
   const supportsNativeMacMenu = isTauri && /Mac/.test(navigator.platform);
@@ -1659,7 +1684,9 @@ function AppContent() {
     // Curves are accessed via their parent dialogs (e.g., Fuel > Injection configuration)
     const menuItems: SidebarNode[] = (backendMenus ?? []).map((menu) => ({
       id: menu.name,
-      label: menu.title.replace(/^&/, ""),
+      // INI titles carry their access key ("&Setup", "T&ools"); the sidebar is
+      // plain text, so strip the marker rather than showing a literal '&'.
+      label: stripMenuMnemonic(menu.title),
       type: "folder" as const,
       children: buildSidebarItems(menu.items, menu.name),
     }));

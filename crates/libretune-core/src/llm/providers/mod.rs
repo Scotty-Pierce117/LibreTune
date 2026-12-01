@@ -5,5 +5,6 @@
 
 pub mod anthropic;
 pub mod chatgpt;
+pub mod deepseek;
 pub mod google;
 pub mod openai;

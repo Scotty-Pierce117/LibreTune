@@ -212,6 +212,7 @@ pub async fn run_turn_observed(
             content: resp.content.clone(),
             tool_calls: resp.tool_calls.clone(),
             tool_name: None,
+            tool_call_id: None,
         });
 
         for tc in &reads {
@@ -229,12 +230,11 @@ pub async fn run_turn_observed(
                     )
                 }
             };
-            messages.push(Message {
-                role: crate::llm::types::MessageRole::Tool,
-                content: result,
-                tool_calls: Vec::new(),
-                tool_name: Some(tc.name.clone()),
-            });
+            messages.push(Message::tool_result(
+                tc.id.clone(),
+                tc.name.clone(),
+                result,
+            ));
         }
 
         // If we're about to hit the round cap, tell the model to wrap up —
@@ -741,6 +741,47 @@ mod tests {
             sent_wrap_up,
             "expected the final round's request to actually include the wrap-up instruction, got: {:#?}",
             last_request.messages
+        );
+    }
+
+    /// Regression test for the live `HTTP 422 ... messages[11]: missing field
+    /// tool_call_id` failure: every tool result fed back to the model must
+    /// carry the id of the assistant call it answers, or OpenAI-compatible
+    /// endpoints reject the whole request before the model ever runs.
+    #[tokio::test]
+    async fn tool_results_recall_the_assistant_call_id() {
+        let recorded: std::sync::Arc<std::sync::Mutex<Vec<ChatRequest>>> = Default::default();
+        let client = LlmClient::from_provider(Box::new(AlwaysReadsProvider {
+            requests: recorded.clone(),
+        }));
+
+        let inputs = OrchestratorInputs {
+            capability_tier: CapabilityTier::Config,
+            ..Default::default()
+        };
+        run_turn(&client, &inputs, &auth(), Some(&StubReadExecutor))
+            .await
+            .expect("turn should succeed");
+
+        let calls = recorded.lock().unwrap();
+        let second = calls.get(1).expect("second round should be sent");
+
+        let tool_result = second
+            .messages
+            .iter()
+            .find(|m| m.role == crate::llm::types::MessageRole::Tool)
+            .expect("the read tool's result must be fed back to the model");
+
+        // The mock provider always uses id "1".
+        assert_eq!(
+            tool_result.tool_call_id.as_deref(),
+            Some("1"),
+            "tool result must carry the assistant call id, got {tool_result:#?}"
+        );
+        assert_eq!(
+            tool_result.tool_name.as_deref(),
+            Some(tools::tool_names::LIST_TABLES),
+            "tool name is still needed for name-keyed protocols (Google)"
         );
     }
 }

@@ -25,6 +25,8 @@ export interface BuildMenuItemsDeps {
   /** When false, ECU-derived (INI) tuning menus are hidden from the menu bar
    *  (they remain available in the sidebar). */
   showEcuMenus: boolean;
+  /** Flip {@link showEcuMenus} from the View menu (persisted by App). */
+  setShowEcuMenus: (show: boolean) => void;
   tabs: Tab[];
   // Callbacks (closures from App)
   openTarget: (target: string, label?: string) => void;
@@ -84,6 +86,7 @@ export function buildMenuItems(deps: BuildMenuItemsDeps): TunerMenuItem[] {
     setMathChannelsDialogOpen, setAfrDelayTestOpen, setTpsCalibrationOpen, setBaseMapDialogOpen, setTableComparisonOpen,
     setTuneFileDiffOpen, setDynoOverlayOpen, setPluginPanelOpen, agentPanelVisible, setAgentPanelVisible, setConnectionDialogOpen,
     setUserManualOpen, setUserManualSection, setAboutDialogOpen, setSidebarVisible,
+    setShowEcuMenus,
     setTheme, setTabs, setTabContents, setActiveTabId,
   } = deps;
 
@@ -132,6 +135,16 @@ export function buildMenuItems(deps: BuildMenuItemsDeps): TunerMenuItem[] {
         setActiveTabId("dashboard");
       }},
       { id: "sidebar", label: t('view.toggleSidebar'), onClick: () => setSidebarVisible(!sidebarVisible) },
+      {
+        // The sidebar already carries the full INI menu tree, so the menu-bar
+        // copy is pure duplication for users who prefer the sidebar. Same
+        // setting as Settings → Appearance → Layout; the checkmark reads the
+        // live value so both surfaces stay in sync.
+        id: "ecu-menus-in-top-bar",
+        label: t('view.showTuneMenus'),
+        checked: showEcuMenus,
+        onClick: () => setShowEcuMenus(!showEcuMenus),
+      },
       { id: "sep1", label: "", separator: true },
       {
         id: "theme",

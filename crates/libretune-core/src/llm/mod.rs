@@ -19,7 +19,8 @@
 //! - [`provider`] — the [`Provider`] trait + a factory.
 //! - [`client`] — [`LlmClient`] holding a `reqwest::Client` and the selected
 //!   provider.
-//! - [`providers`] — concrete implementations (OpenAI, Anthropic, Google).
+//! - [`providers`] — concrete implementations (OpenAI, Anthropic, Google,
+//!   DeepSeek).
 
 pub mod client;
 pub mod provider;

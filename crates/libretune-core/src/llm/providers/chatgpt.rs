@@ -47,10 +47,14 @@ fn request_body(req: &ChatRequest, model: &str, reasoning: &Reasoning) -> Value 
     for message in &req.messages {
         match message.role {
             MessageRole::Tool => {
+                // Correlate by call id (two calls to the same tool in one
+                // assistant turn would otherwise be ambiguous). Falls back to
+                // nothing when the id is unknown, which drops the result —
+                // same as the previous name-keyed lookup did.
                 if let Some(call) = message
-                    .tool_name
+                    .tool_call_id
                     .as_deref()
-                    .and_then(|name| calls.get_mut(name))
+                    .and_then(|id| calls.get_mut(id))
                     .and_then(VecDeque::pop_front)
                 {
                     if let Some(items) = reasoning.get(&call.id) {
@@ -76,7 +80,7 @@ fn request_body(req: &ChatRequest, model: &str, reasoning: &Reasoning) -> Value 
                 }
                 calls.clear();
                 for call in &message.tool_calls {
-                    calls.entry(&call.name).or_default().push_back(call);
+                    calls.entry(&call.id).or_default().push_back(call);
                 }
             }
         }
@@ -277,6 +281,7 @@ mod tests {
                 content: "[\"veTable1\"]".into(),
                 tool_calls: Vec::new(),
                 tool_name: Some("list_tables".into()),
+                tool_call_id: Some("call_read".into()),
             },
         ]);
         request.max_tokens = Some(100);

@@ -6,7 +6,9 @@
 //! results via a `tool_result` content block.
 
 use crate::llm::provider::Provider;
-use crate::llm::types::{ChatRequest, ChatResponse, FinishReason, LlmError, MessageRole, ToolCall};
+use crate::llm::types::{
+    ChatRequest, ChatResponse, FinishReason, LlmError, Message, MessageRole, ToolCall,
+};
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
 
@@ -44,61 +46,9 @@ impl Provider for AnthropicProvider {
     }
 
     async fn chat(&self, req: &ChatRequest) -> Result<ChatResponse, LlmError> {
-        // Split out the system prompt (Anthropic wants it top-level).
-        let mut system: Option<String> = None;
-        let mut messages: Vec<AnthropicMessage> = Vec::new();
-        for m in &req.messages {
-            match m.role {
-                MessageRole::System => {
-                    // Concatenate multiple system messages.
-                    match &mut system {
-                        Some(s) => {
-                            s.push('\n');
-                            s.push_str(&m.content);
-                        }
-                        None => system = Some(m.content.clone()),
-                    }
-                }
-                MessageRole::User => messages.push(AnthropicMessage {
-                    role: "user".into(),
-                    content: vec![AnthropicContent::Text {
-                        text: m.content.clone(),
-                    }],
-                }),
-                MessageRole::Assistant => {
-                    // Assistant message may carry tool_calls.
-                    let mut blocks: Vec<AnthropicContent> =
-                        Vec::with_capacity(1 + m.tool_calls.len());
-                    if !m.content.is_empty() {
-                        blocks.push(AnthropicContent::Text {
-                            text: m.content.clone(),
-                        });
-                    }
-                    for tc in &m.tool_calls {
-                        blocks.push(AnthropicContent::ToolUse {
-                            id: tc.id.clone(),
-                            name: tc.name.clone(),
-                            input: serde_json::from_str(&tc.arguments).unwrap_or_default(),
-                        });
-                    }
-                    messages.push(AnthropicMessage {
-                        role: "assistant".into(),
-                        content: blocks,
-                    });
-                }
-                MessageRole::Tool => {
-                    // Tool result: Anthropic wraps it in a user message with a
-                    // tool_result content block.
-                    messages.push(AnthropicMessage {
-                        role: "user".into(),
-                        content: vec![AnthropicContent::ToolResult {
-                            tool_use_id: m.tool_name.clone().unwrap_or_default(),
-                            content: m.content.clone(),
-                        }],
-                    });
-                }
-            }
-        }
+        // Split out the system prompt (Anthropic wants it top-level) and
+        // translate the conversation.
+        let (system, messages) = to_anthropic_parts(&req.messages);
 
         let tools: Vec<AnthropicTool> = req
             .tools
@@ -138,6 +88,69 @@ impl Provider for AnthropicProvider {
         let parsed: AnthropicResponse = resp.json().await.map_err(LlmError::from)?;
         Ok(parsed.into_generic())
     }
+}
+
+/// Translate the generic conversation into Anthropic's shape: the system
+/// prompt is hoisted to the top level, and tool results become `user`
+/// messages carrying `tool_result` blocks keyed by the assistant's
+/// `tool_use` **id** (Anthropic does not accept the tool name there).
+fn to_anthropic_parts(messages: &[Message]) -> (Option<String>, Vec<AnthropicMessage>) {
+    let mut system: Option<String> = None;
+    let mut out: Vec<AnthropicMessage> = Vec::new();
+
+    for m in messages {
+        match m.role {
+            MessageRole::System => {
+                // Concatenate multiple system messages.
+                match &mut system {
+                    Some(s) => {
+                        s.push('\n');
+                        s.push_str(&m.content);
+                    }
+                    None => system = Some(m.content.clone()),
+                }
+            }
+            MessageRole::User => out.push(AnthropicMessage {
+                role: "user".into(),
+                content: vec![AnthropicContent::Text {
+                    text: m.content.clone(),
+                }],
+            }),
+            MessageRole::Assistant => {
+                // Assistant message may carry tool_calls.
+                let mut blocks: Vec<AnthropicContent> = Vec::with_capacity(1 + m.tool_calls.len());
+                if !m.content.is_empty() {
+                    blocks.push(AnthropicContent::Text {
+                        text: m.content.clone(),
+                    });
+                }
+                for tc in &m.tool_calls {
+                    blocks.push(AnthropicContent::ToolUse {
+                        id: tc.id.clone(),
+                        name: tc.name.clone(),
+                        input: serde_json::from_str(&tc.arguments).unwrap_or_default(),
+                    });
+                }
+                out.push(AnthropicMessage {
+                    role: "assistant".into(),
+                    content: blocks,
+                });
+            }
+            MessageRole::Tool => {
+                // Tool result: Anthropic wraps it in a user message with a
+                // tool_result content block.
+                out.push(AnthropicMessage {
+                    role: "user".into(),
+                    content: vec![AnthropicContent::ToolResult {
+                        tool_use_id: m.tool_call_id.clone().unwrap_or_default(),
+                        content: m.content.clone(),
+                    }],
+                });
+            }
+        }
+    }
+
+    (system, out)
 }
 
 fn map_status_error(status: reqwest::StatusCode, body: String) -> LlmError {
@@ -298,5 +311,34 @@ mod tests {
         assert_eq!(g.tool_calls.len(), 1);
         assert!(g.content.contains("launch control"));
         assert_eq!(g.usage.unwrap().total_tokens, 80);
+    }
+
+    /// Anthropic correlates a `tool_result` with the assistant's `tool_use`
+    /// block by id. Sending the tool *name* there (the previous behaviour)
+    /// makes the Messages API reject the request.
+    #[test]
+    fn tool_result_is_keyed_by_call_id_not_name() {
+        let mut assistant = Message::assistant("");
+        assistant.tool_calls.push(ToolCall {
+            id: "toolu_1".into(),
+            name: "list_tables".into(),
+            arguments: "{}".into(),
+        });
+        let messages = vec![
+            Message::system("be careful"),
+            assistant,
+            Message::tool_result("toolu_1", "list_tables", "[]"),
+        ];
+
+        let (system, out) = to_anthropic_parts(&messages);
+        assert_eq!(system.as_deref(), Some("be careful"));
+        assert_eq!(out.len(), 2, "assistant + tool result");
+
+        match &out[1].content[0] {
+            AnthropicContent::ToolResult { tool_use_id, .. } => {
+                assert_eq!(tool_use_id, "toolu_1")
+            }
+            _ => panic!("expected a tool_result block as the first content block"),
+        }
     }
 }

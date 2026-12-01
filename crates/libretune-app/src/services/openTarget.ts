@@ -11,6 +11,7 @@ import {
   toTunerTableData,
   toCurveData,
 } from "../types/app";
+import { stripMenuMnemonic } from "../utils/menuMnemonic";
 
 export interface OpenTargetDeps {
   tabs: Tab[];
@@ -26,9 +27,13 @@ export interface OpenTargetDeps {
 export async function openTargetImpl(
   deps: OpenTargetDeps,
   name: string,
-  title?: string,
+  rawTitle?: string,
   highlightTerm?: string,
 ): Promise<void> {
+  // Tab titles come straight from INI menu labels, which carry access-key
+  // markers ("&Setup", "T&ools"). A tab has no underline, so strip them or the
+  // '&' shows up literally in the tab bar.
+  const title = rawTitle === undefined ? undefined : stripMenuMnemonic(rawTitle);
   const {
     tabs, tabContents, iniCapabilities, setTabs, setTabContents, setActiveTabId,
     setPortEditorAssignments, showToast,

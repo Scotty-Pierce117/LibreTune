@@ -36,7 +36,8 @@ crates/libretune-core/src/
     └── providers/
         ├── openai.rs    # OpenAI Chat Completions (native protocol)
         ├── anthropic.rs # Anthropic Messages API (native protocol)
-        └── google.rs    # Google Gemini generateContent (native protocol)
+        ├── google.rs    # Google Gemini generateContent (native protocol)
+        └── deepseek.rs  # DeepSeek chat completions (OpenAI-compatible transport)
 ```
 
 The Tauri layer wraps these in `crates/libretune-app/src-tauri/src/commands/agent.rs`
@@ -103,7 +104,18 @@ Each concrete provider translates the generic `ChatRequest` to its wire format
 (OpenAI `tools[]`, Anthropic `tool_use` blocks, Gemini `functionDeclarations`),
 calls its endpoint via the shared `reqwest` client, and parses the response back
 into a generic `ChatResponse`. Adding a new provider requires only implementing
-this trait — no orchestrator changes.
+this trait — no orchestrator changes. DeepSeek is the exception that proves the
+rule: its API is OpenAI-compatible, so `providers/deepseek.rs` wraps
+`OpenAiProvider` and only supplies a different default base URL and provider
+name.
+
+Tool results are correlated **by id, not by name**: `Message::tool_call_id`
+carries the `ToolCall::id` the result answers, and each provider emits it in
+its own field — OpenAI/DeepSeek `tool_call_id`, Anthropic `tool_use_id`,
+ChatGPT-plan `call_id`. Google is the one that keys by `tool_name`. Dropping
+the id makes OpenAI-compatible endpoints reject the entire request with
+`missing field tool_call_id`, so `Message::tool_result(id, name, content)` is
+the constructor to use.
 
 ## The ReadToolExecutor Trait
 

@@ -37,7 +37,10 @@ impl OpenAiProvider {
         }
     }
 
-    fn endpoint(&self) -> String {
+    /// Fully-qualified chat-completions URL. `pub(crate)` because
+    /// [`super::deepseek::DeepSeekProvider`] reuses this transport and needs
+    /// the resolved URL for its own diagnostics/tests.
+    pub(crate) fn endpoint(&self) -> String {
         format!("{}/chat/completions", self.base_url)
     }
 }
@@ -175,12 +178,18 @@ impl OpenAiMessage {
                     .collect(),
             )
         };
+        let is_tool = matches!(m.role, MessageRole::Tool);
         Self {
             role: role.to_string(),
             content: Some(m.content.clone()),
             tool_calls,
-            tool_call_id: None,
-            name: m.tool_name.clone(),
+            // OpenAI-compatible wire format: a tool message is correlated to
+            // the assistant's tool call by `tool_call_id`, which is required.
+            tool_call_id: m.tool_call_id.clone(),
+            // The tool-message schema has no `name` field. Strict servers
+            // (DeepSeek deserializes into a typed struct) reject unknown
+            // fields, so only send the name on non-tool messages.
+            name: if is_tool { None } else { m.tool_name.clone() },
         }
     }
 }
@@ -336,5 +345,36 @@ mod tests {
         let s = serde_json::to_string(&m).unwrap();
         // empty tool_calls should be skipped entirely
         assert!(!s.contains("tool_calls"));
+    }
+
+    /// Regression test for the `HTTP 422 ... missing field tool_call_id`
+    /// rejection: OpenAI-compatible endpoints (DeepSeek included) require the
+    /// tool message to carry the id of the assistant call it answers.
+    #[test]
+    fn tool_message_serializes_call_id_and_omits_name() {
+        let m = Message::tool_result("call_abc", "list_tables", "[\"veTable1\"]");
+        let wire = serde_json::to_value(OpenAiMessage::from_generic(&m)).unwrap();
+
+        assert_eq!(wire["role"], "tool");
+        assert_eq!(wire["tool_call_id"], "call_abc");
+        // The tool message schema has no `name`; strict servers reject it.
+        assert!(
+            wire.get("name").is_none(),
+            "tool messages must not carry `name`: {wire}"
+        );
+    }
+
+    /// The assistant half of the pair must keep the same id, otherwise the
+    /// tool result references nothing.
+    #[test]
+    fn assistant_message_keeps_tool_call_ids() {
+        let mut m = Message::assistant("");
+        m.tool_calls.push(crate::llm::types::ToolCall {
+            id: "call_abc".into(),
+            name: "list_tables".into(),
+            arguments: "{}".into(),
+        });
+        let wire = serde_json::to_value(OpenAiMessage::from_generic(&m)).unwrap();
+        assert_eq!(wire["tool_calls"][0]["id"], "call_abc");
     }
 }

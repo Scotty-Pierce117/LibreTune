@@ -1085,6 +1085,9 @@ export function SettingsDialog({ isOpen, onClose, theme, onThemeChange, onSettin
                     case 'google':
                       apply('google', '', 'gemini-1.5-pro');
                       break;
+                    case 'deepseek':
+                      apply('deepseek', '', 'deepseek-flash');
+                      break;
                     case 'ollama':
                       apply('openai', 'http://localhost:11434/v1', 'llama3.1');
                       break;
@@ -1100,13 +1103,14 @@ export function SettingsDialog({ isOpen, onClose, theme, onThemeChange, onSettin
                 <option value="openai">OpenAI (cloud)</option>
                 <option value="anthropic">Anthropic Claude (cloud)</option>
                 <option value="google">Google Gemini (cloud)</option>
+                <option value="deepseek">DeepSeek (cloud)</option>
                 <option value="ollama">Ollama (local — data stays on this machine)</option>
                 <option value="lmstudio">LM Studio (local — data stays on this machine)</option>
               </select>
             )}
           </FormField>
 
-          <FormField label="Provider" help="OpenAI = most hosted/local-compatible endpoints; Anthropic & Google are native protocols">
+          <FormField label="Provider" help="OpenAI = most hosted/local-compatible endpoints; Anthropic, Google & DeepSeek are native protocols (DeepSeek is OpenAI-compatible)">
             {(id) => (
               <select
                 id={id}
@@ -1117,6 +1121,7 @@ export function SettingsDialog({ isOpen, onClose, theme, onThemeChange, onSettin
                 <option value="openai">OpenAI (and compatible: OpenRouter, Ollama, LM Studio)</option>
                 <option value="anthropic">Anthropic (Claude)</option>
                 <option value="google">Google (Gemini)</option>
+                <option value="deepseek">DeepSeek</option>
               </select>
             )}
           </FormField>
@@ -1125,7 +1130,7 @@ export function SettingsDialog({ isOpen, onClose, theme, onThemeChange, onSettin
             <ChatGptPlanSection model={chatGptModel} onModelChange={setChatGptModel} />
           ) : (
             <>
-                <FormField label="Base URL" help="Leave empty for the provider default. For local models use e.g. http://localhost:11434/v1 (Ollama)">
+                <FormField label="Base URL" help="Leave empty for the provider default (DeepSeek: https://api.deepseek.com). For local models use e.g. http://localhost:11434/v1 (Ollama)">
                   {(id) => (
                     <input
                       id={id}
@@ -1155,7 +1160,7 @@ export function SettingsDialog({ isOpen, onClose, theme, onThemeChange, onSettin
                   )}
                 </FormField>
 
-                <FormField label="Model" help="e.g. gpt-4o, claude-3-5-sonnet-20241022, gemini-1.5-pro">
+                <FormField label="Model" help="e.g. gpt-4o, claude-3-5-sonnet-20241022, gemini-1.5-pro, deepseek-flash">
                   {(id) => (
                     <input
                       id={id}

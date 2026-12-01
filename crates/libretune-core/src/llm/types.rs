@@ -28,8 +28,16 @@ pub struct Message {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub tool_calls: Vec<ToolCall>,
     /// For role=Tool messages: the name of the tool that produced this result.
+    /// Wire formats that key tool results by *name* (Google's
+    /// `functionResponse`) use this.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_name: Option<String>,
+    /// For role=Tool messages: the `id` of the assistant `tool_calls` entry
+    /// this result answers. OpenAI-compatible APIs require it as
+    /// `tool_call_id` and Anthropic as `tool_use_id`; without it those
+    /// endpoints reject the entire request (`missing field tool_call_id`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tool_call_id: Option<String>,
 }
 
 impl Message {
@@ -40,6 +48,7 @@ impl Message {
             content: content.into(),
             tool_calls: Vec::new(),
             tool_name: None,
+            tool_call_id: None,
         }
     }
 
@@ -50,6 +59,7 @@ impl Message {
             content: content.into(),
             tool_calls: Vec::new(),
             tool_name: None,
+            tool_call_id: None,
         }
     }
 
@@ -60,6 +70,25 @@ impl Message {
             content: content.into(),
             tool_calls: Vec::new(),
             tool_name: None,
+            tool_call_id: None,
+        }
+    }
+
+    /// Create a tool-result message answering the assistant tool call `id`.
+    ///
+    /// Both the id and the name are carried: OpenAI-compatible protocols
+    /// correlate by id, Google's by name.
+    pub fn tool_result(
+        tool_call_id: impl Into<String>,
+        tool_name: impl Into<String>,
+        content: impl Into<String>,
+    ) -> Self {
+        Self {
+            role: MessageRole::Tool,
+            content: content.into(),
+            tool_calls: Vec::new(),
+            tool_name: Some(tool_name.into()),
+            tool_call_id: Some(tool_call_id.into()),
         }
     }
 }

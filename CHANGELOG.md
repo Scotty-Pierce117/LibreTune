@@ -13,6 +13,62 @@ relevant.
 
 ## [Unreleased]
 
+### 2026-12-01 — DeepSeek provider for the AI Assistant
+
+#### Added
+- **DeepSeek as a first-class AI provider** — Settings → AI Assistant now
+  offers DeepSeek next to OpenAI, Anthropic, Google and ChatGPT-plan, with a
+  one-click preset that selects `deepseek-flash`. Models `deepseek-flash` and
+  `deepseek-v4-pro` both support tool calling, which the agent loop relies on.
+- **`providers/deepseek.rs`** — DeepSeek's API is OpenAI-compatible
+  (`https://api.deepseek.com/chat/completions`), so the provider wraps the
+  existing `OpenAiProvider` transport and only supplies DeepSeek's default
+  base URL and provider identity. No orchestrator or wire-format changes;
+  `LlmClient::provider_name()` reports `deepseek`, so logs and the "which
+  cloud saw my tune data" question are answered correctly.
+- **Ctrl+W closes the current tab** — goes through the same handler as the
+  tab bar's × button, so non-closable tabs (Dashboard) stay put and focus
+  falls back to the last remaining tab. `preventDefault` is required here:
+  otherwise the webview runs its own close-window accelerator and the whole
+  app quits instead of the tab closing.
+- **Ctrl+Tab / Ctrl+Shift+Tab cycle the tab strip** — Chrome-style: forward
+  walks right and wraps from the last tab to the first, backward walks left
+  and wraps the other way, and both follow the on-screen tab order (so a
+  reordered strip cycles in its new order). The wrap rules live in
+  `utils/tabNavigation.ts` (`nextTabId`) as a pure function, unit-tested
+  independently of the key handler. With no active tab the walk starts from
+  the edge it is coming from; with a single tab nothing happens.
+- **View → Show Tune Menus in Top Bar** — the existing
+  `show_ecu_menus_in_menubar` setting (previously only in Settings →
+  Appearance → Layout) is now a checkable View-menu item. The menu bar and the
+  sidebar rendered the same INI tuning menus, so this is the one-click way to
+  drop the duplicate from the bar; the sidebar copy is unaffected. Labels
+  added to all three locales to keep the i18n key-parity test satisfied.
+
+#### Fixed
+
+- **Assistant turns failed on the second round with `HTTP 422 ... missing
+  field tool_call_id`** (DeepSeek, and the same class of failure on OpenAI /
+  Anthropic / ChatGPT-plan). The generic `Message` had no way to carry the id
+  of the tool call a result answered, so every read tool result was sent back
+  uncorrelated. `Message::tool_call_id` now carries `ToolCall::id`;
+  `Message::tool_result(id, name, content)` is the constructor the
+  orchestrator uses, and each transport emits it in its own field —
+  OpenAI/DeepSeek `tool_call_id`, Anthropic `tool_use_id` (previously it sent
+  the tool *name* there, which the Messages API rejects), ChatGPT-plan
+  `call_id` (previously matched by name, ambiguous for repeated calls).
+  Google still keys by `tool_name`, which is why both are carried.
+- **Sidebar showed literal `&` in menu labels** (`"T&ools"` instead of
+  `"Tools"`). INI menus spell their access key with `&`; the menu bar parses
+  that marker and underlines the letter, but the sidebar rendered the same
+  label as plain text. Top-level labels were only stripped of a *leading*
+  `&`, and nested ones not at all. Access-key handling now has one definition
+  (`utils/menuMnemonic.ts`) used by `buildSidebarItems`, the App sidebar tree,
+  tab titles (`openTarget`) and `MenuBar.tsx`, which had two inline copies of
+  the parser. `&&` unescapes to a literal ampersand; an `&` before whitespace
+  or at the end of a label is treated as text. Fixing this also removed a
+  pre-existing `exhaustive-deps` lint warning in `MenuBar`.
+
 ### 2026-11-30 — TunerStudio gap-closure features
 
 #### Added

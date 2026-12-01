@@ -40,15 +40,17 @@ fn build_http_client_with_timeouts(
 /// form. This is what gets stored in user settings.
 #[derive(Debug, Clone, Default)]
 pub struct ProviderConfig {
-    /// Which provider protocol to use: "openai", "anthropic", "google".
+    /// Which provider protocol to use: "openai", "anthropic", "google",
+    /// "deepseek".
     pub provider: String,
     /// Base URL (e.g. `https://api.openai.com/v1` for OpenAI,
     /// `http://localhost:11434/v1` for a local Ollama exposing an
-    /// OpenAI-compatible endpoint).
+    /// OpenAI-compatible endpoint). Empty selects the provider's default.
     pub base_url: String,
     /// API key / bearer token. Empty for local no-auth providers.
     pub api_key: String,
-    /// Model identifier (e.g. `gpt-4o`, `claude-3-5-sonnet-...`, `gemini-1.5-pro`).
+    /// Model identifier (e.g. `gpt-4o`, `claude-3-5-sonnet-...`,
+    /// `gemini-1.5-pro`, `deepseek-flash`).
     pub model: String,
 }
 
@@ -97,8 +99,18 @@ pub fn build_provider(cfg: &ProviderConfig) -> Result<Box<dyn Provider>, LlmErro
                 cfg.model.clone(),
             ),
         )),
+        // DeepSeek is OpenAI-compatible on the wire, so it reuses that
+        // transport and only differs in default base URL + provider identity.
+        "deepseek" => Ok(Box::new(
+            crate::llm::providers::deepseek::DeepSeekProvider::new(
+                client,
+                cfg.base_url.clone(),
+                cfg.api_key.clone(),
+                cfg.model.clone(),
+            ),
+        )),
         other => Err(LlmError::Config(format!(
-            "unknown provider '{other}' (expected: openai, anthropic, google)"
+            "unknown provider '{other}' (expected: openai, anthropic, google, deepseek)"
         ))),
     }
 }
@@ -110,7 +122,7 @@ mod tests {
 
     #[test]
     fn test_build_provider_succeeds_for_known_providers() {
-        for provider in ["openai", "anthropic", "google"] {
+        for provider in ["openai", "anthropic", "google", "deepseek"] {
             let cfg = ProviderConfig {
                 provider: provider.to_string(),
                 base_url: "http://localhost:11434/v1".to_string(),
@@ -122,6 +134,21 @@ mod tests {
                 "expected provider '{provider}' to build successfully"
             );
         }
+    }
+
+    /// Guards the `deepseek` factory arm specifically: an unknown id would
+    /// fall through to `other => Err`, and a mis-keyed arm would land on the
+    /// OpenAI default. Asserting the resolved provider name catches both.
+    #[test]
+    fn test_build_provider_routes_deepseek() {
+        let cfg = ProviderConfig {
+            provider: "deepseek".to_string(),
+            base_url: String::new(),
+            api_key: "k".to_string(),
+            model: "deepseek-flash".to_string(),
+        };
+        let provider = build_provider(&cfg).expect("deepseek provider should build");
+        assert_eq!(provider.name(), "deepseek");
     }
 
     /// Exercises the exact `reqwest::ClientBuilder` chain `build_provider`

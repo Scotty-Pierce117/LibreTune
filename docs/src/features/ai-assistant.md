@@ -182,10 +182,11 @@ OpenAI-compatible shim):
 | **OpenAI** | `openai` | Also works with any OpenAI-compatible endpoint: OpenRouter, Ollama (`/v1`), LM Studio, vLLM. |
 | **Anthropic** | `anthropic` | Claude models (`claude-3-5-sonnet-…`, etc.). |
 | **Google** | `google` | Gemini models (`gemini-1.5-pro`, etc.). |
+| **DeepSeek** | `deepseek` | `deepseek-flash` (default) or `deepseek-v4-pro`. OpenAI-compatible endpoint, so it also works through the `openai` provider if you prefer to set the base URL yourself. |
 
 The settings dialog also offers **presets** — a one-click dropdown that fills
 in the provider, base URL, and a suggested model for OpenAI, Anthropic,
-Google, and the local options below.
+Google, DeepSeek, and the local options below.
 
 ### Use your ChatGPT plan
 
@@ -287,7 +288,7 @@ When the assistant proposes a value, the validator checks three things:
 
 ## Privacy & Data Handling
 
-- **Hosted providers** (OpenAI, Anthropic, Google): tune data and ECU context
+- **Hosted providers** (OpenAI, Anthropic, Google, DeepSeek): tune data and ECU context
   are sent over HTTPS to that provider. Do not use them with sensitive data
   unless you trust their policies.
 - **Local providers** (Ollama, LM Studio, vLLM): data stays on your machine.
