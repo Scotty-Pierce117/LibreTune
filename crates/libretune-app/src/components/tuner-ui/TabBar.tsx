@@ -81,6 +81,20 @@ export function TabBar({
     el?.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' });
   }, [activeTabId, tabs.length]);
 
+  // While a tab is being dragged, accept the drag anywhere in the window so
+  // the OS shows the "move" cursor instead of the prohibited sign over the
+  // content area. The drop itself is handled on dragend (tear-out / transfer),
+  // so this only affects the feedback.
+  useEffect(() => {
+    if (!draggedId) return undefined;
+    const onDragOver = (e: globalThis.DragEvent) => {
+      e.preventDefault();
+      if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+    };
+    document.addEventListener('dragover', onDragOver);
+    return () => document.removeEventListener('dragover', onDragOver);
+  }, [draggedId]);
+
   // Close the overflow dropdown on an outside click.
   useEffect(() => {
     if (!overflowOpen) return;
