@@ -1774,7 +1774,8 @@ function AppContent() {
   const { handleTabPopout } = useTabPopout({
     tabs,
     tabContents,
-    handleTabClose,
+    removeTab: closeTabNow,
+    isDirty: () => tuneModified || unburned,
     showToast,
     setTabs,
     setTabContents,

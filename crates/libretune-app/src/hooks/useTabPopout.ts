@@ -1,4 +1,4 @@
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { listen, UnlistenFn } from "@tauri-apps/api/event";
 import { WebviewWindow } from "@tauri-apps/api/webviewWindow";
 import type { Tab } from "../components/tuner-ui";
@@ -8,7 +8,14 @@ import type { ToastType } from "../contexts/ToastContext";
 export interface UseTabPopoutDeps {
   tabs: Tab[];
   tabContents: Record<string, TabContent>;
-  handleTabClose: (tabId: string) => void;
+  /**
+   * Remove a tab from this window *without* the unsaved-changes prompt.
+   * Undocking is not closing - the content keeps living in the pop-out window,
+   * and the tune is untouched - so it must never look like a dirty close.
+   */
+  removeTab: (tabId: string) => void;
+  /** Whether the working tune has pending changes, used when a tab docks back. */
+  isDirty: () => boolean;
   showToast: (msg: string, type?: ToastType, duration?: number) => void;
   setTabs: React.Dispatch<React.SetStateAction<Tab[]>>;
   setTabContents: React.Dispatch<React.SetStateAction<Record<string, TabContent>>>;
@@ -27,12 +34,18 @@ export function useTabPopout(deps: UseTabPopoutDeps): {
   const {
     tabs,
     tabContents,
-    handleTabClose,
+    removeTab,
+    isDirty,
     showToast,
     setTabs,
     setTabContents,
     setActiveTabId,
   } = deps;
+
+  // The dock listener is registered once; this ref keeps it looking at the
+  // current dirty state rather than the one captured at mount.
+  const isDirtyRef = useRef(isDirty);
+  isDirtyRef.current = isDirty;
 
   const handleTabPopout = useCallback(
     async (tabId: string) => {
@@ -75,15 +88,17 @@ export function useTabPopout(deps: UseTabPopoutDeps): {
           console.error("Pop-out window error:", e);
         });
 
-        // Remove tab from main window
-        handleTabClose(tabId);
+        // Remove the tab from this window. Deliberately not `handleTabClose`:
+        // that routes through the unsaved-changes prompt, and undocking a tab
+        // is not closing it.
+        removeTab(tabId);
       } catch (e) {
         console.error("Failed to create pop-out window:", e);
         showToast("Failed to pop out tab: " + e, "error");
         localStorage.removeItem(storageKey);
       }
     },
-    [tabs, tabContents, handleTabClose, showToast],
+    [tabs, tabContents, removeTab, showToast],
   );
 
   // Listen for dock events from pop-out windows
@@ -104,7 +119,14 @@ export function useTabPopout(deps: UseTabPopoutDeps): {
             if (prev.find((t) => t.id === tabId)) return prev;
             return [
               ...prev,
-              { id: tabId, title, icon: type === "table" || type === "curve" ? "table" : type },
+              {
+                id: tabId,
+                title,
+                icon: type === "table" || type === "curve" ? "table" : type,
+                // The tab comes back to a tune that may still have changes in
+                // ECU RAM; keep the unburned marker it had before undocking.
+                dirty: isDirtyRef.current(),
+              },
             ];
           });
           setTabContents((prev) => ({
