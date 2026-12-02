@@ -26,6 +26,12 @@ export interface UseAutoConnectDeps {
   status: ConnectionStatus;
   connecting: boolean;
   syncing: boolean;
+  /**
+   * The user pressed Disconnect. Auto-connect stays quiet until they connect
+   * by hand again — otherwise the port would be grabbed back a second later
+   * and the button would look broken.
+   */
+  hold?: boolean;
   connect: (options?: ConnectOptions) => Promise<void>;
 }
 
@@ -46,6 +52,7 @@ export function useAutoConnect({
   status,
   connecting,
   syncing,
+  hold = false,
   connect,
 }: UseAutoConnectDeps): ConnectionPhase | null {
   const connectRef = useRef(connect);
@@ -60,7 +67,7 @@ export function useAutoConnect({
   connectingRef.current = connecting;
   syncingRef.current = syncing;
 
-  const enabled = !!currentProject?.connection.auto_connect;
+  const enabled = !!currentProject?.connection.auto_connect && !hold;
   const savedPort = currentProject?.connection.port ?? lastSerialPort;
 
   useEffect(() => {

@@ -390,6 +390,9 @@ function AppContent() {
   const [connectionDialogOpen, setConnectionDialogOpen] = useState(false);
   const [connecting, setConnecting] = useState(false);
   const [syncing, setSyncing] = useState(false);
+  // Set when the user disconnects on purpose: auto-connect must not grab the
+  // port straight back. Cleared by a manual connect.
+  const [autoConnectHold, setAutoConnectHold] = useState(false);
   const [syncProgress, setSyncProgress] = useState<{ current: number; total: number; percent: number } | null>(null);
   const [helpTopic, setHelpTopic] = useState<HelpTopicData | null>(null);
   const [userManualOpen, setUserManualOpen] = useState(false);
@@ -912,6 +915,7 @@ function AppContent() {
     status,
     connecting,
     syncing,
+    hold: autoConnectHold,
     connect,
   });
 
@@ -1048,7 +1052,14 @@ function AppContent() {
     const effectiveConnectionType = options?.connectionType ?? connectionType;
     const effectiveTcpHost = options?.tcpHost ?? tcpHost;
     const effectiveTcpPort = options?.tcpPort ?? tcpPort;
-    setConnecting(true);
+    // A background auto-connect attempt must not make the UI flicker through
+    // "Connecting" every couple of seconds while the ECU is off. The status
+    // bar's auto-connect phase is what tells the user it is waiting.
+    if (!options?.silent) {
+      setConnecting(true);
+      // The user asked to connect, so auto-connect may resume.
+      setAutoConnectHold(false);
+    }
     setSyncProgress(null);
     setSyncStatus(null);
     try {
@@ -1204,6 +1215,9 @@ function AppContent() {
   async function disconnect() {
     setConnecting(false);
     setSyncing(false);
+    // A deliberate disconnect holds auto-connect off until the next manual
+    // connect; otherwise the poll would reopen the port moments later.
+    setAutoConnectHold(true);
     try {
       await invoke("stop_realtime_stream").catch(() => {});
       await invoke("disconnect_ecu");
@@ -1675,14 +1689,22 @@ function AppContent() {
   // A serial link can die without the user touching anything: cable pulled,
   // ECU powered down, USB adapter unplugged. The backend drops the connection
   // after a short run of failed reads; say why instead of going quiet, and let
-  // the status poll flip the UI to disconnected.
+  // the status poll flip the UI to disconnected. With auto-connect on, the
+  // ECU going quiet is the normal power-off case and the app will attach again
+  // when it returns, so the notice is informational rather than an error.
+  const autoConnectWatchRef = useRef(false);
+  autoConnectWatchRef.current = !!currentProject?.connection.auto_connect && !autoConnectHold;
   useEffect(() => {
     let unlisten: (() => void) | undefined;
     (async () => {
       try {
         const { listen } = await import('@tauri-apps/api/event');
         unlisten = await listen<string>('ecu:connection_lost', (event) => {
-          showToast(event.payload || 'Lost connection to the ECU', 'error', 8000);
+          if (autoConnectWatchRef.current) {
+            showToast('ECU went quiet - waiting for it to come back', 'info', 5000);
+          } else {
+            showToast(event.payload || 'Lost connection to the ECU', 'error', 8000);
+          }
         });
       } catch {
         // non-fatal
