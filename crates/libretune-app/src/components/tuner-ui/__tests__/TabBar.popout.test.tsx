@@ -6,11 +6,17 @@
 import { render, screen, fireEvent, cleanup } from '@testing-library/react';
 import { describe, expect, it, vi, beforeAll, afterEach } from 'vitest';
 
-vi.mock('../../services/tabStripRegistry', () => ({
+vi.mock('../../../services/tabStripRegistry', () => ({
   publishTabStrip: vi.fn(),
   stripUnderCursor: vi.fn().mockResolvedValue(null),
   setStripHover: vi.fn().mockResolvedValue(undefined),
   pruneTabStrips: vi.fn(),
+}));
+
+vi.mock('../../../services/tabDragDebug', () => ({
+  beginDragSession: vi.fn(),
+  dragSession: vi.fn().mockReturnValue(null),
+  tabDragLog: vi.fn(),
 }));
 
 vi.mock('@tauri-apps/api/window', () => ({
@@ -20,6 +26,7 @@ vi.mock('@tauri-apps/api/window', () => ({
     onResized: vi.fn().mockResolvedValue(() => {}),
   }),
   getAllWindows: vi.fn().mockResolvedValue([]),
+  cursorPosition: vi.fn().mockResolvedValue({ x: 10, y: 10 }),
 }));
 
 import { TabBar, type Tab } from '../TabBar';

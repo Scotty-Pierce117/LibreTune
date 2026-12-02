@@ -53,6 +53,11 @@ export function pruneTabStrips(liveLabels: string[]): void {
   }
 }
 
+/** Copy of every known strip rectangle, for diagnostics. */
+export function tabStripSnapshot(): TabStripRect[] {
+  return [...strips.values()];
+}
+
 /** Is the cursor inside the given window's published tab strip? */
 export async function cursorInStrip(label: string): Promise<boolean> {
   const rect = strips.get(label);

@@ -36,6 +36,7 @@ import {
 } from './services/popoutWindows';
 import { activateTabIn, claimTab, releaseTab, releaseWindowTabs, tabOwners, windowLabel } from './services/tabOwnership';
 import { useTabStripHover, useTabStripRegistry } from './services/tabStripRegistry';
+import { tabDragLog } from './services/tabDragDebug';
 import type { TabContent } from './types/app';
 import './styles';
 import './PopOutWindow.css';
@@ -233,9 +234,20 @@ export default function PopOutWindow() {
       try {
         unlisten = await listen<AdoptTabPayload>('window:adopt-tab', async (event) => {
           const { tab, content } = event.payload;
+          tabDragLog('adopt:event', {
+            window: windowLabel(),
+            tab: tab.id,
+            session: event.payload.session ?? null,
+          });
           // The source released it before sending; if another window won the
           // race, focus that one instead of showing a second copy.
           const claim = await claimTab(tab.id);
+          tabDragLog('adopt', {
+            window: windowLabel(),
+            tab: tab.id,
+            ok: claim.ok,
+            owner: claim.owner,
+          });
           if (!claim.ok) {
             if (claim.owner) await activateTabIn(claim.owner, tab.id);
             return;
@@ -507,6 +519,7 @@ export default function PopOutWindow() {
         // Release before handing over: the target claims on arrival, and a
         // claim whose owner still shows the tab is refused. Without this a
         // popped-out tab could vanish instead of moving.
+        tabDragLog('handoff:release', { window: windowLabel(), tab: tabId });
         await releaseTab(tabId);
         const moved = await transferTabToDropTarget({
           tab: {
@@ -521,6 +534,7 @@ export default function PopOutWindow() {
             gauge: tab.gauge,
           },
         });
+        tabDragLog('handoff:result', { window: windowLabel(), tab: tabId, moved });
         if (moved) {
           dropLocalTab(tabId);
         } else {
