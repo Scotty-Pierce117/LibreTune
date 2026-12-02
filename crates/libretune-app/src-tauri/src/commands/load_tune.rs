@@ -173,6 +173,7 @@ pub async fn load_tune(
         path: Some(path.clone()),
         signature: tune.signature.clone(),
         modified: false,
+        unburned: false,
         has_tune: true,
     };
 

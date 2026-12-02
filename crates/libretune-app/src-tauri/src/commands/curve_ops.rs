@@ -5,6 +5,7 @@ use libretune_core::ini::Constant;
 use libretune_core::protocol::Connection;
 use libretune_core::tune::TuneFile;
 use serde::Serialize;
+use tauri::Emitter;
 
 #[derive(Serialize, Clone)]
 pub struct CurveData {
@@ -338,6 +339,7 @@ fn write_constant_array_values(
 #[tauri::command]
 pub async fn update_curve_data(
     state: tauri::State<'_, AppState>,
+    app: tauri::AppHandle,
     curve_name: String,
     y_values: Option<Vec<f64>>,
     x_values: Option<Vec<f64>>,
@@ -426,6 +428,7 @@ pub async fn update_curve_data(
         )?;
     }
 
+    let _ = app.emit("tune:edited", format!("curve:{curve_name}"));
     Ok(())
 }
 

@@ -10,7 +10,7 @@ use tauri::Emitter;
 #[tauri::command]
 pub async fn update_constant_string(
     state: tauri::State<'_, AppState>,
-    _app: tauri::AppHandle,
+    app: tauri::AppHandle,
     name: String,
     value: String,
 ) -> Result<(), String> {
@@ -85,6 +85,7 @@ pub async fn update_constant_string(
     }
 
     eprintln!("Updated string constant '{}' to: '{}'", name, value);
+    let _ = app.emit("tune:edited", format!("constant:{name}"));
 
     Ok(())
 }

@@ -12,6 +12,10 @@ pub async fn update_constant(
 ) -> Result<(), String> {
     update_constant_internal(&state, name.clone(), value).await?;
 
+    // Attribute the edit to the tab the user is working in. Polling was too
+    // coarse for this: it could land on whichever tab was active 1.5 s later.
+    let _ = app.emit("tune:edited", format!("constant:{name}"));
+
     // Re-resolve `{expression}`-valued scale/translate fields when the edited
     // constant feeds one (Speeduino: `algorithm` → `fuelLoadRes` → the VE
     // load-axis scale). Runs after the internal write has returned, so none
@@ -275,11 +279,14 @@ pub(crate) async fn update_constant_internal(
 #[tauri::command]
 pub async fn update_constant_array(
     state: tauri::State<'_, AppState>,
+    app: tauri::AppHandle,
     name: String,
     values: Vec<f64>,
 ) -> Result<(), String> {
     if values.is_empty() {
         return Err("No values provided".to_string());
     }
-    crate::commands::table_internals::update_constant_array_internal(&state, &name, values).await
+    crate::commands::table_internals::update_constant_array_internal(&state, &name, values).await?;
+    let _ = app.emit("tune:edited", format!("constant:{name}"));
+    Ok(())
 }

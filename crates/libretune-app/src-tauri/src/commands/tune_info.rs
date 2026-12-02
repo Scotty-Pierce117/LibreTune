@@ -8,7 +8,11 @@ use serde::Serialize;
 pub struct TuneInfo {
     pub path: Option<String>,
     pub signature: String,
+    /// The tune differs from the file on disk (a save would change it).
     pub modified: bool,
+    /// Pages written to ECU RAM since the last burn. False when disconnected:
+    /// there is no flash state to compare against.
+    pub unburned: bool,
     pub has_tune: bool,
 }
 
@@ -17,21 +21,40 @@ pub struct TuneInfo {
 /// Returns: TuneInfo with path, signature, and modification status
 #[tauri::command]
 pub async fn get_tune_info(state: tauri::State<'_, AppState>) -> Result<TuneInfo, String> {
-    let tune_guard = state.current_tune.lock().await;
-    let path_guard = state.current_tune_path.lock().await;
+    // Each lock is taken and released before the next. Holding several at once
+    // here used to be invisible because none of them blocked, but the
+    // connection lock below *can* be held across a serial write by an edit.
+    let path = state
+        .current_tune_path
+        .lock()
+        .await
+        .as_ref()
+        .map(|p| p.to_string_lossy().to_string());
+    let signature = {
+        let tune_guard = state.current_tune.lock().await;
+        tune_guard.as_ref().map(|t| t.signature.clone())
+    };
     let modified = *state.tune_modified.lock().await;
+    let unburned = {
+        let conn_guard = state.connection.lock().await;
+        conn_guard
+            .as_ref()
+            .is_some_and(|conn| !conn.dirty_pages().is_empty())
+    };
 
-    match &*tune_guard {
-        Some(tune) => Ok(TuneInfo {
-            path: path_guard.as_ref().map(|p| p.to_string_lossy().to_string()),
-            signature: tune.signature.clone(),
+    match signature {
+        Some(signature) => Ok(TuneInfo {
+            path,
+            signature,
             modified,
+            unburned,
             has_tune: true,
         }),
         None => Ok(TuneInfo {
             path: None,
             signature: String::new(),
             modified: false,
+            unburned: false,
             has_tune: false,
         }),
     }

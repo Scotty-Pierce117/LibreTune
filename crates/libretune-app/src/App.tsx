@@ -219,7 +219,7 @@ function AppContent() {
       setUnitsBusy(false);
     }
   }, [currentProject]);
-  const { tuneModified, refreshTuneModified } = useTuneModified(!!currentProject);
+  const { tuneModified, unburned, refreshTuneModified } = useTuneModified(!!currentProject);
   const [availableProjects, setAvailableProjects] = useState<ProjectInfo[]>([]);
   const [repositoryInis, setRepositoryInis] = useState<IniEntry[]>([]);
   const [newProjectDialogOpen, setNewProjectDialogOpen] = useState(false);
@@ -340,29 +340,59 @@ function AppContent() {
     );
   }, []);
 
-  // Editing promotes the active tab out of preview and marks it dirty, the way
-  // typing in a VS Code preview editor pins it. The bubble stays until the
-  // tune is saved or burned (tuneModified goes false). Only the false -> true
-  // transition pins, so changing tabs afterwards does not mark unrelated tabs.
-  const lastTuneModified = useRef(false);
+  // Editing pins the active tab and marks it dirty, the way typing in a VS
+  // Code preview editor pins it. The backend tells us when a write actually
+  // happened (`tune:edited`), so the marker lands on the tab the user was
+  // working in - polling `get_tune_info` was too coarse for that and could
+  // attribute the edit to whichever tab was active a poll later.
+  const activeTabRef = useRef(activeTabId);
+  activeTabRef.current = activeTabId;
+
+  const handleContentEdited = useCallback((tabId?: string) => {
+    const target = tabId ?? activeTabRef.current;
+    setTabs((prev) =>
+      prev.map((t) =>
+        t.id === target && t.closable !== false
+          ? { ...t, preview: false, dirty: true }
+          : t,
+      ),
+    );
+  }, []);
+
   useEffect(() => {
-    if (tuneModified && !lastTuneModified.current) {
-      setTabs((prev) =>
-        prev.map((t) =>
-          t.id === activeTabId && t.closable !== false
-            ? { ...t, preview: false, dirty: true }
-            : t,
-        ),
-      );
-    } else if (!tuneModified) {
-      setTabs((prev) =>
-        prev.some((t) => t.dirty)
-          ? prev.map((t) => (t.dirty ? { ...t, dirty: false } : t))
-          : prev,
-      );
-    }
-    lastTuneModified.current = tuneModified;
-  }, [tuneModified, activeTabId]);
+    let unlisten: (() => void) | undefined;
+    (async () => {
+      try {
+        const { listen } = await import('@tauri-apps/api/event');
+        unlisten = await listen<string>('tune:edited', (event) => {
+          // Table and curve tabs are keyed by the table/curve name, so the
+          // backend's source lets an edit land on the right tab even when it
+          // came from a pop-out window. Constants have no such key; those fall
+          // back to whichever tab is active in this window.
+          const source = event.payload ?? '';
+          const named = source.startsWith('table:') || source.startsWith('curve:');
+          handleContentEdited(named ? source.slice(source.indexOf(':') + 1) : undefined);
+        });
+      } catch {
+        // non-fatal
+      }
+    })();
+    return () => { unlisten?.(); };
+  }, [handleContentEdited]);
+
+  // A dot means "this is in ECU RAM but not in flash". Burning clears it; a
+  // file save does not, because the power-cycle state of the ECU is unchanged
+  // by writing the MSQ. With no connection there is no flash state to compare
+  // against, so the dot follows the file delta instead.
+  const dirtyGlobally = status.state === "Connected" ? unburned : tuneModified;
+  useEffect(() => {
+    if (dirtyGlobally) return;
+    setTabs((prev) =>
+      prev.some((t) => t.dirty)
+        ? prev.map((t) => (t.dirty ? { ...t, dirty: false } : t))
+        : prev,
+    );
+  }, [dirtyGlobally]);
 
   // A tab with the dirty bubble asks before it closes. Closing the view does
   // not undo the edit, but it is the moment the user expects the question.
