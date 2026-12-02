@@ -63,6 +63,11 @@ pub struct ProjectSettings {
     pub auto_save_tune: bool,
 
     /// Auto-connect on project open
+    ///
+    /// On by default: TunerStudio keeps its configured port open and attaches
+    /// when the ECU answers, and that is what a tuner expects when they switch
+    /// the car on. The port is only opened when one was remembered, and a
+    /// deliberate Disconnect holds it off until the next manual connect.
     pub auto_connect: bool,
 
     /// Maximum number of restore points to keep (0 = unlimited)
@@ -79,7 +84,7 @@ impl Default for ProjectSettings {
         Self {
             auto_load_tune: true,
             auto_save_tune: true,
-            auto_connect: false,
+            auto_connect: true,
             max_restore_points: default_max_restore_points(),
         }
     }
@@ -740,6 +745,21 @@ mod tests {
             parse_restore_point_timestamp("proj_xxxxxxxxxx_yy.zz.ww.msq"),
             None
         );
+    }
+
+    #[test]
+    fn projects_default_to_auto_connect_but_respect_an_explicit_opt_out() {
+        // New projects follow TunerStudio: the remembered port is polled and
+        // the app attaches when the ECU answers.
+        assert!(ProjectSettings::default().auto_connect);
+
+        // A project saved with it off must stay off - the default only applies
+        // to projects that never made the choice.
+        let opted_out: ProjectSettings = serde_json::from_str(
+            r#"{"auto_load_tune":true,"auto_save_tune":true,"auto_connect":false,"max_restore_points":20}"#,
+        )
+        .expect("project settings parse");
+        assert!(!opted_out.auto_connect);
     }
 
     #[test]

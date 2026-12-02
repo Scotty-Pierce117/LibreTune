@@ -26,6 +26,20 @@ export interface UseAutoConnectDeps {
   status: ConnectionStatus;
   connecting: boolean;
   syncing: boolean;
+  /**
+   * A connection succeeded in this session. Auto-connect then watches for the
+   * ECU coming back even when the project's auto-connect setting is off:
+   * TunerStudio keeps a port it has used and reattaches when the ECU answers,
+   * and "I connected, then switched the car off" is exactly the case this is
+   * for.
+   */
+  armed?: boolean;
+  /**
+   * The user pressed Disconnect. Auto-connect stays quiet until they connect
+   * by hand again — otherwise the port would be grabbed back a second later
+   * and the button would look broken.
+   */
+  hold?: boolean;
   connect: (options?: ConnectOptions) => Promise<void>;
 }
 
@@ -46,6 +60,8 @@ export function useAutoConnect({
   status,
   connecting,
   syncing,
+  armed = false,
+  hold = false,
   connect,
 }: UseAutoConnectDeps): ConnectionPhase | null {
   const connectRef = useRef(connect);
@@ -60,7 +76,8 @@ export function useAutoConnect({
   connectingRef.current = connecting;
   syncingRef.current = syncing;
 
-  const enabled = !!currentProject?.connection.auto_connect;
+  const enabled =
+    (!!currentProject?.connection.auto_connect || armed) && !hold;
   const savedPort = currentProject?.connection.port ?? lastSerialPort;
 
   useEffect(() => {
