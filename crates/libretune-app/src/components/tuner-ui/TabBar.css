@@ -115,7 +115,7 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--warning);
+  background: var(--error);
   flex: 0 0 auto;
   margin-left: var(--space-1);
 }

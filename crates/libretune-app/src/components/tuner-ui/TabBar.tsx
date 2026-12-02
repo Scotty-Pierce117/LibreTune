@@ -8,6 +8,10 @@ export interface Tab {
   id: string;
   title: string;
   icon?: string;
+  /**
+   * The tab's content has changes that live in ECU RAM but not in flash. The
+   * dot clears on a burn, not on saving the tune file.
+   */
   dirty?: boolean;
   /**
    * VS Code-style preview tab: opened by a single click, titled in italics,
@@ -168,7 +172,12 @@ export function TabBar({
           >
             {tab.icon && <TabIcon icon={tab.icon} />}
             <span className="tab-title">{tab.title}</span>
-            {tab.dirty && <span className="tab-dirty" title="Unsaved changes" />}
+            {tab.dirty && (
+              <span
+                className="tab-dirty"
+                title="Not burned to flash - these changes are only in ECU RAM and will be lost on a power cycle"
+              />
+            )}
             {onTabPopout && (
               <button
                 className="tab-popout"
