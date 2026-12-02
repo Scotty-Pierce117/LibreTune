@@ -41,6 +41,7 @@ function baseDeps(overrides: Partial<BuildMenuItemsDeps> = {}): BuildMenuItemsDe
     setConnectEcuWizardOpen: vi.fn(),
     setImportProjectOpen: vi.fn(),
     setSaveDialogOpen: vi.fn(),
+    onSaveRequest: vi.fn(),
     setLoadDialogOpen: vi.fn(),
     setOnlineIniDialogOpen: vi.fn(),
     setBurnDialogOpen: vi.fn(),
@@ -145,5 +146,23 @@ describe('buildMenuItems — ECU menu zone', () => {
     expect(topLevel).not.toContain('menubar-sep-help');
     // The app menus and Help are untouched.
     expect(topLevel).toEqual(['file', 'edit', 'view', 'tools', 'help']);
+  });
+});
+
+describe('buildMenuItems — save actions', () => {
+  const fileItems = (deps: BuildMenuItemsDeps) =>
+    buildMenuItems(deps).find((menu) => menu.id === 'file')?.items ?? [];
+
+  it('Save honours the save-dialog preference, Save As always opens the dialog', () => {
+    const onSaveRequest = vi.fn();
+    const setSaveDialogOpen = vi.fn();
+    const items = fileItems(baseDeps({ onSaveRequest, setSaveDialogOpen }));
+
+    items.find((item) => item.id === 'save')?.onClick?.();
+    expect(onSaveRequest).toHaveBeenCalledTimes(1);
+    expect(setSaveDialogOpen).not.toHaveBeenCalled();
+
+    items.find((item) => item.id === 'saveas')?.onClick?.();
+    expect(setSaveDialogOpen).toHaveBeenCalledWith(true);
   });
 });

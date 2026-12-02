@@ -20,6 +20,11 @@ pub(crate) struct Settings {
     /// straight away and report the result as a toast.
     #[serde(default = "default_true")]
     pub(crate) confirm_burn: bool,
+    /// Show the Save dialog for File > Save and Ctrl+S. On by default; turning
+    /// it off (or ticking "Don't show this again" in the dialog) writes the
+    /// tune straight to disk and reports the result as a toast.
+    #[serde(default = "default_true")]
+    pub(crate) show_save_dialog: bool,
     #[serde(default)]
     pub(crate) gauge_snap_to_grid: bool, // Dashboard gauge snap to grid
     #[serde(default)]
@@ -369,6 +374,7 @@ fn default_settings() -> Settings {
         units_system: String::new(),
         auto_burn_on_close: false,
         confirm_burn: true,
+        show_save_dialog: true,
         gauge_snap_to_grid: false,
         gauge_free_move: false,
         gauge_lock: false,
@@ -705,6 +711,10 @@ mod tests {
         assert!(
             settings.confirm_burn,
             "a settings.json written before the option existed must still ask before burning"
+        );
+        assert!(
+            settings.show_save_dialog,
+            "a settings.json written before the option existed must still show the Save dialog"
         );
         assert_eq!(settings.last_ini_path, None);
         assert_eq!(settings.units_system, "");

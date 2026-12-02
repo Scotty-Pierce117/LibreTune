@@ -39,6 +39,8 @@ export interface BuildMenuItemsDeps {
   setConnectEcuWizardOpen: (open: boolean) => void;
   setImportProjectOpen: (open: boolean) => void;
   setSaveDialogOpen: (open: boolean) => void;
+  /** Save without prompting when the user disabled the Save dialog. */
+  onSaveRequest: () => void;
   setLoadDialogOpen: (open: boolean) => void;
   setOnlineIniDialogOpen: (open: boolean) => void;
   setBurnDialogOpen: (open: boolean) => void;
@@ -80,7 +82,7 @@ export function buildMenuItems(deps: BuildMenuItemsDeps): TunerMenuItem[] {
     t, currentProject, tuneModified, connectionState, ecuType, iniCapabilities, backendMenus, theme,
     sidebarVisible, showEcuMenus, tabs, openTarget, handleStdTarget, openHelpTopic, showToast,
     closeProject, handleCreateRestorePoint,
-    setConnectEcuWizardOpen, setImportProjectOpen, setSaveDialogOpen, setLoadDialogOpen,
+    setConnectEcuWizardOpen, setImportProjectOpen, setSaveDialogOpen, onSaveRequest, setLoadDialogOpen,
     setOnlineIniDialogOpen,
     setBurnDialogOpen, setFirmwareUpdateDialogOpen, setRestorePointsOpen, setTuneHistoryOpen, setSettingsDialogOpen,
     setMathChannelsDialogOpen, setAfrDelayTestOpen, setTpsCalibrationOpen, setBaseMapDialogOpen, setTableComparisonOpen,
@@ -97,7 +99,7 @@ export function buildMenuItems(deps: BuildMenuItemsDeps): TunerMenuItem[] {
         { id: "search-ini-online", label: "Search for INI Online…", onClick: () => setOnlineIniDialogOpen(true) },
         { id: "close-project", label: t('file.closeProject'), onClick: closeProject },
         { id: "sep1", label: "", separator: true },
-        { id: "save", label: t('file.saveTune'), onClick: () => setSaveDialogOpen(true) },
+        { id: "save", label: t('file.saveTune'), onClick: onSaveRequest },
         { id: "saveas", label: t('file.saveTuneAs'), onClick: () => setSaveDialogOpen(true) },
         { id: "load", label: t('file.loadTune'), onClick: () => setLoadDialogOpen(true) },
         { id: "sep2", label: "", separator: true },

@@ -474,6 +474,10 @@ function AppContent() {
   // Burn confirmation dialog on/off. Mirrors the `confirm_burn` setting; the
   // settings dialog writes it, the settings:changed listener below refreshes it.
   const [burnConfirm, setBurnConfirm] = useState(true);
+  // Save dialog on/off. Mirrors the `show_save_dialog` setting: once the user
+  // ticks "Don't show this again", Ctrl+S / File > Save write straight to disk.
+  // Save As still opens the dialog, because it needs a path.
+  const [showSaveDialog, setShowSaveDialog] = useState(true);
   // Legacy dashboard settings (removed with TabbedDashboard, may be re-added later)
   // const [indicatorColumnCount, setIndicatorColumnCount] = useState<number | 'auto'>('auto');
   // const [indicatorFillEmpty, setIndicatorFillEmpty] = useState(false);
@@ -569,6 +573,7 @@ function AppContent() {
         if (settings.units_system) setUnitsSystem(settings.units_system as 'metric' | 'imperial');
         if (settings.auto_burn_on_close !== undefined) setAutoBurnOnClose(settings.auto_burn_on_close);
         if (settings.confirm_burn !== undefined) setBurnConfirm(!!settings.confirm_burn);
+        if (settings.show_save_dialog !== undefined) setShowSaveDialog(!!settings.show_save_dialog);
         if (settings.status_bar_channels) setStatusBarChannels(settings.status_bar_channels);
         if (settings.last_serial_port) setLastSerialPort(settings.last_serial_port);
         // Restore UI layout state.
@@ -905,13 +910,33 @@ function AppContent() {
     }
   }, [burnConfirm, isTauri, showToast, refreshTuneModified]);
 
+  // File > Save and Ctrl+S. Once the user has ticked "Don't show this again"
+  // in the Save dialog, write straight to disk and report through the corner
+  // notification; Save As still opens the dialog because it needs a path.
+  const handleSaveRequest = useCallback(() => {
+    if (showSaveDialog) {
+      setSaveDialogOpen(true);
+      return;
+    }
+    void (async () => {
+      try {
+        await invoke<string>('save_tune', { path: null });
+        refreshTuneModified();
+        showToast('Tune saved', 'success');
+        if (autoBurnOnClose) handleBurnRequest();
+      } catch (e) {
+        showToast(`Save failed: ${e}`, 'error');
+      }
+    })();
+  }, [showSaveDialog, autoBurnOnClose, refreshTuneModified, showToast, handleBurnRequest]);
+
   // Global keyboard shortcuts (extracted to hook).
   useGlobalShortcuts({
     isConnected: status.state === "Connected",
     tuneModified,
     setConnectEcuWizardOpen,
     setLoadDialogOpen,
-    setSaveDialogOpen,
+    onSaveRequest: handleSaveRequest,
     setBurnDialogOpen: handleBurnRequest,
     closeActiveTab,
     cycleTab,
@@ -1677,7 +1702,7 @@ function AppContent() {
     t, currentProject, tuneModified, connectionState: status.state, ecuType, iniCapabilities, backendMenus, theme,
     sidebarVisible, showEcuMenus: showEcuMenusInMenubar, tabs, openTarget, handleStdTarget, openHelpTopic, showToast,
     closeProject, handleCreateRestorePoint,
-    setConnectEcuWizardOpen, setImportProjectOpen, setSaveDialogOpen, setLoadDialogOpen,
+    setConnectEcuWizardOpen, setImportProjectOpen, setSaveDialogOpen, onSaveRequest: handleSaveRequest, setLoadDialogOpen,
     setOnlineIniDialogOpen,
     setBurnDialogOpen: handleBurnRequest, setFirmwareUpdateDialogOpen, setRestorePointsOpen, setTuneHistoryOpen, setSettingsDialogOpen,
     setMathChannelsDialogOpen, setAfrDelayTestOpen, setTpsCalibrationOpen, setBaseMapDialogOpen, setTableComparisonOpen,
@@ -1685,7 +1710,7 @@ function AppContent() {
     setUserManualOpen, setUserManualSection, setAboutDialogOpen, setSidebarVisible,
     setShowEcuMenus: setShowEcuMenusInMenubar,
     setTheme, setTabs, setTabContents, setActiveTabId,
-  }), [backendMenus, theme, sidebarVisible, showEcuMenusInMenubar, agentPanelVisible, status.state, ecuType, iniCapabilities, openTarget, handleStdTarget, openHelpTopic, currentProject, tuneModified, showToast, t, tabs, closeProject, handleCreateRestorePoint, setTheme, handleBurnRequest]);
+  }), [backendMenus, theme, sidebarVisible, showEcuMenusInMenubar, agentPanelVisible, status.state, ecuType, iniCapabilities, openTarget, handleStdTarget, openHelpTopic, currentProject, tuneModified, showToast, t, tabs, closeProject, handleCreateRestorePoint, setTheme, handleBurnRequest, handleSaveRequest]);
   const supportsNativeMacMenu = isTauri && /Mac/.test(navigator.platform);
   const nativeMacMenuActive = useNativeMacMenu(supportsNativeMacMenu, menuItems, showToast);
 
@@ -1709,8 +1734,8 @@ function AppContent() {
   }, []);
 
   // The Settings dialog saves through the backend, so re-read the burn
-  // confirmation choice when settings change: switching it off should affect
-  // the next Burn press, not the next launch.
+  // confirmation and save-dialog choices when settings change: switching either
+  // off should affect the next action, not the next launch.
   useEffect(() => {
     let unlisten: (() => void) | undefined;
     (async () => {
@@ -1718,8 +1743,9 @@ function AppContent() {
         const { listen } = await import('@tauri-apps/api/event');
         unlisten = await listen<string>('settings:changed', async () => {
           try {
-            const s = await invoke<{ confirm_burn?: boolean }>('get_settings');
+            const s = await invoke<{ confirm_burn?: boolean; show_save_dialog?: boolean }>('get_settings');
             if (s.confirm_burn !== undefined) setBurnConfirm(!!s.confirm_burn);
+            if (s.show_save_dialog !== undefined) setShowSaveDialog(!!s.show_save_dialog);
           } catch {
             // non-fatal
           }
@@ -1734,9 +1760,9 @@ function AppContent() {
   // Toolbar items
   const toolbarItems: ToolbarItem[] = useMemo(() => buildToolbarItems({
     t: tCommon, status, tuneModified, iniCapabilities, isLogging, connectionRuntimePacketMode, defaultRuntimePacketMode,
-    setLoadDialogOpen, setSaveDialogOpen, setBurnDialogOpen: handleBurnRequest, setConnectionDialogOpen,
+    setLoadDialogOpen, onSaveRequest: handleSaveRequest, setBurnDialogOpen: handleBurnRequest, setConnectionDialogOpen,
     setSettingsDialogOpen, setActiveTabId, setIsLogging,
-  }), [tCommon, status, tuneModified, isLogging, iniCapabilities, connectionRuntimePacketMode, defaultRuntimePacketMode, handleBurnRequest]);
+  }), [tCommon, status, tuneModified, isLogging, iniCapabilities, connectionRuntimePacketMode, defaultRuntimePacketMode, handleBurnRequest, handleSaveRequest]);
 
   const sidebarItems: SidebarNode[] = useMemo(() => {
     // Build menu-based sidebar items from INI menus

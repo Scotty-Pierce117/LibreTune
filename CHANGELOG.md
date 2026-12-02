@@ -13,6 +13,27 @@ relevant.
 
 ## [Unreleased]
 
+### 2026-12-02 — Optional Save dialog
+
+#### Added
+- **"Don't show this again" in the Save dialog** — ticking it and saving
+  persists `show_save_dialog = false`, after which **File → Save**, **Ctrl+S**
+  and the toolbar save button write the tune straight to disk and report
+  through the corner toast. The preference is stored with the other app
+  settings and survives restarts.
+- **Settings → General → "Show the Save dialog"** — re-enables it. Default is
+  on, so nothing changes for existing users and no settings migration is
+  needed (`#[serde(default = "default_true")]`).
+- **Save As is unaffected** — it still opens the dialog, because it needs a
+  path; the dialog's Save As button is the only way to choose one.
+- Direct saves keep the post-save `auto_burn_on_close` prompt by routing it
+  through the normal Burn action (pin-conflict check included) instead of the
+  dialog's old bespoke confirm.
+
+Covered by `SaveDialog.test.tsx` (preference persisted only on a successful
+save; not on cancel), the updated Ctrl+S shortcut test, and a menu test
+asserting Save uses the preference while Save As always opens the dialog.
+
 ### 2026-12-01 — DeepSeek provider for the AI Assistant
 
 #### Added
