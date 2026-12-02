@@ -1,5 +1,4 @@
 import React, { useRef, useState, useCallback, useEffect, DragEvent, MouseEvent } from 'react';
-import { ExternalLink } from 'lucide-react';
 import './TabBar.css';
 
 type IconElement = React.ReactElement;
@@ -43,9 +42,31 @@ export function TabBar({
 }: TabBarProps) {
   const [draggedId, setDraggedId] = useState<string | null>(null);
   const [dropTargetId, setDropTargetId] = useState<string | null>(null);
+  const [draggingOutside, setDraggingOutside] = useState(false);
   const [overflowOpen, setOverflowOpen] = useState(false);
   const tabsRef = useRef<HTMLDivElement>(null);
   const overflowRef = useRef<HTMLDivElement>(null);
+  // Set when a drag actually reordered tabs, so dragend does not also treat
+  // that gesture as a pop-out.
+  const reorderedRef = useRef(false);
+
+  /**
+   * Is the pointer far enough outside the tab strip that releasing should pop
+   * the tab out, VS Code style? A small margin keeps a sloppy drag from
+   * tearing a tab out when the user meant to reorder it.
+   */
+  const isOutsideStrip = useCallback((x: number, y: number) => {
+    const rect = tabsRef.current?.getBoundingClientRect();
+    // A drag released outside the window reports 0,0 in Chromium and WebView2.
+    if (!rect || (x === 0 && y === 0)) return true;
+    const margin = 24;
+    return (
+      x < rect.left - margin ||
+      x > rect.right + margin ||
+      y < rect.top - margin ||
+      y > rect.bottom + margin
+    );
+  }, []);
 
   // Keep the active tab in view — without this, a tab opened while many
   // others are already open can end up scrolled out of the visible strip
@@ -74,6 +95,8 @@ export function TabBar({
 
   const handleDragStart = useCallback((e: DragEvent, tabId: string) => {
     setDraggedId(tabId);
+    setDraggingOutside(false);
+    reorderedRef.current = false;
     e.dataTransfer.effectAllowed = 'move';
     e.dataTransfer.setData('text/plain', tabId);
     
@@ -86,6 +109,10 @@ export function TabBar({
     e.dataTransfer.setDragImage(ghost, 0, 0);
     setTimeout(() => document.body.removeChild(ghost), 0);
   }, []);
+
+  const handleDrag = useCallback((e: DragEvent) => {
+    setDraggingOutside(isOutsideStrip(e.clientX, e.clientY));
+  }, [isOutsideStrip]);
 
   const handleDragOver = useCallback((e: DragEvent, tabId: string) => {
     e.preventDefault();
@@ -112,15 +139,26 @@ export function TabBar({
     const [removed] = newTabs.splice(draggedIndex, 1);
     newTabs.splice(targetIndex, 0, removed);
 
+    reorderedRef.current = true;
     onTabReorder(newTabs);
     setDraggedId(null);
     setDropTargetId(null);
   }, [draggedId, tabs, onTabReorder]);
 
-  const handleDragEnd = useCallback(() => {
+  const handleDragEnd = useCallback((e: DragEvent) => {
+    const id = draggedId;
+    const reordered = reorderedRef.current;
+    const outside = isOutsideStrip(e.clientX, e.clientY);
+    reorderedRef.current = false;
     setDraggedId(null);
     setDropTargetId(null);
-  }, []);
+    setDraggingOutside(false);
+    // Dragging a tab out of the strip and dropping it is the pop-out gesture
+    // now; the per-tab button is gone.
+    if (id && !reordered && outside) {
+      onTabPopout?.(id);
+    }
+  }, [draggedId, isOutsideStrip, onTabPopout]);
 
   const handleMiddleClick = useCallback((e: MouseEvent, tab: Tab) => {
     if (e.button === 1 && tab.closable !== false) {
@@ -131,7 +169,7 @@ export function TabBar({
 
   const handleDoubleClick = useCallback((e: MouseEvent, tabId: string) => {
     // Double-clicking a tab pins a preview tab, the way VS Code promotes a
-    // preview editor. Popping out stays on the dedicated button.
+    // preview editor. Popping out is a drag gesture.
     e.preventDefault();
     onTabPin?.(tabId);
   }, [onTabPin]);
@@ -162,6 +200,7 @@ export function TabBar({
             onMouseDown={(e) => handleMiddleClick(e, tab)}
             onDoubleClick={(e) => handleDoubleClick(e, tab.id)}
             onDragStart={(e) => handleDragStart(e, tab.id)}
+            onDrag={handleDrag}
             onDragOver={(e) => handleDragOver(e, tab.id)}
             onDragLeave={handleDragLeave}
             onDrop={(e) => handleDrop(e, tab.id)}
@@ -177,19 +216,6 @@ export function TabBar({
                 className="tab-dirty"
                 title="Not burned to flash - these changes are only in ECU RAM and will be lost on a power cycle"
               />
-            )}
-            {onTabPopout && (
-              <button
-                className="tab-popout"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onTabPopout(tab.id);
-                }}
-                aria-label={`Pop out ${tab.title}`}
-                title="Pop out to new window"
-              >
-                <ExternalLink size={12} />
-              </button>
             )}
             {tab.closable !== false && (
               <button
@@ -245,6 +271,14 @@ export function TabBar({
           </div>
         )}
       </div>
+
+      {/* VS Code-style tear-out: while a tab is dragged outside the strip,
+          this says what releasing will do. */}
+      {draggedId && draggingOutside && (
+        <div className="tab-popout-hint" role="status">
+          Release to open in a new window
+        </div>
+      )}
     </div>
   );
 }
