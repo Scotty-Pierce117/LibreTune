@@ -2044,6 +2044,18 @@ impl Connection {
         Ok(())
     }
 
+    /// Whether the INI declares a CRC32 check command for `page`.
+    ///
+    /// Callers that want to verify a page without treating "this ECU cannot be
+    /// asked" as a failure (a post-burn audit, say) need to know the command
+    /// exists before calling [`verify_page_crc`](Self::verify_page_crc).
+    pub fn supports_page_crc(&self, page: u8) -> bool {
+        self.protocol_settings
+            .as_ref()
+            .and_then(|p| p.crc32_check_commands.get(page as usize))
+            .is_some_and(|f| !f.is_empty())
+    }
+
     /// Ask the ECU for a page's CRC32 and compare it with `expected`.
     ///
     /// The INI declares the command per page (`crc32CheckCommand = "d%2i"` on
@@ -4628,6 +4640,31 @@ mod page_crc_tests {
         assert!(
             msg.contains("crc32CheckCommand") && msg.contains('3'),
             "error should name the missing command and the page: {msg}"
+        );
+    }
+
+    /// A caller that audits pages after a burn asks first: a page the INI
+    /// gives no command for must be skipped, not turned into a failure. The
+    /// INI's own empty string means "no burn command" the same way here.
+    #[test]
+    fn crc_support_follows_the_per_page_ini_table() {
+        let mut conn = Connection::new(ConnectionConfig::default());
+        assert!(!conn.supports_page_crc(0), "no protocol settings yet");
+
+        let protocol = ProtocolSettings {
+            crc32_check_commands: vec!["k%2i\\x00\\x00\\x00\\x04".to_string(), String::new()],
+            ..ProtocolSettings::default()
+        };
+        conn.protocol_settings = Some(protocol);
+
+        assert!(conn.supports_page_crc(0));
+        assert!(
+            !conn.supports_page_crc(1),
+            "an empty entry declares no CRC command for that page"
+        );
+        assert!(
+            !conn.supports_page_crc(7),
+            "a page past the table is unsupported, not a panic"
         );
     }
 }

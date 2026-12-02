@@ -75,10 +75,48 @@ pub async fn burn_to_ecu(
     let mut conn_guard = state.connection.lock().await;
     let conn = conn_guard.as_mut().ok_or("Not connected to ECU")?;
 
+    // Pages this burn will commit. Captured first: a successful burn takes
+    // each page out of the dirty set as it goes.
+    let burned = conn.dirty_pages();
+
     // Send burn command to ECU
     // The 'b' command tells the ECU to write RAM to flash
     conn.send_burn_command()
         .map_err(|e| format!("Burn failed: {}", e))?;
+
+    // What the ECU should hold now, from the live tune image. Snapshot before
+    // any CRC round-trip: the cache lock must not be held across serial I/O.
+    let images: Vec<(u8, Vec<u8>)> = match state.tune_cache.lock().await.as_ref() {
+        Some(cache) => burned
+            .iter()
+            .filter_map(|page| cache.get_page(*page).map(|data| (*page, data.to_vec())))
+            .collect(),
+        None => Vec::new(),
+    };
+
+    // A burn that reports success and leaves a page different from the tune is
+    // worse than one that fails loudly: the flash may not match what the tuner
+    // is looking at, and a power cycle would bring the wrong values back.
+    // TunerStudio compares its CRC after burning for exactly this reason.
+    for (page, expected) in &images {
+        if !conn.supports_page_crc(*page) {
+            tracing::warn!(
+                page,
+                "burn: INI declares no CRC32 check command, page left unverified"
+            );
+            continue;
+        }
+        conn.verify_page_crc(*page, expected).map_err(|e| {
+            format!("Burn reported success, but page {page} no longer matches the tune: {e}")
+        })?;
+    }
+    if images.len() < burned.len() {
+        tracing::warn!(
+            ?burned,
+            verified = images.len(),
+            "burn: no tune image for every burned page, some left unverified"
+        );
+    }
 
     *state.tune_modified.lock().await = false;
 
