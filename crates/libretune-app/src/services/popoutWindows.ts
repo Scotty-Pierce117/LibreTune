@@ -35,9 +35,12 @@ function isLibreTuneWindow(label: string): boolean {
 }
 
 /**
- * Which LibreTune window is under the cursor? `self` is true when it is the
- * caller - used to tell "dropped in the content area" from "dropped on
- * another window".
+ * Which LibreTune window is under the cursor?
+ *
+ * When the cursor is inside two windows (a pop-out sitting over the maximized
+ * main window), the **other** window wins: the user is dragging a tab out of
+ * this one, so the visible neighbour is what they mean, not the source they
+ * happen to be hovering.
  */
 export async function windowAtCursor(): Promise<WindowAtCursor | null> {
   const self = getCurrentWindow();
@@ -55,6 +58,7 @@ export async function windowAtCursor(): Promise<WindowAtCursor | null> {
     return null;
   }
 
+  let selfHit: WindowAtCursor | null = null;
   for (const win of windows) {
     if (!isLibreTuneWindow(win.label)) continue;
     try {
@@ -65,13 +69,16 @@ export async function windowAtCursor(): Promise<WindowAtCursor | null> {
         cursor.y >= pos.y &&
         cursor.y <= pos.y + size.height
       ) {
-        return { label: win.label, self: win.label === self.label };
+        if (win.label !== self.label) {
+          return { label: win.label, self: false };
+        }
+        selfHit = { label: win.label, self: true };
       }
     } catch {
       // Window disappeared mid-check; ignore it.
     }
   }
-  return null;
+  return selfHit;
 }
 
 /** Open a tab in its own window, optionally at a screen position. */
@@ -122,17 +129,16 @@ export async function sendTabToWindow(
 
 /**
  * Handle a tab dragged out of this window:
- * - dropped back inside the same window: do nothing;
  * - dropped over another LibreTune window: send it there;
- * - dropped anywhere else: open it in a new window at the cursor.
+ * - dropped anywhere else - including the content area of this window -
+ *   open it in a new window at the cursor. Requiring the pointer to leave the
+ *   app made tearing out impossible when the main window was maximized.
  *
  * Returns true when this window no longer owns the tab.
  */
 export async function transferTabToDropTarget(payload: AdoptTabPayload): Promise<boolean> {
   const target = await windowAtCursor();
-  if (target?.self) return false;
-
-  if (target) {
+  if (target && !target.self) {
     await sendTabToWindow(target.label, payload);
     return true;
   }
