@@ -1,11 +1,12 @@
 import React, { useRef, useState, useCallback, useEffect, DragEvent, MouseEvent } from 'react';
-import { getAllWindows, getCurrentWindow } from '@tauri-apps/api/window';
+import { getAllWindows, cursorPosition, getCurrentWindow } from '@tauri-apps/api/window';
 import {
   pruneTabStrips,
   publishTabStrip,
   setStripHover,
   stripUnderCursor,
 } from '../../services/tabStripRegistry';
+import { beginDragSession, tabDragLog } from '../../services/tabDragDebug';
 import './TabBar.css';
 
 type IconElement = React.ReactElement;
@@ -157,6 +158,15 @@ export function TabBar({
       if (label) void setStripHover(label, true);
       hovered = label;
       setPeerHovered(Boolean(label));
+      void cursorPosition()
+        .then((cursor) =>
+          tabDragLog('hover', {
+            window: win.label,
+            peer: label,
+            cursor: { x: cursor.x, y: cursor.y },
+          }),
+        )
+        .catch(() => {});
     };
 
     // Stale rectangles from closed windows would accept drops that go nowhere.
@@ -190,9 +200,21 @@ export function TabBar({
     setDraggedId(tabId);
     setDraggingOutside(false);
     reorderedRef.current = false;
+    beginDragSession();
     e.dataTransfer.effectAllowed = 'move';
     e.dataTransfer.setData('text/plain', tabId);
-    
+    const win = getCurrentWindow();
+    const rect = tabsRef.current?.getBoundingClientRect();
+    void cursorPosition()
+      .then((cursor) =>
+        tabDragLog('dragstart', {
+          window: win.label,
+          tab: tabId,
+          strip: rect && { x: rect.x, y: rect.y, w: rect.width, h: rect.height },
+          cursor: { x: cursor.x, y: cursor.y },
+        }),
+      )
+      .catch(() => tabDragLog('dragstart', { window: win.label, tab: tabId }));
     // Create ghost image
     const ghost = e.currentTarget.cloneNode(true) as HTMLElement;
     ghost.style.opacity = '0.8';
@@ -238,9 +260,17 @@ export function TabBar({
     setDropTargetId(null);
   }, [draggedId, tabs, onTabReorder]);
 
-  const handleDragEnd = useCallback(() => {
+  const handleDragEnd = useCallback((e: DragEvent) => {
     const id = draggedId;
     const reordered = reorderedRef.current;
+    tabDragLog('dragend', {
+      window: getCurrentWindow().label,
+      tab: id,
+      clientX: e.clientX,
+      clientY: e.clientY,
+      dropEffect: e.dataTransfer?.dropEffect ?? null,
+      reordered,
+    });
     reorderedRef.current = false;
     setDraggedId(null);
     setDropTargetId(null);
