@@ -44,4 +44,23 @@ describe('UnsavedChangesDialog', () => {
     renderDialog({ tabTitle: null });
     expect(screen.getByText('This tab')).toBeInTheDocument();
   });
+
+  it('uses project wording when the whole project is closing', () => {
+    render(
+      <UnsavedChangesDialog
+        open
+        scope="project"
+        tabTitle="SPTuner_RevB"
+        onCancel={vi.fn()}
+        onSave={vi.fn()}
+        onDiscard={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText('SPTuner_RevB')).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /close project without saving/i }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/closing the project discards them/i)).toBeInTheDocument();
+  });
 });

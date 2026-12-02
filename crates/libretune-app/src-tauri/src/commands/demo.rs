@@ -47,7 +47,7 @@ pub async fn set_demo_mode(
         {
             let mut proj_guard = state.current_project.lock().await;
             if let Some(project) = proj_guard.take() {
-                let _ = project.close();
+                project.close();
             }
         }
         {
@@ -226,7 +226,7 @@ pub(crate) async fn apply_demo_enable(
     {
         let mut proj_guard = state.current_project.lock().await;
         if let Some(project) = proj_guard.take() {
-            let _ = project.close();
+            project.close();
         }
     }
 

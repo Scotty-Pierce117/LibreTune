@@ -59,9 +59,6 @@ pub struct ProjectSettings {
     /// Automatically load CurrentTune.msq on project open
     pub auto_load_tune: bool,
 
-    /// Automatically save tune to CurrentTune.msq on close
-    pub auto_save_tune: bool,
-
     /// Auto-connect on project open
     ///
     /// On by default: TunerStudio keeps its configured port open and attaches
@@ -83,7 +80,6 @@ impl Default for ProjectSettings {
     fn default() -> Self {
         Self {
             auto_load_tune: true,
-            auto_save_tune: true,
             auto_connect: true,
             max_restore_points: default_max_restore_points(),
         }
@@ -410,12 +406,13 @@ impl Project {
         Ok(())
     }
 
-    /// Close project (saves if auto-save enabled)
-    pub fn close(self) -> io::Result<()> {
-        if self.config.settings.auto_save_tune {
-            self.save_current_tune()?;
-        }
-        Ok(())
+    /// Close project.
+    ///
+    /// Nothing is written here. Saving is an explicit action (Save, or the
+    /// close prompt), so switching or closing a project can never persist
+    /// edits the tuner did not choose to keep.
+    pub fn close(self) {
+        let _ = self;
     }
 
     /// Get the restore points directory
