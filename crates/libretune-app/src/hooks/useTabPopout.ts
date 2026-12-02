@@ -4,6 +4,7 @@ import type { Tab } from "../components/tuner-ui";
 import type { TabContent } from "../types/app";
 import type { ToastType } from "../contexts/ToastContext";
 import { transferTabToDropTarget } from "../services/popoutWindows";
+import { activateTabIn, claimTab, releaseTab, windowLabel } from "../services/tabOwnership";
 
 export interface UseTabPopoutDeps {
   tabs: Tab[];
@@ -55,6 +56,9 @@ export function useTabPopout(deps: UseTabPopoutDeps): {
       if (!content || !tab) return;
 
       try {
+        // Release before handing over: the target claims the tab on arrival,
+        // and the registry refuses a claim whose owner still shows it.
+        await releaseTab(tabId, windowLabel());
         const moved = await transferTabToDropTarget({ tab, content });
         if (moved) {
           // Deliberately not `handleTabClose`: that routes through the
@@ -62,6 +66,8 @@ export function useTabPopout(deps: UseTabPopoutDeps): {
           removeTab(tabId);
         }
       } catch (e) {
+        // Handoff failed; take the tab back so it stays unique and visible.
+        await claimTab(tabId, windowLabel());
         console.error("Failed to pop out tab:", e);
         showToast("Failed to pop out tab: " + e, "error");
       }
@@ -79,9 +85,17 @@ export function useTabPopout(deps: UseTabPopoutDeps): {
           type: TabContent["type"];
           title: string;
           data: TabContent["data"];
-        }>("tab:dock", (event) => {
+        }>("tab:dock", async (event) => {
           const { tabId, type, title, data } = event.payload;
           console.log("Tab docking back:", tabId);
+
+          // The pop-out releases the tab before sending it back. If another
+          // window claimed it first, show that one instead of duplicating.
+          const claim = await claimTab(tabId);
+          if (!claim.ok) {
+            if (claim.owner) await activateTabIn(claim.owner, tabId);
+            return;
+          }
 
           setTabs((prev) => {
             if (prev.find((t) => t.id === tabId)) return prev;

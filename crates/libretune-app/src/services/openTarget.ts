@@ -12,6 +12,7 @@ import {
   toCurveData,
 } from "../types/app";
 import { stripMenuMnemonic } from "../utils/menuMnemonic";
+import { releaseTab } from "./tabOwnership";
 
 export interface OpenTargetDeps {
   tabs: Tab[];
@@ -61,7 +62,12 @@ export async function openTargetImpl(
   const previewIds = tabs.filter((t) => t.preview).map((t) => t.id);
   const baseTabs = tabs.filter((t) => !t.preview);
   const baseContents = { ...tabContents };
-  for (const id of previewIds) delete baseContents[id];
+  for (const id of previewIds) {
+    delete baseContents[id];
+    // The preview tab is gone from this window, so it must stop owning the id -
+    // otherwise a pop-out could never show it again.
+    void releaseTab(id);
+  }
 
   const openTab = (tab: Tab, content: TabContent) => {
     setTabs([...baseTabs, { ...tab, preview: !pin }]);

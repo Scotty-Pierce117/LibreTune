@@ -10,6 +10,14 @@ vi.mock('@tauri-apps/api/event', () => ({
   emitTo: vi.fn().mockResolvedValue(undefined),
 }));
 
+vi.mock('@tauri-apps/api/core', () => ({
+  invoke: vi.fn((cmd: string) =>
+    cmd === 'claim_tab'
+      ? Promise.resolve({ ok: true, owner: null })
+      : Promise.resolve(undefined),
+  ),
+}));
+
 vi.mock('@tauri-apps/api/window', () => ({
   getCurrentWindow: () => ({ label: 'main' }),
   cursorPosition: vi.fn().mockResolvedValue({ x: 700, y: 500 }),
