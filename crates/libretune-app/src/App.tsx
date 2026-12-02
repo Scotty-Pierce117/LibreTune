@@ -57,6 +57,8 @@ import { useNativeMacMenu } from "./menus/useNativeMacMenu";
 import { buildMenuItems } from "./menus/buildMenuItems";
 import { buildToolbarItems } from "./menus/buildToolbarItems";
 import { openTargetImpl } from "./services/openTarget";
+import { type AdoptTabPayload } from "./services/popoutWindows";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import {
   type ConnectionStatus,
   type ConnectResult,
@@ -379,6 +381,31 @@ function AppContent() {
     })();
     return () => { unlisten?.(); };
   }, [handleContentEdited]);
+
+  // A tab dragged from another window lands here. The sender has already
+  // serialised it and removed its own copy; all that is left is to show it.
+  useEffect(() => {
+    let unlisten: (() => void) | undefined;
+    (async () => {
+      try {
+        const { listen } = await import('@tauri-apps/api/event');
+        unlisten = await listen<AdoptTabPayload>('window:adopt-tab', (event) => {
+          const { tab, content } = event.payload;
+          setTabs((prev) =>
+            prev.some((t) => t.id === tab.id)
+              ? prev.map((t) => (t.id === tab.id ? { ...t, preview: false } : t))
+              : [...prev, { ...tab, preview: false }],
+          );
+          setTabContents((prev) => ({ ...prev, [tab.id]: content }));
+          setActiveTabId(tab.id);
+          void getCurrentWindow().setFocus().catch(() => {});
+        });
+      } catch {
+        // non-fatal
+      }
+    })();
+    return () => { unlisten?.(); };
+  }, []);
 
   // A dot means "this is in ECU RAM but not in flash". Burning clears it; a
   // file save does not, because the power-cycle state of the ECU is unchanged
