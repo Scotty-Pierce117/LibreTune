@@ -1369,6 +1369,16 @@ function AppContent() {
 
   // Project management functions
   async function createProject(name: string, iniId: string): Promise<boolean> {
+    // Close writes nothing now, so switching projects with pending edits
+    // would drop them. Make the user save (or burn) first instead of asking
+    // from inside a creation wizard that expects a synchronous answer.
+    if (currentProject && tuneModified) {
+      showToast(
+        "Save or burn the current tune before creating a new project.",
+        "warning",
+      );
+      return false;
+    }
     try {
       // Close previous project if one is open
       if (currentProject) {
@@ -1548,7 +1558,7 @@ function AppContent() {
     }
   }
 
-  const closeProject = useCallback(async () => {
+  const closeProjectNow = useCallback(async () => {
     try {
       await invoke("close_project");
       setCurrentProject(null);
@@ -1562,6 +1572,35 @@ function AppContent() {
       showToast("Failed to close project: " + e, "error");
     }
   }, [showToast]);
+
+  // Closing a project used to save the tune silently. Now that close writes
+  // nothing, unsaved work gets the same question as closing a dirty tab.
+  const [pendingProjectClose, setPendingProjectClose] = useState(false);
+  const closeProject = useCallback(async () => {
+    if (tuneModified) {
+      setPendingProjectClose(true);
+      return;
+    }
+    await closeProjectNow();
+  }, [tuneModified, closeProjectNow]);
+
+  const saveAndCloseProject = useCallback(async () => {
+    setPendingProjectClose(false);
+    try {
+      await invoke("save_tune", { path: null });
+      refreshTuneModified();
+      showToast("Tune saved", "success");
+    } catch (e) {
+      showToast(`Save failed: ${e}`, "error");
+      return;
+    }
+    await closeProjectNow();
+  }, [closeProjectNow, refreshTuneModified, showToast]);
+
+  const discardAndCloseProject = useCallback(() => {
+    setPendingProjectClose(false);
+    void closeProjectNow();
+  }, [closeProjectNow]);
 
   const handleCreateRestorePoint = useCallback(async () => {
     try {
@@ -2122,6 +2161,15 @@ function AppContent() {
         onCancel={() => setPendingCloseTab(null)}
         onSave={savePendingClose}
         onDiscard={discardPendingClose}
+      />
+
+      <UnsavedChangesDialog
+        open={pendingProjectClose}
+        scope="project"
+        tabTitle={currentProject?.name ?? null}
+        onCancel={() => setPendingProjectClose(false)}
+        onSave={saveAndCloseProject}
+        onDiscard={discardAndCloseProject}
       />
     </>
   );

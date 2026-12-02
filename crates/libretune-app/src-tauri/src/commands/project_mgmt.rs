@@ -18,9 +18,7 @@ pub async fn close_project(state: tauri::State<'_, AppState>) -> Result<(), Stri
     // Get and close the project
     let mut proj_guard = state.current_project.lock().await;
     if let Some(project) = proj_guard.take() {
-        project
-            .close()
-            .map_err(|e| format!("Failed to close project: {}", e))?;
+        project.close();
     }
 
     // Clear definition
