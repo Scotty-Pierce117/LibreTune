@@ -1,10 +1,12 @@
 //! Table z-values update command.
 
 use crate::AppState;
+use tauri::Emitter;
 
 #[tauri::command]
 pub async fn update_table_data(
     state: tauri::State<'_, AppState>,
+    app: tauri::AppHandle,
     table_name: String,
     z_values: Vec<Vec<f64>>,
 ) -> Result<(), String> {
@@ -124,6 +126,12 @@ pub async fn update_table_data(
             }
         }
     }
+
+    // The edit landed in the tune cache and, when connected, in ECU RAM. Tell
+    // the UI so the tab that owns it can show its dirty marker immediately -
+    // polling `get_tune_info` every 1.5 s was too coarse to attribute an edit
+    // to the right tab.
+    let _ = app.emit("tune:edited", format!("table:{table_name}"));
 
     Ok(())
 }
