@@ -1520,6 +1520,16 @@ function AppContent() {
     [tabs, tabContents, iniCapabilities, showToast]
   );
 
+  // Sensor calibration through Speeduino's `t` command only exists on
+  // Speeduino. MS3 and the rusEFI family have no `t` command, so opening the
+  // Thermistor/AFR dialogs there would send commands the ECU ignores and then
+  // report a timeout. Allow when the type is still unknown (offline project);
+  // the dialog itself refuses while disconnected.
+  const supportsSpeeduinoCalibration = ecuType === 'Speeduino' || ecuType === 'Unknown';
+  const speeduinoCalibrationUnavailable =
+    `${ecuType} does not use the Speeduino calibration command. ` +
+    'On MS3, unlock Flash Lock and write the sensor calibration tables, or use TunerStudio.';
+
   // Handle standard built-in targets (std_*)
   const handleStdTarget = useCallback(
     (target: string, label: string) => {
@@ -1553,12 +1563,26 @@ function AppContent() {
         case "std_separator":
           // Separator - no action needed
           break;
+        case "std_tpscal":
+          // INI-driven (tpsMin/tpsMax + the raw TPS channel), so it works for
+          // any definition that declares them - including MS3.
+          setTpsCalibrationOpen(true);
+          break;
         case "std_ms2geno2":
-          // "Calibrate AFR Sensor" — Speeduino O2 calibration space
+          // "Calibrate AFR Sensor" — writes through Speeduino's `t` command.
+          if (!supportsSpeeduinoCalibration) {
+            showToast(speeduinoCalibrationUnavailable, "warning");
+            return;
+          }
           setAfrCalibrationOpen(true);
           break;
         case "std_ms2gentherm":
-          // "Calibrate Temperature Sensors" — CLT/IAT thermistor curves
+          // "Calibrate Temperature Sensors" — CLT/IAT thermistor curves, also
+          // the `t` command.
+          if (!supportsSpeeduinoCalibration) {
+            showToast(speeduinoCalibrationUnavailable, "warning");
+            return;
+          }
           setTempCalibrationOpen(true);
           break;
         default:
@@ -1567,7 +1591,7 @@ function AppContent() {
           openTarget(target, label);
       }
     },
-    [iniCapabilities, openTarget, showToast]
+    [iniCapabilities, openTarget, showToast, supportsSpeeduinoCalibration, speeduinoCalibrationUnavailable]
   );
 
   // Open help topic in a viewer
