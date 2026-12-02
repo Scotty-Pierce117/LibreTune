@@ -85,50 +85,59 @@ export function useTabPopout(deps: UseTabPopoutDeps): {
   // Listen for dock events from pop-out windows
   useEffect(() => {
     let unlisten: UnlistenFn | null = null;
+    let cancelled = false;
     (async () => {
       try {
-        unlisten = await listen<{
+        const un = await listen<{
           tabId: string;
           type: TabContent["type"];
           title: string;
           data: TabContent["data"];
-        }>("tab:dock", async (event) => {
-          const { tabId, type, title, data } = event.payload;
-          console.log("Tab docking back:", tabId);
+        }>(
+          "tab:dock",
+          async (event) => {
+            const { tabId, type, title, data } = event.payload;
+            console.log("Tab docking back:", tabId);
 
-          // The pop-out releases the tab before sending it back. If another
-          // window claimed it first, show that one instead of duplicating.
-          const claim = await claimTab(tabId);
-          if (!claim.ok) {
-            if (claim.owner) await activateTabIn(claim.owner, tabId);
-            return;
-          }
+            // The pop-out releases the tab before sending it back. If another
+            // window claimed it first, show that one instead of duplicating.
+            const claim = await claimTab(tabId);
+            if (!claim.ok) {
+              if (claim.owner) await activateTabIn(claim.owner, tabId);
+              return;
+            }
 
-          setTabs((prev) => {
-            if (prev.find((t) => t.id === tabId)) return prev;
-            return [
+            setTabs((prev) => {
+              if (prev.find((t) => t.id === tabId)) return prev;
+              return [
+                ...prev,
+                {
+                  id: tabId,
+                  title,
+                  icon: type === "table" || type === "curve" ? "table" : type,
+                  // The tab comes back to a tune that may still have changes in
+                  // ECU RAM; keep the unburned marker it had before undocking.
+                  dirty: isDirtyRef.current(),
+                },
+              ];
+            });
+            setTabContents((prev) => ({
               ...prev,
-              {
-                id: tabId,
-                title,
-                icon: type === "table" || type === "curve" ? "table" : type,
-                // The tab comes back to a tune that may still have changes in
-                // ECU RAM; keep the unburned marker it had before undocking.
-                dirty: isDirtyRef.current(),
-              },
-            ];
-          });
-          setTabContents((prev) => ({
-            ...prev,
-            [tabId]: { type, data } as TabContent,
-          }));
-          setActiveTabId(tabId);
-        });
+              [tabId]: { type, data } as TabContent,
+            }));
+            setActiveTabId(tabId);
+          },
+          // Only this window accepts a targeted dock event.
+          { target: windowLabel() },
+        );
+        if (cancelled) un();
+        else unlisten = un;
       } catch (e) {
         console.error("Failed to listen for tab:dock events:", e);
       }
     })();
     return () => {
+      cancelled = true;
       if (unlisten) unlisten();
     };
   }, [setTabs, setTabContents, setActiveTabId]);

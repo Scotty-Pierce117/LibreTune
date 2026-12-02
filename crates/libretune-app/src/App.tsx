@@ -396,63 +396,88 @@ function AppContent() {
 
   // A tab dragged from another window lands here. The sender has already
   // serialised it and removed its own copy; all that is left is to show it.
+  //
+  // The listener registers with this window's label: `emitTo` only filters
+  // listeners that declare a target. With the default target (`Any`) the event
+  // was delivered to *every* window, and whichever one claimed the tab first
+  // won - the main window often beat the pop-out that was actually dragged to.
   useEffect(() => {
     let unlisten: (() => void) | undefined;
+    let cancelled = false;
     (async () => {
       try {
         const { listen } = await import('@tauri-apps/api/event');
-        unlisten = await listen<AdoptTabPayload>('window:adopt-tab', async (event) => {
-          const { tab, content } = event.payload;
-          tabDragLog('adopt:event', {
-            window: windowLabel(),
-            tab: tab.id,
-            session: event.payload.session ?? null,
-          });
-          // The sender releases before handing over; if something else grabbed
-          // it in between, show that window rather than duplicating the tab.
-          const claim = await claimTab(tab.id);
-          tabDragLog('adopt', {
-            window: windowLabel(),
-            tab: tab.id,
-            ok: claim.ok,
-            owner: claim.owner,
-          });
-          if (!claim.ok) {
-            if (claim.owner) await activateTabIn(claim.owner, tab.id);
-            return;
-          }
-          setTabs((prev) =>
-            prev.some((t) => t.id === tab.id)
-              ? prev.map((t) => (t.id === tab.id ? { ...t, preview: false } : t))
-              : [...prev, { ...tab, preview: false }],
-          );
-          setTabContents((prev) => ({ ...prev, [tab.id]: content }));
-          setActiveTabId(tab.id);
-          void getCurrentWindow().setFocus().catch(() => {});
-        });
+        const un = await listen<AdoptTabPayload>(
+          'window:adopt-tab',
+          async (event) => {
+            const { tab, content } = event.payload;
+            tabDragLog('adopt:event', {
+              window: windowLabel(),
+              tab: tab.id,
+              session: event.payload.session ?? null,
+            });
+            // The sender releases before handing over; if something else grabbed
+            // it in between, show that window rather than duplicating the tab.
+            const claim = await claimTab(tab.id);
+            tabDragLog('adopt', {
+              window: windowLabel(),
+              tab: tab.id,
+              ok: claim.ok,
+              owner: claim.owner,
+            });
+            if (!claim.ok) {
+              if (claim.owner) await activateTabIn(claim.owner, tab.id);
+              return;
+            }
+            setTabs((prev) =>
+              prev.some((t) => t.id === tab.id)
+                ? prev.map((t) => (t.id === tab.id ? { ...t, preview: false } : t))
+                : [...prev, { ...tab, preview: false }],
+            );
+            setTabContents((prev) => ({ ...prev, [tab.id]: content }));
+            setActiveTabId(tab.id);
+            void getCurrentWindow().setFocus().catch(() => {});
+          },
+          { target: windowLabel() },
+        );
+        if (cancelled) un();
+        else unlisten = un;
       } catch {
         // non-fatal
       }
     })();
-    return () => { unlisten?.(); };
+    return () => {
+      cancelled = true;
+      unlisten?.();
+    };
   }, []);
 
   // Another window asked us to show a tab it believes we own (a re-open from
   // the sidebar, for example). Bring it forward instead of duplicating it.
   useEffect(() => {
     let unlisten: (() => void) | undefined;
+    let cancelled = false;
     (async () => {
       try {
         const { listen } = await import('@tauri-apps/api/event');
-        unlisten = await listen<{ tabId: string }>('window:activate-tab', (event) => {
-          setActiveTabId(event.payload.tabId);
-          void getCurrentWindow().setFocus().catch(() => {});
-        });
+        const un = await listen<{ tabId: string }>(
+          'window:activate-tab',
+          (event) => {
+            setActiveTabId(event.payload.tabId);
+            void getCurrentWindow().setFocus().catch(() => {});
+          },
+          { target: windowLabel() },
+        );
+        if (cancelled) un();
+        else unlisten = un;
       } catch {
         // non-fatal
       }
     })();
-    return () => { unlisten?.(); };
+    return () => {
+      cancelled = true;
+      unlisten?.();
+    };
   }, []);
 
   // A dot means "this is in ECU RAM but not in flash". Burning clears it; a
