@@ -127,6 +127,25 @@ pub async fn connect_to_ecu(
         config.timeout_ms = t;
     }
 
+    // A framed protocol handshake tries the declared envelope byte order and
+    // then the flipped one, with a ~450 ms back-off between attempts. A
+    // sub-second budget therefore cannot complete against an MS3/MS2 that
+    // needs the second order, and the failure surfaces as a bare "Connection
+    // timeout" that looks like a wiring fault (observed: 500 ms failed, 5000 ms
+    // connected on the same cable). Floor the handshake only; the user's
+    // timeout still governs every command after connect.
+    let framed_handshake = protocol_settings
+        .as_ref()
+        .map(|p| p.uses_modern_protocol())
+        .unwrap_or(false);
+    if framed_handshake && config.timeout_ms < 2000 {
+        eprintln!(
+            "[INFO] connect_to_ecu: raising handshake timeout {}ms -> 2000ms for framed protocol",
+            config.timeout_ms
+        );
+        config.timeout_ms = 2000;
+    }
+
     // Create connection in a dedicated OS thread (not Tokio's spawn_blocking)
     // Use catch_unwind to capture panics and send them back as errors.
     // Capture a small copy of the connection parameters for post-mortem logging

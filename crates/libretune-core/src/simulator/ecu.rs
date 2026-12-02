@@ -295,7 +295,10 @@ impl Pipe {
 
 /// The wire identifier of each page, decoded exactly the way the client
 /// encodes it in [`crate::protocol::Connection::get_page_identifier`]: the
-/// INI's raw identifier bytes read as a little-endian `u16`.
+/// INI's raw identifier bytes read as a `u16` in the INI's own byte order.
+/// Big-endian INIs (MS2/MS3) store `00 04`, and reading that little-endian
+/// made the simulator accept `04 00` — the exact swap that broke every page
+/// access on real MS3 hardware, reproduced faithfully enough to hide.
 fn page_identifiers(def: &EcuDefinition) -> Vec<u16> {
     def.protocol
         .page_identifiers
@@ -304,7 +307,10 @@ fn page_identifiers(def: &EcuDefinition) -> Vec<u16> {
         .map(|(index, bytes)| match bytes.len() {
             0 => index as u16,
             1 => u16::from(bytes[0]),
-            _ => u16::from_le_bytes([bytes[0], bytes[1]]),
+            _ => match def.endianness {
+                Endianness::Big => u16::from_be_bytes([bytes[0], bytes[1]]),
+                Endianness::Little => u16::from_le_bytes([bytes[0], bytes[1]]),
+            },
         })
         .collect()
 }
@@ -1541,7 +1547,7 @@ mod tests {
             .expect("write succeeds");
 
         let mut buf = [0u8; 1];
-        second.read(&mut buf).expect("read succeeds");
+        second.read_exact(&mut buf).expect("read succeeds");
         assert_eq!(buf[0], 0x7F, "the clone sees the first channel's write");
     }
 }

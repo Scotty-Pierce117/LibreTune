@@ -87,46 +87,68 @@ fn parse_command_string(s: &str) -> Vec<u8> {
     result
 }
 
+/// Build the structured ECU error out of a reply whose leading byte is an
+/// msEnvelope response code.
+///
+/// Codes `0x03`, `0x94` and `0x95` carry a user-readable message in the bytes
+/// that follow; MS3 uses `0x03` for "config error" and sends the diagnostic
+/// text there. Every other error code is message-less, so the spec's default
+/// wording is used rather than whatever bytes happen to trail it.
+fn ecu_status_error(payload: &[u8]) -> ProtocolError {
+    let code = payload.first().copied().unwrap_or(0);
+    let code_enum = super::ResponseCode::from_byte(code);
+    let message = if code_enum.carries_payload_message() && payload.len() > 1 {
+        let text = String::from_utf8_lossy(&payload[1..]).trim().to_string();
+        if text.is_empty() {
+            code_enum.message().to_string()
+        } else {
+            text
+        }
+    } else {
+        code_enum.message().to_string()
+    };
+    ProtocolError::EcuStatusError { code, message }
+}
+
 /// Determine whether a response payload contains a leading status byte and return the data portion.
 ///
-/// msEnvelope_1.0 responses *should* always start with a status byte (0x00 = success).
-/// However, some rusEFI/epicEFI firmware variants omit the status byte from OCH/Burst
-/// responses, sending exactly `expected_data_len` bytes of raw channel data instead.
+/// msEnvelope_1.0 responses always start with a response code, but the success
+/// codes are not all `0x00`: a burn is acknowledged with `0x04`, and `0x01` /
+/// `0x02` mean realtime / page data on some firmware. Only the `0x80` bit
+/// (plus `0x03`) marks a failure, so classify rather than compare to zero.
+///
+/// Some rusEFI/epicEFI firmware variants omit the status byte from OCH/Burst
+/// responses, sending exactly `expected_data_len` bytes of raw channel data
+/// instead — and a raw byte can legitimately be `0x80`, so the length decides.
 ///
 /// Detection strategy (in priority order):
-///   1. payload.len() == expected_data_len + 1 AND payload[0] == 0  → status byte present, strip it
-///   2. payload.len() == expected_data_len                           → no status byte, use as-is
-///   3. neither, and a length was declared                           → error
-///   4. no declared length                                           → best-effort (strip a leading 0)
-///
-/// Case 3 used to guess: strip on a leading `0x00`, otherwise return the whole
-/// payload. Either guess shifts every channel offset by a byte, and the caller
-/// cannot tell — `parse` returns plausible numbers for the wrong bytes while
-/// the UI still reports Connected. A buffer of the wrong length is not
-/// recoverable here, so it is reported instead.
+///   1. payload.len() == expected_data_len     → no status byte, use as-is
+///   2. payload.len() == expected_data_len + 1 → leading byte is a status; strip it
+///   3. otherwise, leading byte is an error code → report the ECU's own message
+///   4. otherwise                               → length error
 fn strip_status_byte(
     payload: &[u8],
     expected_data_len: usize,
     label: &str,
 ) -> Result<Vec<u8>, ProtocolError> {
+    if payload.is_empty() {
+        return Err(ProtocolError::InvalidResponse);
+    }
+    let code = super::ResponseCode::from_byte(payload[0]);
+
     if expected_data_len > 0 {
-        if payload.len() == expected_data_len + 1 && payload[0] == 0 {
-            // Status byte present and indicates success
-            return Ok(payload[1..].to_vec());
-        }
         if payload.len() == expected_data_len {
             // No status byte — firmware sent raw data directly
             return Ok(payload.to_vec());
         }
-        if payload.len() == expected_data_len + 1 && payload[0] != 0 {
-            let code = super::ResponseCode::from_byte(payload[0]);
-            tracing::warn!(
-                "{} response: ECU status=0x{:02x} ({}), using data anyway",
-                label,
-                payload[0],
-                code.message()
-            );
+        if payload.len() == expected_data_len + 1 {
+            if code.is_error() {
+                return Err(ecu_status_error(payload));
+            }
             return Ok(payload[1..].to_vec());
+        }
+        if code.is_error() {
+            return Err(ecu_status_error(payload));
         }
         return Err(ProtocolError::ProtocolError(format!(
             "{} response: {} bytes, expected {} (or {} with a status byte) — \
@@ -140,10 +162,10 @@ fn strip_status_byte(
 
     // No declared length (INI omits ochBlockSize): nothing to validate
     // against, so keep the original best-effort behaviour.
-    if payload.is_empty() {
-        return Ok(Vec::new());
+    if code.is_error() {
+        return Err(ecu_status_error(payload));
     }
-    if payload[0] == 0 {
+    if code.is_ok() {
         Ok(payload[1..].to_vec())
     } else {
         tracing::warn!(
@@ -153,6 +175,19 @@ fn strip_status_byte(
         );
         Ok(payload.to_vec())
     }
+}
+
+/// Normalize an ECU signature for comparison with the INI's `signature`.
+///
+/// MS3 pads its 20-byte RevNum table with a trailing NUL (the serial protocol
+/// doc notes MegaShift does the same) and some firmwares pad with spaces.
+/// `trim` removes the spaces but not the NUL, so `"MS3 Format 0601.16P\0"`
+/// never equalled the INI's `"MS3 Format 0601.16P"` and a perfectly good
+/// connection still raised a signature-mismatch warning.
+fn clean_signature(bytes: &[u8]) -> String {
+    String::from_utf8_lossy(bytes)
+        .trim_matches(|c: char| c.is_whitespace() || c == '\0')
+        .to_string()
 }
 
 /// Extract an ECU signature from a handshake reply payload.
@@ -165,16 +200,20 @@ fn strip_status_byte(
 /// and the whole fallback chain was skipped.
 fn signature_from_payload(payload: &[u8]) -> Option<String> {
     let first = *payload.first()?;
-    if super::ResponseCode::from_byte(first).is_error() {
+    let code = super::ResponseCode::from_byte(first);
+    if code.is_error() {
         tracing::debug!(
             "handshake: reply carries ECU error status 0x{:02x}, not a signature",
             first
         );
         return None;
     }
-    // Per msEnvelope_1.0 a success reply leads with 0x00; some firmware omits it.
-    let bytes = if first == 0 { &payload[1..] } else { payload };
-    let signature = String::from_utf8_lossy(bytes).trim().to_string();
+    // Any success flag is a status byte, not part of the signature: MS3 answers
+    // a table read with `0x02` (page data) on some firmware and `0x00` on
+    // others, and stripping only `0x00` left the signature prefixed with a
+    // control byte so the project's own INI no longer matched.
+    let bytes = if code.is_ok() { &payload[1..] } else { payload };
+    let signature = clean_signature(bytes);
     if signature.is_empty() {
         None
     } else {
@@ -923,7 +962,7 @@ impl Connection {
             Ok(response) => {
                 tracing::debug!("handshake: legacy succeeded, {} bytes", response.len());
                 self.use_modern_protocol = false;
-                let signature = String::from_utf8_lossy(&response).trim().to_string();
+                let signature = clean_signature(&response);
                 tracing::debug!("handshake: legacy success, signature = {:?}", signature);
                 Ok(signature)
             }
@@ -1681,15 +1720,26 @@ impl Connection {
     }
 
     /// Get page identifier for a page index (used in protocol commands)
-    /// Returns the 16-bit page identifier from INI, or page index if not defined
+    /// Returns the 16-bit page identifier from INI, or page index if not defined.
+    ///
+    /// The INI's `pageIdentifier` is a pair of raw bytes that `%2i` re-emits
+    /// verbatim, so the decode here has to use the same byte order the command
+    /// builder encodes with. Decoding little-endian and re-encoding big-endian
+    /// swapped every identifier on big-endian INIs: MS3's page 0 (`00 04`,
+    /// CAN id 0 / table 4) went out as `04 00` (CAN id 4 / table 0), and the
+    /// ECU answered `89` (CAN queue full), `8A` (CAN timeout) or `91` (too
+    /// many bad CAN requests) for every page. Speeduino never showed it
+    /// because its INIs are little-endian, where the two conversions cancel.
     fn get_page_identifier(&self, page_index: u8) -> u16 {
         self.protocol_settings
             .as_ref()
             .and_then(|p| p.page_identifiers.get(page_index as usize))
             .map(|bytes| {
-                // Page identifier is stored as raw bytes, interpret as little-endian u16
                 if bytes.len() >= 2 {
-                    u16::from_le_bytes([bytes[0], bytes[1]])
+                    match self.endianness {
+                        Endianness::Big => u16::from_be_bytes([bytes[0], bytes[1]]),
+                        Endianness::Little => u16::from_le_bytes([bytes[0], bytes[1]]),
+                    }
                 } else if bytes.len() == 1 {
                     bytes[0] as u16
                 } else {
@@ -1731,23 +1781,23 @@ impl Connection {
         let data = if self.use_modern_protocol {
             // Modern protocol: wrap in CRC packet
             let packet = Packet::new(cmd);
-            let response = self.send_packet(packet)?;
+            let response = match self.send_packet(packet) {
+                Ok(r) => r,
+                Err(e) => {
+                    // A failed exchange can leave a partial frame in the RX
+                    // buffer; without this the next command parses those
+                    // leftover bytes as its length field (one MS3 session read
+                    // "0 of 19399 bytes" after an error frame).
+                    self.clear_rx_buffer();
+                    return Err(e);
+                }
+            };
 
-            // rusEFI response format: status byte (0 = success) + data
-            let payload = &response.payload;
-            if payload.is_empty() {
-                return Err(ProtocolError::InvalidResponse);
-            }
-
-            let status = payload[0];
-            if status != 0 {
-                return Err(ProtocolError::ProtocolError(format!(
-                    "Read error, status: {}",
-                    status
-                )));
-            }
-
-            payload[1..].to_vec()
+            // msEnvelope: `flag || data`. The flag is not always 0x00 — MS3
+            // answers a page read with 0x02 on some firmware — and an error
+            // flag carries the ECU's own message, which is far more useful
+            // than "Read error, status: 137".
+            strip_status_byte(&response.payload, params.length as usize, "Read")?
         } else {
             // Legacy protocol: the reply length is exactly the requested
             // count, so let the read return as soon as it has arrived instead
@@ -2285,26 +2335,47 @@ impl Connection {
             cmd
         );
 
-        // Send burn command WITHOUT waiting for response
-        // ECUs typically don't respond during flash write operations
-        // The INI format "B%2i", "" has empty response string indicating no response expected
-        if self.use_modern_protocol {
-            // Modern protocol: wrap in CRC packet but don't wait for response
+        // A modern ECU acknowledges a burn with a reply frame — MS3 sends
+        // flag 0x04 ("burn ok") only once the flash write has finished, and a
+        // refusal (0x86 flash locked, 0x85 busy, ...) instead of silence.
+        // Not reading that frame reported a rejected burn as a success and
+        // left the ack in the RX buffer for the next command to trip over.
+        let acked = if self.use_modern_protocol {
             let packet = Packet::new(cmd);
-            self.send_packet_no_response(packet)?;
+            match self.send_packet(packet) {
+                Ok(response) => {
+                    check_write_response_status(&response)?;
+                    true
+                }
+                Err(ProtocolError::Timeout) => {
+                    // Older MS2 firmware burns without an ack. Treat silence
+                    // as the legacy behaviour rather than a failed burn; the
+                    // declared settle window below still applies.
+                    tracing::debug!(
+                        "burn: no ack frame for page {} within timeout, treating as legacy",
+                        page
+                    );
+                    false
+                }
+                Err(e) => return Err(e),
+            }
         } else {
             // Legacy protocol: send raw command without expecting response
             self.send_raw_command_no_response(&cmd)?;
-        }
+            false
+        };
 
-        // Wait for flash write to complete
-        // Flash writes typically take 1-3 seconds depending on ECU
-        // Use page_activation_delay as minimum, but ensure at least 2 seconds for safety
+        // Wait for flash write to complete.
+        //
+        // With an ack in hand the ECU has already finished: MS3 measures the
+        // whole burn at ~50 ms. Only the legacy, unacknowledged path needs the
+        // old multi-second window — a 2.6 s wait per page turned a 21-page
+        // "burn all" into a 55 s stall.
         let declared = self
             .protocol_settings
             .as_ref()
-            .map(|p| p.page_activation_delay.max(2000))
-            .unwrap_or(2000) as u64;
+            .map(|p| p.page_activation_delay)
+            .unwrap_or(0) as u64;
         // The ECU starts its busy window when it *processes* the burn, not when
         // we put the command on the wire, so waiting exactly the declared
         // window can return while the ECU is still deaf. During that window it
@@ -2315,7 +2386,11 @@ impl Connection {
         // overflowed the buffer, losing 13 bytes and leaving the ECU consuming
         // following commands as table data. The raw-protocol reference writer
         // has always waited 2.6 s here and has never reproduced it.
-        let settle = BURN_SETTLE_MS;
+        let (declared, settle) = if acked {
+            (declared.max(20), 0)
+        } else {
+            (declared.max(2000), BURN_SETTLE_MS)
+        };
         tracing::debug!(
             "burn: waiting {}ms ({}ms declared + {}ms settle) for flash write to complete",
             declared + settle,
@@ -3281,6 +3356,103 @@ mod tests {
         }
     }
 
+    /// MS3 page accesses were addressed to CAN id `<table>` instead of table
+    /// `<n>` on CAN id 0: the INI's identifier bytes were decoded
+    /// little-endian and re-encoded big-endian, swapping every pair.
+    ///
+    /// Ground truth from a TunerStudio capture against MS3 1.6.2 — page 0
+    /// (`pageIdentifier = "\$tsCanId\x04"`) for a 1024-byte read goes out as
+    /// `72 00 04 00 00 04 00`, and the ECU answered `89` (CAN queue full) to
+    /// LibreTune's `72 04 00 ...` for every page.
+    #[test]
+    fn ms3_page_identifier_is_not_byte_swapped() {
+        let mut proto = ProtocolSettings::default();
+        proto.page_identifiers = vec![vec![0x00, 0x04], vec![0x00, 0x05]];
+        proto.page_sizes = vec![1024, 1024];
+
+        let mut conn = Connection::new(ConnectionConfig::default());
+        conn.set_protocol(proto, Endianness::Big);
+
+        assert_eq!(conn.get_page_identifier(0), 0x0004);
+        let cmd = conn
+            .command_builder
+            .build_read_command("r%2i%2o%2c", conn.get_page_identifier(0), 0, 1024)
+            .expect("builds");
+        assert_eq!(cmd, vec![0x72, 0x00, 0x04, 0x00, 0x00, 0x04, 0x00]);
+    }
+
+    /// The little-endian lineage must keep the exact bytes it always sent:
+    /// decode and encode both run little-endian, so the round-trip is the
+    /// identity and Speeduino is unchanged by the MS3 fix.
+    #[test]
+    fn speeduino_page_identifier_is_unchanged() {
+        let mut proto = ProtocolSettings::default();
+        proto.page_identifiers = vec![vec![0x00, 0x04]];
+        proto.page_sizes = vec![1024];
+
+        let mut conn = Connection::new(ConnectionConfig::default());
+        conn.set_protocol(proto, Endianness::Little);
+
+        let id = conn.get_page_identifier(0);
+        let cmd = conn
+            .command_builder
+            .build_read_command("r%2i%2o%2c", id, 0, 16)
+            .expect("builds");
+        assert_eq!(&cmd[..3], &[0x72, 0x00, 0x04]);
+    }
+
+    /// A reply flag is a status byte, not data. `0x00` and `0x02` both mean
+    /// "here is the page"; an `0x80+` flag is the ECU's own refusal and must
+    /// reach the caller as an error instead of being silently accepted.
+    #[test]
+    fn reply_flags_are_classified_not_compared_to_zero() {
+        for flag in [0x00u8, 0x02u8] {
+            let mut payload = vec![flag];
+            payload.extend_from_slice(&[0xAA, 0xBB, 0xCC, 0xDD]);
+            assert_eq!(
+                strip_status_byte(&payload, 4, "Read").expect("data reply"),
+                vec![0xAA, 0xBB, 0xCC, 0xDD],
+                "flag {flag:#04x} must be stripped, not treated as payload"
+            );
+        }
+
+        // 0x89 = CAN queue full, the exact code MS3 returned for the swapped
+        // identifiers.
+        match strip_status_byte(&[0x89], 512, "OCH").unwrap_err() {
+            ProtocolError::EcuStatusError { code, .. } => assert_eq!(code, 0x89),
+            other => panic!("expected EcuStatusError, got {other:?}"),
+        }
+    }
+
+    /// `0x03` is MS3's "config error" and carries the diagnostic text. It has
+    /// to reach the UI — the old path only reported the payload length, which
+    /// hid the one message that says what is actually wrong with the tune.
+    #[test]
+    fn config_error_text_is_surfaced() {
+        let mut payload = vec![0x03];
+        payload.extend_from_slice(b"Config error: injector staging");
+        match strip_status_byte(&payload, 512, "OCH").unwrap_err() {
+            ProtocolError::EcuStatusError { code, message } => {
+                assert_eq!(code, 0x03);
+                assert_eq!(message, "Config error: injector staging");
+            }
+            other => panic!("expected EcuStatusError, got {other:?}"),
+        }
+    }
+
+    /// MS3 answers a signature read with a page-data flag; stripping only
+    /// `0x00` left a control byte in front of the signature and broke the
+    /// project's own INI match.
+    #[test]
+    fn signature_survives_a_page_data_flag() {
+        let mut payload = vec![0x02];
+        payload.extend_from_slice(b"MS3 Format 0601.16P");
+        assert_eq!(
+            signature_from_payload(&payload).as_deref(),
+            Some("MS3 Format 0601.16P")
+        );
+    }
+
     #[test]
     fn test_parse_command_string_hex_escapes() {
         // Test basic hex escape
@@ -4018,6 +4190,18 @@ mod tests {
             assert_eq!(signature_from_payload(&[]), None);
             assert_eq!(signature_from_payload(&[0x00]), None);
             assert_eq!(signature_from_payload(b"   "), None);
+        }
+
+        #[test]
+        fn a_nul_padded_ms3_signature_is_normalized() {
+            // MS3's RevNum table is 20 bytes and its 19-character signature is
+            // NUL-padded. Comparing that raw never matched the INI.
+            let mut payload = vec![0x00];
+            payload.extend_from_slice(b"MS3 Format 0601.16P\0");
+            assert_eq!(
+                signature_from_payload(&payload).as_deref(),
+                Some("MS3 Format 0601.16P")
+            );
         }
 
         #[test]
