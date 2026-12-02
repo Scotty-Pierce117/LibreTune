@@ -111,4 +111,48 @@ describe('useEcuEventListeners', () => {
     expect(latest.doSync).toHaveBeenCalledTimes(1);
     expect(stale.doSync).not.toHaveBeenCalled();
   });
+
+  it('refreshes menu conditions once after a burst of constant edits or a tune load', async () => {
+    vi.useFakeTimers();
+    try {
+      let editedHandler: ((event: { payload: unknown }) => void) | undefined;
+      let loadedHandler: ((event: { payload: unknown }) => void) | undefined;
+      (listen as unknown as ReturnType<typeof vi.fn>).mockImplementation(
+        async (evt: string, handler: any) => {
+          if (evt === 'tune:edited') editedHandler = handler;
+          if (evt === 'tune:loaded') loadedHandler = handler;
+          return () => {};
+        },
+      );
+
+      const deps = baseDeps();
+      renderHook(() => useEcuEventListeners(deps));
+      await Promise.resolve();
+      await Promise.resolve();
+
+      expect(editedHandler).toBeDefined();
+      expect(loadedHandler).toBeDefined();
+
+      // Table/curve edits cannot change a condition; they must not schedule a
+      // refresh. Three constant edits arrive in one burst and collapse into a
+      // single re-evaluation.
+      editedHandler!({ payload: 'table:veTable1' });
+      editedHandler!({ payload: 'constant:boost_ctl_settings_on' });
+      editedHandler!({ payload: 'constant:dualfuel_sw_on' });
+
+      await vi.advanceTimersByTimeAsync(249);
+      expect(deps.fetchMenuTree).not.toHaveBeenCalled();
+
+      await vi.advanceTimersByTimeAsync(1);
+      expect(deps.fetchConstants).toHaveBeenCalledTimes(1);
+      expect(deps.fetchMenuTree).toHaveBeenCalledTimes(1);
+
+      // A sync replaces every constant, so it always refreshes.
+      loadedHandler!({ payload: 'ecu-sync' });
+      await vi.advanceTimersByTimeAsync(250);
+      expect(deps.fetchMenuTree).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

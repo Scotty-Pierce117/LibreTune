@@ -527,6 +527,28 @@ fn lex(input: &str) -> Result<Vec<Token>, String> {
                 }
                 tokens.push(Token::String(s));
             }
+            // Hex literals appear in real INIs: MS3 gates accel-enrichment
+            // menus with `AE_options & 0x1`, and a decimal-only lexer made the
+            // whole expression fail to parse, so the condition defaulted to
+            // "enabled" and both mutually exclusive entries stayed clickable.
+            '0' if matches!(chars.peek(), Some('x') | Some('X')) => {
+                chars.next(); // consume the x/X
+                let mut s = String::new();
+                while let Some(&next_ch) = chars.peek() {
+                    if next_ch.is_ascii_hexdigit() {
+                        s.push(chars.next().unwrap());
+                    } else {
+                        break;
+                    }
+                }
+                if s.is_empty() {
+                    return Err("Malformed hex literal".to_string());
+                }
+                match u64::from_str_radix(&s, 16) {
+                    Ok(n) => tokens.push(Token::Number(n as f64)),
+                    Err(_) => return Err(format!("Malformed hex literal '0x{s}'")),
+                }
+            }
             // A number: digits, an optional fraction, an optional exponent.
             // `1e3` used to lex as `Number(1)` followed by `Ident("e3")`, and
             // `.5` was dropped entirely by the catch-all arm below.
@@ -1366,6 +1388,28 @@ mod tests {
             evaluate_simple(&expr, &context).unwrap(),
             Value::Bool(false)
         );
+    }
+
+    #[test]
+    fn test_hex_literals() {
+        // MS3 uses these in menu conditions: `AE_options & 0x1`.
+        let mut p = Parser::new("AE_options & 0x1");
+        let expr = p.parse().unwrap();
+        let mut context = HashMap::new();
+        context.insert("AE_options".to_string(), 1.0);
+        assert_eq!(
+            evaluate_simple(&expr, &context).unwrap(),
+            Value::Number(1.0)
+        );
+        context.insert("AE_options".to_string(), 2.0);
+        assert_eq!(
+            evaluate_simple(&expr, &context).unwrap(),
+            Value::Number(0.0)
+        );
+
+        let mut p = Parser::new("0X10 == 16");
+        let expr = p.parse().unwrap();
+        assert_eq!(evaluate_simple(&expr, &context).unwrap(), Value::Bool(true));
     }
 
     /// Plan S-7: audit that all TS math functions referenced in stock INI

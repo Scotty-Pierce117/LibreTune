@@ -121,4 +121,57 @@ export function useEcuEventListeners(deps: UseEcuEventListenersDeps) {
     })();
     return () => { if (unlistenDemo) unlistenDemo(); };
   }, [isTauri]);
+
+  // Menu enable/visibility conditions are evaluated on the backend from the
+  // tune cache. Any constant write - from a dialog in the main window, a
+  // pop-out, the AI assistant or a restore - changes those inputs, and an ECU
+  // sync replaces them wholesale. Re-fetch once the burst of writes settles so
+  // the greying reflects the current tune instead of whatever was loaded when
+  // the project opened.
+  useEffect(() => {
+    if (!isTauri) return;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    let cancelled = false;
+    let unlisteners: UnlistenFn[] = [];
+
+    const schedule = () => {
+      if (timer !== null) clearTimeout(timer);
+      timer = setTimeout(() => {
+        timer = null;
+        void (async () => {
+          try {
+            const values = await fetchConstantsRef.current();
+            if (!cancelled) await fetchMenuTreeRef.current(values);
+          } catch (e) {
+            console.error('Failed to refresh menu conditions:', e);
+          }
+        })();
+      }, 250);
+    };
+
+    (async () => {
+      try {
+        const unEdited = await listen<string>('tune:edited', (event) => {
+          const source = event.payload ?? '';
+          // Table and curve edits cannot change a menu condition; constants can.
+          if (source === '' || source.startsWith('constant:')) schedule();
+        });
+        const unLoaded = await listen('tune:loaded', schedule);
+        if (cancelled) {
+          unEdited();
+          unLoaded();
+          return;
+        }
+        unlisteners = [unEdited, unLoaded];
+      } catch (e) {
+        console.error('Failed to listen for menu-condition refresh events:', e);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+      if (timer !== null) clearTimeout(timer);
+      for (const unlisten of unlisteners) unlisten();
+    };
+  }, [isTauri]);
 }

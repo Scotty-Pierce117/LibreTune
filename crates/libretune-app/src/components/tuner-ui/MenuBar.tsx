@@ -281,6 +281,7 @@ function MenuDropdown({ items, onDismissAll, onCloseSubmenu, level = 0, style }:
       case 'ArrowDown':
         e.preventDefault();
         e.stopPropagation();
+        if (focusableItems.length === 0) break;
         const nextIndex =
           (currentFocusableIndex + 1) % focusableItems.length;
         setFocusedIndex(focusableItems[nextIndex].index);
@@ -288,6 +289,7 @@ function MenuDropdown({ items, onDismissAll, onCloseSubmenu, level = 0, style }:
       case 'ArrowUp':
         e.preventDefault();
         e.stopPropagation();
+        if (focusableItems.length === 0) break;
         const prevIndex =
           (currentFocusableIndex - 1 + focusableItems.length) %
           focusableItems.length;
@@ -354,7 +356,11 @@ function MenuDropdown({ items, onDismissAll, onCloseSubmenu, level = 0, style }:
         const isOpen = openSubmenuId === item.id;
 
         return (
-          <div key={item.id} className="menu-item-wrapper">
+          <div
+            key={item.id}
+            className="menu-item-wrapper"
+            title={item.disabled ? item.tooltip : undefined}
+          >
             <button
               className={`menu-item ${
                 focusedIndex === index ? 'menu-item-focused' : ''
