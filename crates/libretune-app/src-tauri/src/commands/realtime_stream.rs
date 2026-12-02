@@ -11,6 +11,23 @@ use libretune_core::autotune::{TuneTableKind, VEDataPoint};
 use libretune_core::demo::DemoSimulator;
 use tauri::{Emitter, Manager};
 
+/// How many consecutive failed realtime reads mean the link is gone.
+///
+/// At the default 50 ms cadence this is a little over a second, which rides out
+/// a burn (the ECU stops servicing serial while it writes flash) but does not
+/// leave the app polling a dead port for minutes. A user-initiated disconnect
+/// is not counted at all - see the `Err` arm in the stream loop.
+const MAX_CONSECUTIVE_STREAM_ERRORS: u32 = 25;
+
+/// Whether a run of failed reads should drop the connection.
+///
+/// Split out so the rule is testable without a live stream: a user disconnect
+/// leaves no connection to poll, and demo mode has no ECU link to lose, so in
+/// neither case is "connection lost" the right alarm.
+fn should_drop_connection(consecutive_errors: u32, still_connected: bool, is_demo: bool) -> bool {
+    still_connected && !is_demo && consecutive_errors >= MAX_CONSECUTIVE_STREAM_ERRORS
+}
+
 /// Canonical dashboard channel names → ECU-specific output channel names.
 /// Only inserts when the canonical name is absent from `data`.
 const REALTIME_CHANNEL_ALIASES: &[(&str, &[&str])] = &[
@@ -734,6 +751,9 @@ pub async fn start_realtime_stream(
         }
 
         let mut tick_count: u64 = 0;
+        // Consecutive failed reads. Reset on any successful one, so a single
+        // timeout during a burn never accumulates towards dropping the link.
+        let mut consecutive_errors: u32 = 0;
         // Local stream stat counters (flushed to shared state periodically)
         let mut local_ticks_total: u64 = 0;
         let mut local_ticks_success: u64 = 0;
@@ -1091,6 +1111,7 @@ pub async fn start_realtime_stream(
                         feed_data_logger(&app_state, &data).await;
 
                         local_ticks_success += 1;
+                        consecutive_errors = 0;
                     }
                     (Err(e), _) => {
                         // Log errors to stream log so we can see Phase 1 failures
@@ -1105,6 +1126,43 @@ pub async fn start_realtime_stream(
                         }
                         let _ = app_handle.emit("realtime:error", &e);
                         local_ticks_error += 1;
+
+                        // A user-initiated disconnect leaves nothing to poll;
+                        // that is not a dead link and must not raise an alarm.
+                        let still_connected = match app_state.connection.try_lock() {
+                            Ok(guard) => guard.is_some(),
+                            // Busy means someone is holding it, so it exists.
+                            Err(_) => true,
+                        };
+                        if !still_connected {
+                            stream_log("stream: connection removed, stopping");
+                            break;
+                        }
+
+                        consecutive_errors += 1;
+                        if should_drop_connection(consecutive_errors, still_connected, is_demo) {
+                            // This used to loop forever: the port stayed open,
+                            // every tick emitted `realtime:error`, and the UI
+                            // still looked connected because it polls a status
+                            // that only checks whether *a* Connection exists.
+                            // Dropping it closes the serial port and lets the
+                            // status poll report the truth.
+                            stream_log(&format!(
+                                "stream: {} consecutive failures, dropping the connection: {}",
+                                consecutive_errors, e
+                            ));
+                            let dropped = app_state.connection.lock().await.take();
+                            drop(dropped);
+                            let _ = app_handle.emit(
+                                "ecu:connection_lost",
+                                format!("Lost connection to the ECU: {e}"),
+                            );
+                            // Leave no handle behind: this task is ending, and
+                            // a stale Some(handle) would make the status poll
+                            // believe a stream is still running.
+                            let _ = app_state.streaming_task.lock().await.take();
+                            break;
+                        }
                     }
                     _ => {}
                 }
@@ -1312,5 +1370,49 @@ fn missing_channel_warning(channel: &'static str) {
                 channel
             );
         }
+    }
+}
+
+#[cfg(test)]
+mod stream_health_tests {
+    use super::{should_drop_connection, MAX_CONSECUTIVE_STREAM_ERRORS};
+
+    /// A dead link must not be polled forever: once the run reaches the limit
+    /// the connection is dropped so the port is released and the UI's status
+    /// poll can report the truth.
+    #[test]
+    fn a_long_run_of_failures_drops_the_link() {
+        assert!(!should_drop_connection(
+            MAX_CONSECUTIVE_STREAM_ERRORS - 1,
+            true,
+            false
+        ));
+        assert!(should_drop_connection(
+            MAX_CONSECUTIVE_STREAM_ERRORS,
+            true,
+            false
+        ));
+    }
+
+    /// A user-initiated disconnect leaves no connection, so there is nothing to
+    /// drop and nothing to warn about - the user already knows.
+    #[test]
+    fn a_user_disconnect_is_not_a_lost_link() {
+        assert!(!should_drop_connection(
+            MAX_CONSECUTIVE_STREAM_ERRORS * 10,
+            false,
+            false
+        ));
+    }
+
+    /// Demo mode has no ECU link to lose; tearing the simulator down on a run
+    /// of bad ticks would just make demo mode fail mysteriously.
+    #[test]
+    fn demo_mode_never_drops_a_link() {
+        assert!(!should_drop_connection(
+            MAX_CONSECUTIVE_STREAM_ERRORS * 10,
+            true,
+            true
+        ));
     }
 }
