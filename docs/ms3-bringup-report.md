@@ -109,17 +109,21 @@ edit so the dirty set is the page you meant.
    legacy ECUs. The probe's explicit read-back is what proved the write actually
    landed. Either accept the ack (defensible — it is what TunerStudio relies on)
    or add one read after each table edit. Decide, then make the comment honest.
-2. **"Write full tune to ECU" writes calibration pages.**
+2. **"Write full tune to ECU" writes calibration pages — resolved: keep it.**
    `write_project_tune_to_ecu` writes every page in `CurrentTune.msq` that has
-   content, including pages 0–3 (CLT/MAT/EGO/MAF calibration) and page 15. MS3
-   can refuse calibration tables with `0x86 flash locked`; a refusal mid-loop
-   aborts the burn, leaving RAM written but flash untouched. Skip
-   non-tune pages, or prompt.
-3. **Sensor calibration dialog speaks Speeduino's `t` protocol.**
-   `write_temperature_calibration` / `write_o2_calibration` have no MS3
-   equivalent (MS3 calibrates by writing table 0). If that dialog is reachable
-   while an MS3 INI is loaded it will fail; it should be hidden or routed to the
-   MS3 path.
+   content, including pages 0-3 (CLT/MAT/EGO/MAF calibration). That is what
+   TunerStudio's "Write Tune" does, and skipping them would leave the ECU's
+   sensor curves out of step with the tune on disk. If MS3 refuses a locked
+   calibration table (`0x86 flash locked`), the write loop aborts before the
+   burn, so RAM keeps the partial image and a power cycle reverts it — the
+   failure is loud, not silent.
+3. **Sensor calibration dialog speaks Speeduino's `t` protocol.** Done: the
+   Thermistor/AFR dialogs and their `std_ms2gentherm` / `std_ms2geno2` menu
+   targets are now refused unless the ECU type is Speeduino, with a message
+   explaining the MS3 path. `std_tpscal` is now routed to the INI-driven TPS
+   dialog, which works on MS3 because it writes `tpsMin`/`tpsMax` through the
+   normal constant path rather than sending `t` commands.
+   To implement MS3 calibration properly, see "MS3 sensor calibration" below.
 4. **`retrieveConfigError` is parsed but never used.** The INI declares
    `r$tsCanId\x07\x04\x00\x00\xff`. After a burn MS3 can enter a
    settings-error state; querying this string would report the actual cause
@@ -147,6 +151,39 @@ edit so the dirty set is the page you meant.
    and the ECU's own read/write blocking factors, confirming the 2048/2048 we
    assume `blockingFactor = 2048` claims.
 
+### MS3 sensor calibration (research, not implemented)
+
+What the INI and the firmware define:
+
+- MS3 keeps CLT/MAT/EGO curves in the **sensor calibration tables**, not in
+  `[Constants]`. The `flashlock` bit (INI page 2, offset 21, documented as
+  "Locks or unlocks the sensor calibration tables... tables 0-3") must be
+  **Unlocked** before writing them and **Locked** again afterwards; the INI's
+  own help text says so.
+- The MS3 definition comments out the `std_ms2gentherm` / `std_ms2geno2` menu
+  entries (`definition.ini` lines 5600-5601), so TunerStudio's built-in
+  Thermistor/AFR dialogs are not on its MS3 menu either. `std_tpscal` *is*
+  exposed (line 5623) and is constants-driven, which is why routing it to the
+  INI-driven TPS dialog is enough.
+- MS3 does not implement Speeduino's `t` command. The LibreTune dialogs send
+  that command and then block for the ECU's own flash write, so on MS3 they
+  would time out at best and write nothing at worst.
+
+What implementing it would take:
+
+1. Capture a TunerStudio calibration session on the bench (engine off): the
+   `flashlock` write, the writes to the calibration pages (0-3), the burn, and
+   the lock. The curve encoding is not declared in the INI - it has to be read
+   out of a capture, not guessed.
+2. Add an MS3 calibration path that reuses the thermistor/AFR wizard's curve
+   math but writes the full calibration table(s) through `write_memory_verified`
+   and burns those pages, with `flashlock` handled around it.
+3. Verify by power-cycling and re-reading the tables, the same way the burn
+   work is verified.
+
+Until then the dialogs refuse on non-Speeduino ECUs and say why. This is a
+bench task, not something to try on the car.
+
 ## 4. Reference data for next session
 
 - Page identifiers (in `pageIdentifier` order, as sent):
@@ -173,12 +210,14 @@ Add `--write-test` for the zero-change write check.
   table edit — capturing one would settle whether TunerStudio writes one cell or
   a range, and with what chunk size (P2 item 1).
 
-## 5. Decisions needed before the next burn
+## 5. Decisions taken
 
-1. Auto-burn-on-page-change: default off, or keep on and expose a setting?
-2. Accept the frame ack as write verification, or add a read-back after each
-   table edit?
-3. Should "write full tune to ECU" skip calibration pages silently, or ask?
+1. Auto-burn-on-page-change: **off by default**, exposed in Settings → General,
+   and bulk writes restore the user's value instead of forcing it on.
+2. Write verification: **read every write back**, framed or not, as
+   TunerStudio does. The page-level CRC check stays on top of it.
+3. "Write full tune to ECU" writes calibration pages, **like TunerStudio**
+   (see P1 item 2).
 
 ## 6. Test and build state
 
