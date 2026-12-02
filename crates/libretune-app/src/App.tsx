@@ -390,8 +390,10 @@ function AppContent() {
       const tab = tabs.find((t) => t.id === tabId);
       if (!tab || tab.closable === false) return;
       // The tune is one shared document across tabs, so an unsaved edit made
-      // in another tab still makes closing this one worth asking about.
-      if (tab.dirty || tuneModified) {
+      // in another tab still makes closing a pinned tab worth asking about.
+      // Preview tabs are transient by definition and close silently; editing
+      // one pins it first, so this cannot skip a warning for real work.
+      if (tab.dirty || (tuneModified && !tab.preview)) {
         setPendingCloseTab(tab);
         return;
       }
