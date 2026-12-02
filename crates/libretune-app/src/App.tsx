@@ -23,6 +23,7 @@ import type { DialogDefinition as RendererDialogDef } from "./components/dialogs
 import { HelpTopicData } from "./components/dialogs/HelpViewer";
 import { SignatureMismatchInfo } from "./components/dialogs/SignatureMismatchDialog";
 import { TuneMismatchInfo } from "./components/dialogs/TuneMismatchDialog";
+import { UnsavedChangesDialog } from "./components/dialogs/UnsavedChangesDialog";
 import { BaseMapResult } from "./components/dialogs/BaseMapDialog";
 import { useErrorDialog } from "./components/dialogs/ErrorDetailsDialog";
 import ErrorBoundary from "./components/common/ErrorBoundary";
@@ -339,27 +340,36 @@ function AppContent() {
     );
   }, []);
 
-  // Editing promotes the active tab out of preview, the way typing in a VS
-  // Code preview editor pins it. Only the false -> true transition counts, so
-  // changing tabs afterwards does not silently pin unrelated ones.
+  // Editing promotes the active tab out of preview and marks it dirty, the way
+  // typing in a VS Code preview editor pins it. The bubble stays until the
+  // tune is saved or burned (tuneModified goes false). Only the false -> true
+  // transition pins, so changing tabs afterwards does not mark unrelated tabs.
   const lastTuneModified = useRef(false);
   useEffect(() => {
     if (tuneModified && !lastTuneModified.current) {
       setTabs((prev) =>
         prev.map((t) =>
-          t.id === activeTabId && t.closable !== false ? { ...t, preview: false } : t,
+          t.id === activeTabId && t.closable !== false
+            ? { ...t, preview: false, dirty: true }
+            : t,
         ),
+      );
+    } else if (!tuneModified) {
+      setTabs((prev) =>
+        prev.some((t) => t.dirty)
+          ? prev.map((t) => (t.dirty ? { ...t, dirty: false } : t))
+          : prev,
       );
     }
     lastTuneModified.current = tuneModified;
   }, [tuneModified, activeTabId]);
 
-  const handleTabClose = useCallback(
-    (tabId: string) => {
-      // Don't close tabs marked as non-closable (e.g. Dashboard)
-      const tab = tabs.find((t) => t.id === tabId);
-      if (tab && tab.closable === false) return;
+  // A tab with the dirty bubble asks before it closes. Closing the view does
+  // not undo the edit, but it is the moment the user expects the question.
+  const [pendingCloseTab, setPendingCloseTab] = useState<Tab | null>(null);
 
+  const closeTabNow = useCallback(
+    (tabId: string) => {
       const newTabs = tabs.filter((t) => t.id !== tabId);
       const newContents = { ...tabContents };
       delete newContents[tabId];
@@ -373,6 +383,46 @@ function AppContent() {
     },
     [tabs, tabContents, activeTabId]
   );
+
+  const handleTabClose = useCallback(
+    (tabId: string) => {
+      // Don't close tabs marked as non-closable (e.g. Dashboard)
+      const tab = tabs.find((t) => t.id === tabId);
+      if (!tab || tab.closable === false) return;
+      // The tune is one shared document across tabs, so an unsaved edit made
+      // in another tab still makes closing this one worth asking about.
+      if (tab.dirty || tuneModified) {
+        setPendingCloseTab(tab);
+        return;
+      }
+      closeTabNow(tabId);
+    },
+    [tabs, tuneModified, closeTabNow]
+  );
+
+  const savePendingClose = useCallback(async () => {
+    const tab = pendingCloseTab;
+    setPendingCloseTab(null);
+    try {
+      await invoke("save_tune", { path: null });
+      setTabs((prev) =>
+        prev.some((t) => t.dirty)
+          ? prev.map((t) => (t.dirty ? { ...t, dirty: false } : t))
+          : prev,
+      );
+      refreshTuneModified();
+      showToast("Tune saved", "success");
+      if (tab) closeTabNow(tab.id);
+    } catch (e) {
+      showToast(`Save failed: ${e}`, "error");
+    }
+  }, [pendingCloseTab, closeTabNow, refreshTuneModified, showToast]);
+
+  const discardPendingClose = useCallback(() => {
+    const tab = pendingCloseTab;
+    setPendingCloseTab(null);
+    if (tab) closeTabNow(tab.id);
+  }, [pendingCloseTab, closeTabNow]);
 
   const closeActiveTab = useCallback(() => {
     if (activeTabId) handleTabClose(activeTabId);
@@ -2167,6 +2217,14 @@ function AppContent() {
         setOnboardingOpen={setOnboardingOpen}
         pluginPanelOpen={pluginPanelOpen}
         setPluginPanelOpen={setPluginPanelOpen}
+      />
+
+      <UnsavedChangesDialog
+        open={pendingCloseTab !== null}
+        tabTitle={pendingCloseTab?.title ?? null}
+        onCancel={() => setPendingCloseTab(null)}
+        onSave={savePendingClose}
+        onDiscard={discardPendingClose}
       />
     </>
   );

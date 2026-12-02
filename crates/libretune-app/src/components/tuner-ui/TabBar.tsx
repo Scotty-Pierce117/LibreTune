@@ -168,7 +168,7 @@ export function TabBar({
           >
             {tab.icon && <TabIcon icon={tab.icon} />}
             <span className="tab-title">{tab.title}</span>
-            {tab.dirty && <span className="tab-dirty">●</span>}
+            {tab.dirty && <span className="tab-dirty" title="Unsaved changes" />}
             {onTabPopout && (
               <button
                 className="tab-popout"

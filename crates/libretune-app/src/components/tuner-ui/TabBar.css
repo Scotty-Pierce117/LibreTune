@@ -112,8 +112,11 @@
 }
 
 .tab-dirty {
-  color: var(--warning);
-  font-size: 8px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--warning);
+  flex: 0 0 auto;
   margin-left: var(--space-1);
 }
 
