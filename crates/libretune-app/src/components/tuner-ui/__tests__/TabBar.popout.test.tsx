@@ -103,6 +103,21 @@ describe('TabBar pop-out gesture', () => {
     expect(props.onTabPopout).toHaveBeenCalledWith('fuel');
   });
 
+  it('cancels the default drop action while dragging a tab', () => {
+    // The drag payload is `text/plain`; the browser's default drop action for
+    // it is navigation, which reloaded the whole webview and killed the
+    // handoff. The document-level listener must prevent it.
+    renderBar();
+    const tab = tabEl('Fuel VE Table 1');
+
+    fireEvent.dragStart(tab, { dataTransfer: dragData() });
+
+    const drop = new MouseEvent('drop', { bubbles: true, cancelable: true });
+    fireEvent(document, drop);
+
+    expect(drop.defaultPrevented).toBe(true);
+  });
+
   it('reorders instead of popping out when dropped on another tab', () => {
     const props = renderBar();
     const source = tabEl('Fuel VE Table 1');

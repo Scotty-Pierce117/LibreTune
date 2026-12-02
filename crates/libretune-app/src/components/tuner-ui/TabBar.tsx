@@ -102,8 +102,20 @@ export function TabBar({
       e.preventDefault();
       if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
     };
+    // A `dragover` that accepts the drag also makes the browser treat the
+    // release as a drop. The drag payload is `text/plain` (the tab id), and
+    // the *default* drop action for that is navigation - dropping a tab on the
+    // content area reloaded the whole webview and killed the handoff with it.
+    // Cancel the drop's default action for the duration of the drag.
+    const onDrop = (e: globalThis.DragEvent) => {
+      e.preventDefault();
+    };
     document.addEventListener('dragover', onDragOver);
-    return () => document.removeEventListener('dragover', onDragOver);
+    document.addEventListener('drop', onDrop);
+    return () => {
+      document.removeEventListener('dragover', onDragOver);
+      document.removeEventListener('drop', onDrop);
+    };
   }, [draggedId]);
 
   // Publish where this strip is on screen, so another window dragging a tab
