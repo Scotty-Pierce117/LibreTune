@@ -521,7 +521,12 @@ export default function PopOutWindow() {
             gauge: tab.gauge,
           },
         });
-        if (moved) dropLocalTab(tabId);
+        if (moved) {
+          dropLocalTab(tabId);
+        } else {
+          // Dropped back in this window: keep it and take ownership back.
+          await claimTab(tabId);
+        }
       } catch (e) {
         // Handoff failed; take the tab back so it stays visible.
         await claimTab(tabId);

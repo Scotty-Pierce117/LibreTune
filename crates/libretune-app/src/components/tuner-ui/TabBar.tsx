@@ -53,6 +53,7 @@ export function TabBar({
   const [draggedId, setDraggedId] = useState<string | null>(null);
   const [dropTargetId, setDropTargetId] = useState<string | null>(null);
   const [draggingOutside, setDraggingOutside] = useState(false);
+  const [peerHovered, setPeerHovered] = useState(false);
   const [overflowOpen, setOverflowOpen] = useState(false);
   const tabsRef = useRef<HTMLDivElement>(null);
   const overflowRef = useRef<HTMLDivElement>(null);
@@ -143,6 +144,7 @@ export function TabBar({
       if (hovered) void setStripHover(hovered, false);
       if (label) void setStripHover(label, true);
       hovered = label;
+      setPeerHovered(Boolean(label));
     };
 
     // Stale rectangles from closed windows would accept drops that go nowhere.
@@ -156,6 +158,7 @@ export function TabBar({
       cancelled = true;
       window.clearInterval(timer);
       if (hovered) void setStripHover(hovered, false);
+      setPeerHovered(false);
     };
   }, [draggedId]);
 
@@ -223,20 +226,22 @@ export function TabBar({
     setDropTargetId(null);
   }, [draggedId, tabs, onTabReorder]);
 
-  const handleDragEnd = useCallback((e: DragEvent) => {
+  const handleDragEnd = useCallback(() => {
     const id = draggedId;
     const reordered = reorderedRef.current;
-    const outside = isOutsideStrip(e.clientX, e.clientY);
     reorderedRef.current = false;
     setDraggedId(null);
     setDropTargetId(null);
     setDraggingOutside(false);
-    // Dragging a tab out of the strip and dropping it is the pop-out gesture
-    // now; the per-tab button is gone.
-    if (id && !reordered && outside) {
+    setPeerHovered(false);
+    // Resolve the drop from the global cursor in the receiving handler. The
+    // dragend client coordinates are unreliable outside the webview (often
+    // 0,0), so gating on them dropped tabs that were visibly over a target
+    // strip. Only a completed reorder skips the handoff.
+    if (id && !reordered) {
       onTabPopout?.(id);
     }
-  }, [draggedId, isOutsideStrip, onTabPopout]);
+  }, [draggedId, onTabPopout]);
 
   const handleMiddleClick = useCallback((e: MouseEvent, tab: Tab) => {
     if (e.button === 1 && tab.closable !== false) {
@@ -352,7 +357,7 @@ export function TabBar({
 
       {/* VS Code-style tear-out: while a tab is dragged outside the strip,
           this says what releasing will do. */}
-      {draggedId && draggingOutside && (
+      {draggedId && draggingOutside && !peerHovered && (
         <div className="tab-popout-hint" role="status">
           Release to open in a new window
         </div>

@@ -18,7 +18,7 @@ import {
 } from '@tauri-apps/api/window';
 import type { Tab } from '../components/tuner-ui';
 import type { TabContent } from '../types/app';
-import { stripUnderCursor } from './tabStripRegistry';
+import { cursorInStrip, stripUnderCursor } from './tabStripRegistry';
 import { windowLabel } from './tabOwnership';
 
 export interface AdoptTabPayload {
@@ -161,11 +161,18 @@ async function cursorInsideSelf(): Promise<boolean> {
  * Returns true when this window no longer owns the tab.
  */
 export async function transferTabToDropTarget(payload: AdoptTabPayload): Promise<boolean> {
-  const stripLabel = await stripUnderCursor(windowLabel());
+  const self = windowLabel();
+  // The peer strip is checked first so the drop follows the highlight: if the
+  // source and target strips overlap, the highlighted one wins.
+  const stripLabel = await stripUnderCursor(self);
   if (stripLabel) {
     await sendTabToWindow(stripLabel, payload);
     return true;
   }
+
+  // Dropped back in this window's own tab bar: a reorder that missed a tab is
+  // a no-op, not a detach.
+  if (await cursorInStrip(self)) return false;
 
   // Dropped in this window's own content: tear out. Over a peer's content:
   // leave the tab alone, because only its tab area is a drop target.

@@ -26,6 +26,7 @@ vi.mock('@tauri-apps/api/window', () => ({
 
 vi.mock('../../services/tabStripRegistry', () => ({
   stripUnderCursor: vi.fn().mockResolvedValue(null),
+  cursorInStrip: vi.fn().mockResolvedValue(false),
 }));
 
 const created = vi.fn();
@@ -48,10 +49,12 @@ import { useTabPopout, type UseTabPopoutDeps } from '../useTabPopout';
 import { emitTo } from '@tauri-apps/api/event';
 import { getAllWindows } from '@tauri-apps/api/window';
 import { stripUnderCursor } from '../../services/tabStripRegistry';
+import { cursorInStrip } from '../../services/tabStripRegistry';
 
 const emitToMock = emitTo as unknown as ReturnType<typeof vi.fn>;
 const getAllWindowsMock = getAllWindows as unknown as ReturnType<typeof vi.fn>;
 const stripUnderCursorMock = stripUnderCursor as unknown as ReturnType<typeof vi.fn>;
+const cursorInStripMock = cursorInStrip as unknown as ReturnType<typeof vi.fn>;
 
 function deps(overrides: Partial<UseTabPopoutDeps> = {}): UseTabPopoutDeps {
   return {
@@ -150,6 +153,20 @@ describe('useTabPopout', () => {
 
     expect(emitToMock).not.toHaveBeenCalled();
     expect(created).not.toHaveBeenCalled();
+    expect(removeTab).not.toHaveBeenCalled();
+  });
+
+  it('keeps the tab when released back on its own tab strip', async () => {
+    cursorInStripMock.mockResolvedValueOnce(true);
+    const removeTab = vi.fn();
+    const { result } = renderHook(() => useTabPopout(deps({ removeTab })));
+
+    await act(async () => {
+      await result.current.handleTabPopout('fuel');
+    });
+
+    expect(created).not.toHaveBeenCalled();
+    expect(emitToMock).not.toHaveBeenCalled();
     expect(removeTab).not.toHaveBeenCalled();
   });
 });
