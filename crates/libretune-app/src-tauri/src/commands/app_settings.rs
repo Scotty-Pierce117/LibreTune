@@ -22,6 +22,11 @@ pub(crate) struct Settings {
     /// end, so this is only for people who want the old page-change commit.
     #[serde(default)]
     pub(crate) auto_burn_on_page_change: bool,
+    /// Ask before burning, with the confirmation dialog and its pin-conflict
+    /// warning. On by default; turning it off makes the Burn action commit
+    /// straight away and report the result as a toast.
+    #[serde(default = "default_true")]
+    pub(crate) confirm_burn: bool,
     #[serde(default)]
     pub(crate) gauge_snap_to_grid: bool, // Dashboard gauge snap to grid
     #[serde(default)]
@@ -371,6 +376,7 @@ fn default_settings() -> Settings {
         units_system: String::new(),
         auto_burn_on_close: false,
         auto_burn_on_page_change: false,
+        confirm_burn: true,
         gauge_snap_to_grid: false,
         gauge_free_move: false,
         gauge_lock: false,
@@ -704,6 +710,10 @@ mod tests {
         let result = parse_settings_or_backup(&path, &content);
         let settings = result.expect("missing fields should no longer break the whole parse");
         assert!(settings.auto_burn_on_close);
+        assert!(
+            settings.confirm_burn,
+            "a settings.json written before the option existed must still ask before burning"
+        );
         assert_eq!(settings.last_ini_path, None);
         assert_eq!(settings.units_system, "");
     }

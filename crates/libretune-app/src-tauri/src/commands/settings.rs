@@ -22,6 +22,9 @@ fn apply_setting(settings: &mut Settings, key: &str, value: &str) -> Result<(), 
             settings.auto_burn_on_page_change =
                 value.parse().map_err(|_| "Invalid boolean value")?
         }
+        "confirm_burn" => {
+            settings.confirm_burn = value.parse().map_err(|_| "Invalid boolean value")?
+        }
         "gauge_snap_to_grid" => {
             settings.gauge_snap_to_grid = value.parse().map_err(|_| "Invalid boolean value")?
         }

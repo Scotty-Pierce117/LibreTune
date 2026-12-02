@@ -57,6 +57,7 @@ export function SettingsDialog({ isOpen, onClose, theme, onThemeChange, onSettin
   const [localUnits, setLocalUnits] = useState('metric');
   const [autoBurnOnClose, setAutoBurnOnClose] = useState(false);
   const [autoBurnOnPageChange, setAutoBurnOnPageChange] = useState(false);
+  const [confirmBurn, setConfirmBurn] = useState(true);
   // Save feedback: 'idle' (nothing shown), 'saving', 'saved', 'error'.
   const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -163,6 +164,7 @@ export function SettingsDialog({ isOpen, onClose, theme, onThemeChange, onSettin
         }
         if (settings.auto_burn_on_close !== undefined) setAutoBurnOnClose(!!settings.auto_burn_on_close);
         if (settings.auto_burn_on_page_change !== undefined) setAutoBurnOnPageChange(!!settings.auto_burn_on_page_change);
+        if (settings.confirm_burn !== undefined) setConfirmBurn(!!settings.confirm_burn);
         if (settings.table_y_axis_bottom !== undefined) setTableYAxisBottom(!!settings.table_y_axis_bottom);
         if (settings.show_ecu_menus_in_menubar !== undefined) setLocalShowEcuMenusInMenubar(!!settings.show_ecu_menus_in_menubar);
         if (settings.table_cursor_color) setTableCursorColor(settings.table_cursor_color);
@@ -474,6 +476,7 @@ export function SettingsDialog({ isOpen, onClose, theme, onThemeChange, onSettin
         ['units_system', (localUnits !== 'metric' && localUnits !== 'imperial') ? 'metric' : localUnits],
         ['auto_burn_on_close', autoBurnOnClose.toString()],
         ['auto_burn_on_page_change', autoBurnOnPageChange.toString()],
+        ['confirm_burn', confirmBurn.toString()],
         ['status_bar_channels', JSON.stringify(statusBarChannels)],
         ['indicator_column_count', indicatorColumnCount],
         ['indicator_fill_empty', indicatorFillEmpty.toString()],
@@ -552,7 +555,7 @@ export function SettingsDialog({ isOpen, onClose, theme, onThemeChange, onSettin
       }
     }
     return errors;
-  }, [localTheme, localLanguage, localUnits, autoBurnOnClose, autoBurnOnPageChange, statusBarChannels, indicatorColumnCount, indicatorFillEmpty, indicatorTextFit, heatmapValueScheme, heatmapChangeScheme, heatmapCoverageScheme, gaugeSnapToGrid, gaugeFreeMove, gaugeLock, autoSyncGaugeRanges, dashboardRefreshHz, gaugeRightAlignValues, autoCommitOnSave, commitMessageFormat, runtimePacketMode, aiProvider, aiBaseUrl, aiApiKey, aiModel, chatGptModel, aiCapabilityTier, aiRiskAcked, aiEnabled, autoReconnectAfterControllerCommand, autoReconnectAfterFirmware, autoRecordEnabled, keyOnThresholdRpm, keyOffTimeoutSec, alertLargeChangeEnabled, alertLargeChangeAbs, alertLargeChangePercent, hotkeyBindings, autoConnect, currentProject, onThemeChange, onSettingsChange]);
+  }, [localTheme, localLanguage, localUnits, autoBurnOnClose, autoBurnOnPageChange, confirmBurn, statusBarChannels, indicatorColumnCount, indicatorFillEmpty, indicatorTextFit, heatmapValueScheme, heatmapChangeScheme, heatmapCoverageScheme, gaugeSnapToGrid, gaugeFreeMove, gaugeLock, autoSyncGaugeRanges, dashboardRefreshHz, gaugeRightAlignValues, autoCommitOnSave, commitMessageFormat, runtimePacketMode, aiProvider, aiBaseUrl, aiApiKey, aiModel, chatGptModel, aiCapabilityTier, aiRiskAcked, aiEnabled, autoReconnectAfterControllerCommand, autoReconnectAfterFirmware, autoRecordEnabled, keyOnThresholdRpm, keyOffTimeoutSec, alertLargeChangeEnabled, alertLargeChangeAbs, alertLargeChangePercent, hotkeyBindings, autoConnect, currentProject, onThemeChange, onSettingsChange]);
 
   // Windows-convention buttons:
   //  - Apply: save WITHOUT closing (so the user can verify it worked). The
@@ -802,6 +805,22 @@ export function SettingsDialog({ isOpen, onClose, theme, onThemeChange, onSettin
               Off by default. When on, moving from one table to a table on a
               different page writes that page to flash immediately, without a
               prompt. Leave it off to keep every burn explicit.
+            </span>
+          </div>
+
+          <div className="dialog-form-group">
+            <label>
+              <input
+                type="checkbox"
+                checked={confirmBurn}
+                onChange={(e) => setConfirmBurn(e.target.checked)}
+              />
+              Confirm before burning
+            </label>
+            <span className="dialog-form-note">
+              On (default): the Burn dialog explains the change and warns about pin
+              conflicts. Off: Burn commits immediately and reports the result in the
+              corner notification.
             </span>
           </div>
 
