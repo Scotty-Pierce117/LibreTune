@@ -86,11 +86,12 @@ pub async fn update_table_data(
         };
 
         // Read the table straight back. A legacy-protocol write is
-        // fire-and-forget, so "the write returned Ok" only ever meant "the
-        // bytes left the host" — which is how a corrupted ignition table
-        // reached a running engine on 18 Aug 2026 with both writes reported
-        // successful. Chunking stops that particular overrun; the read-back is
-        // what turns the next silent divergence into a visible error.
+        // fire-and-forget, and a framed write is only acknowledged per frame -
+        // neither says the region holds what was intended. That gap is how a
+        // corrupted ignition table reached a running engine on 18 Aug 2026 with
+        // both writes reported successful. Chunking stops that particular
+        // overrun; the read-back is what turns the next silent divergence into
+        // a visible error. It now runs on both protocols.
         match conn.write_memory_verified(params) {
             Ok(()) => {}
             // The ECU is holding something other than what was sent. This is

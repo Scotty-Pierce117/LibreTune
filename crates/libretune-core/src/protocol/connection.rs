@@ -2022,11 +2022,10 @@ impl Connection {
             // would only double the cost of every bulk page write.
         }
 
-        // Confirm the ECU holds what was just sent. A bulk page write had no
-        // verification of any kind: write_memory is fire-and-forget on legacy,
-        // and write_memory_verified deliberately returns early on the modern
-        // protocol because each frame is acknowledged - but a frame ack says
-        // the bytes arrived, not that the page assembled into what was meant.
+        // Confirm the ECU holds what was just sent. `write_memory_verified`
+        // proves each chunk individually; this proves the page as a whole, which
+        // is the unit a burn commits and the only thing whose CRC the ECU can
+        // report back.
         if let Err(e) = self.verify_page_crc(page, data) {
             match e {
                 ProtocolError::PageCrcMismatch { .. } => return Err(e),
@@ -2255,12 +2254,16 @@ impl Connection {
     /// back and fail if the ECU is not holding what was sent.
     ///
     /// A legacy-protocol write is fire-and-forget: the ECU sends no status, so
-    /// `write_memory` returning `Ok` means only "the bytes left the host". That
-    /// is not the same as "the ECU stored them", and the difference has already
-    /// bitten this project — an oversized frame had its tail dropped and the
-    /// following write consumed as data, leaving a corrupted ignition table in
-    /// RAM while both writes reported success. Chunking closes that particular
-    /// hole; reading back is what catches the next one.
+    /// `write_memory` returning `Ok` means only "the bytes left the host". A
+    /// framed write is acknowledged per frame, but that ack says the frame
+    /// arrived, not that the region holds the intended bytes - a chunked write
+    /// can assemble into something else, and a table edit is far too important
+    /// to report success on a receipt alone. Both protocols are read back:
+    /// TunerStudio works the same way, and the extra round-trips are invisible
+    /// at these sizes (three 248-byte reads for a 16x16 16-bit table).
+    ///
+    /// Chunking closes the overrun this project has already been bitten by; the
+    /// read-back is what catches the next silent divergence.
     pub fn write_memory_verified(
         &mut self,
         params: WriteMemoryParams,
@@ -2270,11 +2273,7 @@ impl Connection {
         let expected = params.data.clone();
         self.write_memory(params)?;
 
-        // A modern-protocol write is acknowledged frame by frame
-        // (`check_write_response_status`), so the ECU has already confirmed
-        // storage; reading back would double the traffic for no added signal.
-        // Legacy is answered by silence, which is what the read-back is for.
-        if self.use_modern_protocol || expected.is_empty() {
+        if expected.is_empty() {
             return Ok(());
         }
 
