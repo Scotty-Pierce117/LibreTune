@@ -4,7 +4,7 @@ use crate::commands::tune_apply::materialize_project_pages;
 use crate::state::TuneMismatchSnapshot;
 use crate::{set_conn_lock_holder, AppState, SyncProgress, SyncResult};
 use libretune_core::tune::TuneFile;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use tauri::Emitter;
 
 async fn snapshot_baseline_pages(state: &AppState) -> HashMap<u8, Vec<u8>> {
@@ -27,9 +27,16 @@ fn pages_with_differences(
     ecu: &HashMap<u8, Vec<u8>>,
     n_pages: u8,
     page_sizes: &[u32],
+    runtime_pages: &HashSet<u8>,
 ) -> Vec<u8> {
     let mut diff_pages = Vec::new();
     for page_num in 0..n_pages {
+        // Runtime pages are not tune state: the firmware owns them (trims,
+        // port-usage counters) and rewrites them while the engine runs. A
+        // difference there is expected and cannot be resolved by a burn.
+        if runtime_pages.contains(&page_num) {
+            continue;
+        }
         let page_size = page_sizes.get(page_num as usize).copied().unwrap_or(0);
         if page_size == 0 {
             continue;
@@ -233,16 +240,27 @@ pub async fn sync_ecu_data(
         })
     };
 
-    let project_pages = {
+    let (project_pages, runtime_pages) = {
         let mut def_guard = state.definition.lock().await;
-        if let (Some(def), Some(msq)) = (def_guard.as_mut(), project_msq.as_ref()) {
-            materialize_project_pages(def, msq, &ecu_tune.pages)
-        } else {
-            baseline_pages.clone()
+        match def_guard.as_mut() {
+            Some(def) => {
+                let pages = match project_msq.as_ref() {
+                    Some(msq) => materialize_project_pages(def, msq, &ecu_tune.pages),
+                    None => baseline_pages.clone(),
+                };
+                (pages, def.non_burnable_pages())
+            }
+            None => (baseline_pages.clone(), HashSet::new()),
         }
     };
 
-    let diff_pages = pages_with_differences(&project_pages, &ecu_tune.pages, n_pages, &page_sizes);
+    let diff_pages = pages_with_differences(
+        &project_pages,
+        &ecu_tune.pages,
+        n_pages,
+        &page_sizes,
+        &runtime_pages,
+    );
     let should_emit_mismatch = pages_failed == 0 && !diff_pages.is_empty();
 
     if should_emit_mismatch {
@@ -281,6 +299,10 @@ pub async fn sync_ecu_data(
                 "project_pages": project_page_nums,
                 "diff_pages": diff_pages,
             }),
+        );
+        eprintln!(
+            "[INFO] sync_ecu_data: tune mismatch on page(s) {:?} of {}",
+            diff_pages, n_pages
         );
     } else if pages_failed > 0 && !was_modified {
         // Partial read with no local edits — restore pre-sync cache instead of leaving drift.
@@ -344,7 +366,10 @@ mod tests {
         baseline.insert(0, vec![1, 2, 3]);
         let mut ecu = HashMap::new();
         ecu.insert(0, vec![1, 2, 4]);
-        assert_eq!(pages_with_differences(&baseline, &ecu, 2, &[3, 0]), vec![0]);
+        assert_eq!(
+            pages_with_differences(&baseline, &ecu, 2, &[3, 0], &HashSet::new()),
+            vec![0]
+        );
     }
 
     #[test]
@@ -355,7 +380,7 @@ mod tests {
         let mut ecu = HashMap::new();
         ecu.insert(0, vec![1, 2, 3]);
         ecu.insert(1, vec![9, 9]);
-        assert!(pages_with_differences(&baseline, &ecu, 2, &[3, 2]).is_empty());
+        assert!(pages_with_differences(&baseline, &ecu, 2, &[3, 2], &HashSet::new()).is_empty());
     }
 
     #[test]
@@ -365,7 +390,7 @@ mod tests {
         baseline.insert(1, vec![9, 9]);
         let mut ecu = HashMap::new();
         ecu.insert(0, vec![1, 2, 3]);
-        assert!(pages_with_differences(&baseline, &ecu, 2, &[3, 2]).is_empty());
+        assert!(pages_with_differences(&baseline, &ecu, 2, &[3, 2], &HashSet::new()).is_empty());
     }
 
     #[test]
@@ -375,6 +400,27 @@ mod tests {
         baseline.insert(1, vec![1]);
         let mut ecu = HashMap::new();
         ecu.insert(1, vec![2]);
-        assert_eq!(pages_with_differences(&baseline, &ecu, 2, &[0, 1]), vec![1]);
+        assert_eq!(
+            pages_with_differences(&baseline, &ecu, 2, &[0, 1], &HashSet::new()),
+            vec![1]
+        );
+    }
+
+    /// MS3's page 16 is RAM-only (long-term trims and port-usage counters) and
+    /// is declared with an empty `burnCommand`. It changes while the engine
+    /// runs, so treating it as a tune difference popped the Difference Report
+    /// on every connect even when the tune matched.
+    #[test]
+    fn pages_with_differences_ignores_runtime_pages() {
+        let mut baseline = HashMap::new();
+        baseline.insert(0, vec![1, 2, 3]);
+        baseline.insert(1, vec![0; 8]);
+        let mut ecu = HashMap::new();
+        ecu.insert(0, vec![1, 2, 3]);
+        ecu.insert(1, vec![9; 8]); // firmware-owned counters moved
+
+        let mut runtime = HashSet::new();
+        runtime.insert(1);
+        assert!(pages_with_differences(&baseline, &ecu, 2, &[3, 8], &runtime).is_empty());
     }
 }
