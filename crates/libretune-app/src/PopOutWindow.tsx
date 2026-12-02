@@ -34,6 +34,7 @@ import {
   type AdoptTabPayload,
   transferTabToDropTarget,
 } from './services/popoutWindows';
+import { activateTabIn, claimTab, releaseTab, releaseWindowTabs } from './services/tabOwnership';
 import type { TabContent } from './types/app';
 import './styles';
 import './PopOutWindow.css';
@@ -179,9 +180,20 @@ export default function PopOutWindow() {
       }
     }
 
-    setTabs([{ id: tabId, type, title, icon: iconForType(type), data, dirty }]);
-    setActiveId(tabId);
-    setLoading(false);
+    // One tab id may live in one window. The sender released it before
+    // creating this window; if something else grabbed it meanwhile, hand
+    // focus to that window and close this empty shell instead of duplicating.
+    (async () => {
+      const claim = await claimTab(tabId);
+      if (!claim.ok) {
+        if (claim.owner) await activateTabIn(claim.owner, tabId);
+        await getCurrentWindow().destroy();
+        return;
+      }
+      setTabs([{ id: tabId, type, title, icon: iconForType(type), data, dirty }]);
+      setActiveId(tabId);
+      setLoading(false);
+    })();
   }, []);
 
   // Keep the native title bar showing the active tab.
@@ -214,8 +226,15 @@ export default function PopOutWindow() {
     let unlisten: UnlistenFn | null = null;
     (async () => {
       try {
-        unlisten = await listen<AdoptTabPayload>('window:adopt-tab', (event) => {
+        unlisten = await listen<AdoptTabPayload>('window:adopt-tab', async (event) => {
           const { tab, content } = event.payload;
+          // The source released it before sending; if another window won the
+          // race, focus that one instead of showing a second copy.
+          const claim = await claimTab(tab.id);
+          if (!claim.ok) {
+            if (claim.owner) await activateTabIn(claim.owner, tab.id);
+            return;
+          }
           const adopted: PopOutTab = {
             id: tab.id,
             type: content.type as PopOutType,
@@ -235,6 +254,28 @@ export default function PopOutWindow() {
         });
       } catch (e) {
         console.error('Failed to listen for adopted tabs:', e);
+      }
+    })();
+    return () => {
+      if (unlisten) unlisten();
+    };
+  }, []);
+
+  // Another window asked this one to show a tab it believes we own (a re-open
+  // from the sidebar, for example). Bring it to the front.
+  useEffect(() => {
+    let unlisten: UnlistenFn | null = null;
+    (async () => {
+      try {
+        unlisten = await listen<{ tabId: string }>('window:activate-tab', (event) => {
+          const { tabId } = event.payload;
+          if (tabsRef.current.some((t) => t.id === tabId)) {
+            setActiveId(tabId);
+            void getCurrentWindow().setFocus().catch(() => {});
+          }
+        });
+      } catch (e) {
+        console.error('Failed to listen for activation requests:', e);
       }
     })();
     return () => {
@@ -373,6 +414,8 @@ export default function PopOutWindow() {
 
   // Drop a tab from this window's model (no prompt, no event).
   const dropLocalTab = useCallback((tabId: string) => {
+    // The window no longer shows it, so it must not keep claiming it.
+    void releaseTab(tabId);
     const remaining = tabsRef.current.filter((t) => t.id !== tabId);
     setTabs(remaining);
     if (activeIdRef.current === tabId) {
@@ -391,6 +434,8 @@ export default function PopOutWindow() {
       const tab = tabsRef.current.find((t) => t.id === tabId);
       if (!tab) return;
       try {
+        // Release before the main window claims it back.
+        await releaseTab(tabId);
         await emit('tab:dock', {
           tabId: tab.id,
           type: tab.type,
@@ -492,6 +537,7 @@ export default function PopOutWindow() {
       unlisten = await win.onCloseRequested(async (event) => {
         event.preventDefault();
         for (const tab of tabsRef.current) {
+          await releaseTab(tab.id);
           await emit('tab:dock', {
             tabId: tab.id,
             type: tab.type,
@@ -499,6 +545,7 @@ export default function PopOutWindow() {
             data: tab.data,
           }).catch(() => {});
         }
+        await releaseWindowTabs();
         await win.destroy();
       });
     })();

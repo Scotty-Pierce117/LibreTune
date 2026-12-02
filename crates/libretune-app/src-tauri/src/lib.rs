@@ -522,6 +522,10 @@ pub fn run() {
             execute_wasm_plugin,
             get_wasm_plugin_info,
             log_webview_message,
+            // Cross-window tab ownership (one tab id may live in one window)
+            commands::tab_registry::claim_tab,
+            commands::tab_registry::release_tab,
+            commands::tab_registry::release_window_tabs,
             // Local MCP server (read-only tune tools for external agents)
             mcp::commands::mcp_status,
             mcp::commands::mcp_set_enabled,
@@ -530,6 +534,7 @@ pub fn run() {
             mcp::commands::mcp_regenerate_token
         ])
         .manage(mcp::server::McpServerState::default())
+        .manage(commands::tab_registry::TabRegistry::default())
         .setup(|app| {
             // Restart the MCP server if the user left it enabled last run.
             // Spawned rather than awaited: a busy port must not block the

@@ -73,6 +73,7 @@ pub mod start_autotune;
 pub mod string_context;
 pub mod sync_ecu_data;
 pub mod system;
+pub mod tab_registry;
 pub mod table_compare;
 pub mod table_file_io;
 pub mod table_internals;

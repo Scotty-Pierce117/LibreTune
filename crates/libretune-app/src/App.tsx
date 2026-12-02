@@ -58,6 +58,7 @@ import { buildMenuItems } from "./menus/buildMenuItems";
 import { buildToolbarItems } from "./menus/buildToolbarItems";
 import { openTargetImpl } from "./services/openTarget";
 import { type AdoptTabPayload } from "./services/popoutWindows";
+import { activateTabIn, claimTab, releaseTab } from "./services/tabOwnership";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import {
   type ConnectionStatus,
@@ -324,6 +325,10 @@ function AppContent() {
   // Tabs state - starts empty when no project is loaded
   const [tabs, setTabs] = useState<Tab[]>([]);
   const [activeTabId, setActiveTabId] = useState<string | null>(null);
+  // Fresh tab list for callbacks that run after an await (the pop-out handoff
+  // takes a cursor round-trip, so a captured `tabs` can be stale).
+  const tabsRef = useRef<Tab[]>([]);
+  tabsRef.current = tabs;
   const [tabContents, setTabContents] = useState<Record<string, TabContent>>({});
 
   // Tab handlers live here (rather than next to the render code further down)
@@ -389,8 +394,15 @@ function AppContent() {
     (async () => {
       try {
         const { listen } = await import('@tauri-apps/api/event');
-        unlisten = await listen<AdoptTabPayload>('window:adopt-tab', (event) => {
+        unlisten = await listen<AdoptTabPayload>('window:adopt-tab', async (event) => {
           const { tab, content } = event.payload;
+          // The sender releases before handing over; if something else grabbed
+          // it in between, show that window rather than duplicating the tab.
+          const claim = await claimTab(tab.id);
+          if (!claim.ok) {
+            if (claim.owner) await activateTabIn(claim.owner, tab.id);
+            return;
+          }
           setTabs((prev) =>
             prev.some((t) => t.id === tab.id)
               ? prev.map((t) => (t.id === tab.id ? { ...t, preview: false } : t))
@@ -398,6 +410,24 @@ function AppContent() {
           );
           setTabContents((prev) => ({ ...prev, [tab.id]: content }));
           setActiveTabId(tab.id);
+          void getCurrentWindow().setFocus().catch(() => {});
+        });
+      } catch {
+        // non-fatal
+      }
+    })();
+    return () => { unlisten?.(); };
+  }, []);
+
+  // Another window asked us to show a tab it believes we own (a re-open from
+  // the sidebar, for example). Bring it forward instead of duplicating it.
+  useEffect(() => {
+    let unlisten: (() => void) | undefined;
+    (async () => {
+      try {
+        const { listen } = await import('@tauri-apps/api/event');
+        unlisten = await listen<{ tabId: string }>('window:activate-tab', (event) => {
+          setActiveTabId(event.payload.tabId);
           void getCurrentWindow().setFocus().catch(() => {});
         });
       } catch {
@@ -427,18 +457,22 @@ function AppContent() {
 
   const closeTabNow = useCallback(
     (tabId: string) => {
-      const newTabs = tabs.filter((t) => t.id !== tabId);
-      const newContents = { ...tabContents };
-      delete newContents[tabId];
+      // Give the tab back so another window can open it later.
+      void releaseTab(tabId);
+      const remaining = tabsRef.current.filter((t) => t.id !== tabId);
 
-      setTabs(newTabs);
-      setTabContents(newContents);
+      setTabs(remaining);
+      setTabContents((prev) => {
+        const next = { ...prev };
+        delete next[tabId];
+        return next;
+      });
 
       if (activeTabId === tabId) {
-        setActiveTabId(newTabs[newTabs.length - 1]?.id || "dashboard");
+        setActiveTabId(remaining[remaining.length - 1]?.id || "dashboard");
       }
     },
-    [tabs, tabContents, activeTabId]
+    [activeTabId]
   );
 
   const handleTabClose = useCallback(
@@ -1679,6 +1713,15 @@ function AppContent() {
   // Open a table or dialog in a new tab
   const openTarget = useCallback(
     async (name: string, title?: string, highlightTerm?: string, pin = false) => {
+      // One tab id may live in one window. If a pop-out already shows this
+      // one, bring that window forward instead of opening a second copy.
+      if (!tabs.some((t) => t.id === name)) {
+        const claim = await claimTab(name);
+        if (!claim.ok) {
+          if (claim.owner) await activateTabIn(claim.owner, name);
+          return;
+        }
+      }
       await openTargetImpl(
         {
           tabs, tabContents, iniCapabilities,
@@ -1693,7 +1736,7 @@ function AppContent() {
 
   // Handle standard built-in targets (std_*)
   const handleStdTarget = useCallback(
-    (target: string, label: string) => {
+    async (target: string, label: string) => {
       console.log("[handleStdTarget]", target, label);
       
       switch (target) {
@@ -1701,6 +1744,16 @@ function AppContent() {
           if (!iniCapabilities?.has_frontpage && !iniCapabilities?.has_gauges) {
             showToast("Realtime dashboard is not available for this ECU definition.", "warning");
             return;
+          }
+          // The dashboard can be popped out too; claim it so a second
+          // std_realtime menu click hands focus to that window instead of
+          // creating a duplicate tab here.
+          if (!tabs.some((t) => t.id === "dashboard")) {
+            const claim = await claimTab("dashboard");
+            if (!claim.ok) {
+              if (claim.owner) await activateTabIn(claim.owner, "dashboard");
+              return;
+            }
           }
           // Open the realtime dashboard - create tab if it doesn't exist
           setTabs(prev => {
@@ -1738,7 +1791,7 @@ function AppContent() {
           openTarget(target, label);
       }
     },
-    [iniCapabilities, openTarget, showToast]
+    [iniCapabilities, openTarget, showToast, tabs]
   );
 
   // Open help topic in a viewer
