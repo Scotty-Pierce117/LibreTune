@@ -60,7 +60,6 @@ import { openTargetImpl } from "./services/openTarget";
 import { type AdoptTabPayload } from "./services/popoutWindows";
 import { activateTabIn, claimTab, releaseTab, tabOwners, windowLabel } from "./services/tabOwnership";
 import { useTabStripHover, useTabStripRegistry } from "./services/tabStripRegistry";
-import { tabDragLog } from "./services/tabDragDebug";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import {
   type ConnectionStatus,
@@ -411,20 +410,9 @@ function AppContent() {
           'window:adopt-tab',
           async (event) => {
             const { tab, content } = event.payload;
-            tabDragLog('adopt:event', {
-              window: windowLabel(),
-              tab: tab.id,
-              session: event.payload.session ?? null,
-            });
             // The sender releases before handing over; if something else grabbed
             // it in between, show that window rather than duplicating the tab.
             const claim = await claimTab(tab.id);
-            tabDragLog('adopt', {
-              window: windowLabel(),
-              tab: tab.id,
-              ok: claim.ok,
-              owner: claim.owner,
-            });
             if (!claim.ok) {
               if (claim.owner) await activateTabIn(claim.owner, tab.id);
               return;
@@ -549,7 +537,6 @@ function AppContent() {
       for (const [tabId, owner] of Object.entries(owners)) {
         if (owner !== mine && tabsRef.current.some((t) => t.id === tabId)) {
           console.warn(`[tabs] ${tabId} is owned by ${owner}; dropping the local copy`);
-          tabDragLog('reconcile-drop', { window: mine, tab: tabId, owner });
           closeTabNowRef.current(tabId);
         }
       }

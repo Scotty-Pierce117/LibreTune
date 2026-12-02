@@ -27,7 +27,6 @@ vi.mock('@tauri-apps/api/window', () => ({
 vi.mock('../../services/tabStripRegistry', () => ({
   stripUnderCursor: vi.fn().mockResolvedValue(null),
   cursorInStrip: vi.fn().mockResolvedValue(false),
-  tabStripSnapshot: vi.fn().mockReturnValue([]),
 }));
 
 const created = vi.fn();
