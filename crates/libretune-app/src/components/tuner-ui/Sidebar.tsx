@@ -304,12 +304,15 @@ export function Sidebar({ items, width, onResize, onItemSelect, searchIndex, pro
 
   const handleDoubleClick = useCallback((item: SidebarNode) => {
     if (item.children && item.children.length > 0) {
-      // Expand/collapse all children
-      toggleExpand(item.id);
-    } else {
-      onItemSelect(item, searchQuery.trim() || undefined);
+      // The single-click handler has already toggled the folder twice by the
+      // time this fires, so a fast double click used to land back where it
+      // started (and left a text selection behind). A double click means
+      // "open", so make that the outcome instead.
+      setExpandedIds((prev) => (prev.has(item.id) ? prev : new Set(prev).add(item.id)));
+      return;
     }
-  }, [toggleExpand, onItemSelect, searchQuery]);
+    onItemSelect(item, searchQuery.trim() || undefined);
+  }, [onItemSelect, searchQuery]);
 
   return (
     <div className="sidebar" style={{ width }}>
