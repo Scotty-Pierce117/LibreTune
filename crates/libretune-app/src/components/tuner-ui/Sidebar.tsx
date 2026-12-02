@@ -8,8 +8,12 @@ interface SidebarProps {
   items: SidebarNode[];
   width: number;
   onResize: (width: number) => void;
-  /** Callback when an item is selected. highlightTerm is the search query if user clicked from search results. */
-  onItemSelect: (item: SidebarNode, highlightTerm?: string) => void;
+  /**
+   * Callback when an item is selected. highlightTerm is the search query if the
+   * click came from search results; `pin` is true for a double click, which
+   * opens the tab permanently instead of as a preview.
+   */
+  onItemSelect: (item: SidebarNode, highlightTerm?: string, pin?: boolean) => void;
   /** Index of searchable content for deep search (target -> terms) */
   searchIndex?: Record<string, string[]>;
   /** Current project name for display in header */
@@ -307,7 +311,9 @@ export function Sidebar({ items, width, onResize, onItemSelect, searchIndex, pro
       // Expand/collapse all children
       toggleExpand(item.id);
     } else {
-      onItemSelect(item, searchQuery.trim() || undefined);
+      // A double click is an explicit "open and keep": the tab is pinned
+      // instead of being a replaceable preview.
+      onItemSelect(item, searchQuery.trim() || undefined, true);
     }
   }, [toggleExpand, onItemSelect, searchQuery]);
 

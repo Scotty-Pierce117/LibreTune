@@ -29,6 +29,7 @@ export async function openTargetImpl(
   name: string,
   rawTitle?: string,
   highlightTerm?: string,
+  pin = false,
 ): Promise<void> {
   // Tab titles come straight from INI menu labels, which carry access-key
   // markers ("&Setup", "T&ools"). A tab has no underline, so strip them or the
@@ -44,15 +45,36 @@ export async function openTargetImpl(
   // Check if already open
   const existingTab = tabs.find((t) => t.id === name);
   if (existingTab) {
+    // Re-opening a preview tab from a double click pins it, the way double
+    // clicking a file in the VS Code explorer opens it permanently.
+    if (pin && existingTab.preview) {
+      setTabs(tabs.map((t) => (t.id === name ? { ...t, preview: false } : t)));
+    }
     setActiveTabId(name);
     return;
   }
 
+  // VS Code-style preview tabs: a single click opens the tab in preview
+  // (italic title) and the next single click *replaces* it rather than piling
+  // up tabs. Double clicking the tab, double clicking the explorer item, or
+  // editing its contents pins it.
+  const previewIds = tabs.filter((t) => t.preview).map((t) => t.id);
+  const baseTabs = tabs.filter((t) => !t.preview);
+  const baseContents = { ...tabContents };
+  for (const id of previewIds) delete baseContents[id];
+
+  const openTab = (tab: Tab, content: TabContent) => {
+    setTabs([...baseTabs, { ...tab, preview: !pin }]);
+    setTabContents({ ...baseContents, [tab.id]: content });
+    setActiveTabId(tab.id);
+  };
+
   // Special built-in views
   if (name === "autotune") {
-    setTabs([...tabs, { id: "autotune", title: "AutoTune", icon: "autotune" }]);
-    setTabContents({ ...tabContents, autotune: { type: "autotune", data: "" } });
-    setActiveTabId("autotune");
+    openTab(
+      { id: "autotune", title: "AutoTune", icon: "autotune" },
+      { type: "autotune", data: "" },
+    );
     return;
   }
 
@@ -61,9 +83,10 @@ export async function openTargetImpl(
       showToast("Data Logging is not available for this ECU definition.", "warning");
       return;
     }
-    setTabs([...tabs, { id: "datalog", title: "Data Logging", icon: "datalog" }]);
-    setTabContents({ ...tabContents, datalog: { type: "datalog" } });
-    setActiveTabId("datalog");
+    openTab(
+      { id: "datalog", title: "Data Logging", icon: "datalog" },
+      { type: "datalog" },
+    );
     return;
   }
 
@@ -72,9 +95,10 @@ export async function openTargetImpl(
       showToast("ECU Console is not available for this ECU definition.", "warning");
       return;
     }
-    setTabs([...tabs, { id: "console", title: title || "ECU Console", icon: "terminal" }]);
-    setTabContents({ ...tabContents, console: { type: "console" } });
-    setActiveTabId("console");
+    openTab(
+      { id: "console", title: title || "ECU Console", icon: "terminal" },
+      { type: "console" },
+    );
     return;
   }
 
@@ -87,44 +111,50 @@ export async function openTargetImpl(
       showToast("This ECU definition has no luaScript constant.", "warning");
       return;
     }
-    setTabs([...tabs, { id: "lua-console", title: title || "ECU Lua Editor", icon: "terminal" }]);
-    setTabContents({ ...tabContents, "lua-console": { type: "lua-console" } });
-    setActiveTabId("lua-console");
+    openTab(
+      { id: "lua-console", title: title || "ECU Lua Editor", icon: "terminal" },
+      { type: "lua-console" },
+    );
     return;
   }
 
   if (name === "tooth-logger") {
-    setTabs([...tabs, { id: "tooth-logger", title: title || "Tooth Logger", icon: "scope" }]);
-    setTabContents({ ...tabContents, "tooth-logger": { type: "tooth-logger" } });
-    setActiveTabId("tooth-logger");
+    openTab(
+      { id: "tooth-logger", title: title || "Tooth Logger", icon: "scope" },
+      { type: "tooth-logger" },
+    );
     return;
   }
 
   if (name === "composite-logger") {
-    setTabs([...tabs, { id: "composite-logger", title: title || "Composite Logger", icon: "scope" }]);
-    setTabContents({ ...tabContents, "composite-logger": { type: "composite-logger" } });
-    setActiveTabId("composite-logger");
+    openTab(
+      { id: "composite-logger", title: title || "Composite Logger", icon: "scope" },
+      { type: "composite-logger" },
+    );
     return;
   }
 
   if (name === "trigger-scope") {
-    setTabs([...tabs, { id: "trigger-scope", title: title || "Trigger Oscilloscope", icon: "scope" }]);
-    setTabContents({ ...tabContents, "trigger-scope": { type: "trigger-scope" } });
-    setActiveTabId("trigger-scope");
+    openTab(
+      { id: "trigger-scope", title: title || "Trigger Oscilloscope", icon: "scope" },
+      { type: "trigger-scope" },
+    );
     return;
   }
 
   if (name === "datalog-viewer") {
-    setTabs([...tabs, { id: "datalog-viewer", title: title || "Datalog Viewer", icon: "autotune" }]);
-    setTabContents({ ...tabContents, "datalog-viewer": { type: "datalog-viewer" } });
-    setActiveTabId("datalog-viewer");
+    openTab(
+      { id: "datalog-viewer", title: title || "Datalog Viewer", icon: "autotune" },
+      { type: "datalog-viewer" },
+    );
     return;
   }
 
   if (name === "och-status") {
-    setTabs([...tabs, { id: "och-status", title: title || "Output Channel Status", icon: "dashboard" }]);
-    setTabContents({ ...tabContents, "och-status": { type: "och-status" } });
-    setActiveTabId("och-status");
+    openTab(
+      { id: "och-status", title: title || "Output Channel Status", icon: "dashboard" },
+      { type: "och-status" },
+    );
     return;
   }
 
@@ -135,9 +165,10 @@ export async function openTargetImpl(
     const tableData = toTunerTableData(data);
 
     const displayTitle = title && title !== name ? `${title} (${name})` : data.title || name;
-    setTabs([...tabs, { id: name, title: displayTitle, icon: "table" }]);
-    setTabContents({ ...tabContents, [name]: { type: "table", data: tableData } });
-    setActiveTabId(name);
+    openTab(
+      { id: name, title: displayTitle, icon: "table" },
+      { type: "table", data: tableData },
+    );
     return;
   } catch (err) {
     tableErr = err;
@@ -159,9 +190,10 @@ export async function openTargetImpl(
     }
 
     const displayTitle = title && title !== name ? `${title} (${name})` : data.title || name;
-    setTabs([...tabs, { id: name, title: displayTitle, icon: "curve" }]);
-    setTabContents({ ...tabContents, [name]: { type: "curve", data: curveData, gauge: gaugeInfo } });
-    setActiveTabId(name);
+    openTab(
+      { id: name, title: displayTitle, icon: "curve" },
+      { type: "curve", data: curveData, gauge: gaugeInfo },
+    );
     return;
   } catch (err) {
     curveErr = err;
@@ -173,9 +205,10 @@ export async function openTargetImpl(
     const def = await invoke<RendererDialogDef>("get_dialog_definition", { name });
 
     const displayTitle = title && title !== name ? `${title} (${name})` : def.title || name;
-    setTabs([...tabs, { id: name, title: displayTitle, icon: "dialog" }]);
-    setTabContents({ ...tabContents, [name]: { type: "dialog", data: def, highlightTerm } });
-    setActiveTabId(name);
+    openTab(
+      { id: name, title: displayTitle, icon: "dialog" },
+      { type: "dialog", data: def, highlightTerm },
+    );
     return;
   } catch (err) {
     dialogErr = err;
@@ -197,9 +230,10 @@ export async function openTargetImpl(
     }
 
     const displayTitle = title && title !== name ? `${title} (${name})` : portEditor.label || name;
-    setTabs([...tabs, { id: name, title: displayTitle, icon: "dialog" }]);
-    setTabContents({ ...tabContents, [name]: { type: "portEditor", data: portEditor } });
-    setActiveTabId(name);
+    openTab(
+      { id: name, title: displayTitle, icon: "dialog" },
+      { type: "portEditor", data: portEditor },
+    );
     return;
   } catch (portErr) {
     const tableErrStr = tableErr instanceof Error ? tableErr.message : String(tableErr);

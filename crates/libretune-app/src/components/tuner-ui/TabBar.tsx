@@ -9,6 +9,12 @@ export interface Tab {
   title: string;
   icon?: string;
   dirty?: boolean;
+  /**
+   * VS Code-style preview tab: opened by a single click, titled in italics,
+   * and replaced by the next single click. Double-clicking the tab (or
+   * editing its contents) pins it.
+   */
+  preview?: boolean;
   closable?: boolean;
 }
 
@@ -17,6 +23,7 @@ interface TabBarProps {
   activeTabId: string | null;
   onTabSelect: (tabId: string) => void;
   onTabClose: (tabId: string) => void;
+  onTabPin?: (tabId: string) => void;
   onTabReorder?: (tabs: Tab[]) => void;
   onTabPopout?: (tabId: string) => void;
 }
@@ -26,6 +33,7 @@ export function TabBar({
   activeTabId,
   onTabSelect,
   onTabClose,
+  onTabPin,
   onTabReorder,
   onTabPopout,
 }: TabBarProps) {
@@ -118,11 +126,11 @@ export function TabBar({
   }, [onTabClose]);
 
   const handleDoubleClick = useCallback((e: MouseEvent, tabId: string) => {
-    if (onTabPopout) {
-      e.preventDefault();
-      onTabPopout(tabId);
-    }
-  }, [onTabPopout]);
+    // Double-clicking a tab pins a preview tab, the way VS Code promotes a
+    // preview editor. Popping out stays on the dedicated button.
+    e.preventDefault();
+    onTabPin?.(tabId);
+  }, [onTabPin]);
 
   const handleCloseClick = useCallback((e: MouseEvent, tabId: string) => {
     e.stopPropagation();
@@ -142,7 +150,9 @@ export function TabBar({
             data-tab-id={tab.id}
             className={`tab ${tab.id === activeTabId ? 'tab-active' : ''} ${
               tab.id === draggedId ? 'tab-dragging' : ''
-            } ${tab.id === dropTargetId ? 'tab-drop-target' : ''}`}
+            } ${tab.id === dropTargetId ? 'tab-drop-target' : ''} ${
+              tab.preview ? 'tab-preview' : ''
+            }`}
             draggable
             onClick={() => onTabSelect(tab.id)}
             onMouseDown={(e) => handleMiddleClick(e, tab)}
@@ -154,6 +164,7 @@ export function TabBar({
             onDragEnd={handleDragEnd}
             role="tab"
             aria-selected={tab.id === activeTabId}
+            title={tab.preview ? 'Preview - double-click the tab (or edit it) to keep it open' : undefined}
           >
             {tab.icon && <TabIcon icon={tab.icon} />}
             <span className="tab-title">{tab.title}</span>
