@@ -100,6 +100,17 @@
   color: var(--text-primary);
 }
 
+/* VS Code preview tab: italic until it is pinned by a double click or by the
+   first edit. */
+.tab-preview .tab-title {
+  font-style: italic;
+  color: var(--text-muted);
+}
+
+.tab-preview.tab-active .tab-title {
+  color: var(--text-secondary);
+}
+
 .tab-dirty {
   color: var(--warning);
   font-size: 8px;

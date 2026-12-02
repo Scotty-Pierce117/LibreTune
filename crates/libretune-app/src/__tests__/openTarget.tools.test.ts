@@ -78,3 +78,43 @@ test('an unknown target still falls through rather than opening a blank tab', as
   expect(state.contents['definitelyNotATable']).toBeUndefined();
   expect(invoke).toHaveBeenCalled();
 });
+
+/** Fresh deps over the state a previous call left behind (the setters replace
+ *  the arrays, so the original snapshot goes stale). */
+function current(d: OpenTargetDeps, state: { tabs: OpenTargetDeps['tabs']; contents: Record<string, TabContent> }) {
+  return { ...d, tabs: state.tabs, tabContents: state.contents };
+}
+
+test('a single click opens a preview tab that the next click replaces', async () => {
+  const { d, state } = deps();
+
+  await openTargetImpl(d, 'datalog');
+  expect(state.tabs.map((t) => t.id)).toEqual(['datalog']);
+  expect(state.tabs[0].preview).toBe(true);
+
+  await openTargetImpl(current(d, state), 'datalog-viewer');
+  expect(state.tabs.map((t) => t.id)).toEqual(['datalog-viewer']);
+  expect(state.tabs[0].preview).toBe(true);
+  // The replaced tab's content goes with it - a stale entry would make the
+  // router think the tab still exists.
+  expect(state.contents.datalog).toBeUndefined();
+});
+
+test('a double click opens a pinned tab', async () => {
+  const { d, state } = deps();
+  await openTargetImpl(d, 'datalog', undefined, undefined, true);
+
+  expect(state.tabs.map((t) => t.id)).toEqual(['datalog']);
+  expect(state.tabs[0].preview).toBe(false);
+});
+
+test('re-opening an existing preview tab with a double click pins it', async () => {
+  const { d, state } = deps();
+  await openTargetImpl(d, 'datalog');
+  expect(state.tabs[0].preview).toBe(true);
+
+  await openTargetImpl(current(d, state), 'datalog', undefined, undefined, true);
+
+  expect(state.tabs).toHaveLength(1);
+  expect(state.tabs[0].preview).toBe(false);
+});

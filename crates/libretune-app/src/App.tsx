@@ -331,6 +331,29 @@ function AppContent() {
     setActiveTabId(tabId);
   }, []);
 
+  // Pin a preview tab: double-clicking the tab itself, or opening the item
+  // from the explorer with a double click, means "keep this one".
+  const handleTabPin = useCallback((tabId: string) => {
+    setTabs((prev) =>
+      prev.map((t) => (t.id === tabId && t.preview ? { ...t, preview: false } : t)),
+    );
+  }, []);
+
+  // Editing promotes the active tab out of preview, the way typing in a VS
+  // Code preview editor pins it. Only the false -> true transition counts, so
+  // changing tabs afterwards does not silently pin unrelated ones.
+  const lastTuneModified = useRef(false);
+  useEffect(() => {
+    if (tuneModified && !lastTuneModified.current) {
+      setTabs((prev) =>
+        prev.map((t) =>
+          t.id === activeTabId && t.closable !== false ? { ...t, preview: false } : t,
+        ),
+      );
+    }
+    lastTuneModified.current = tuneModified;
+  }, [tuneModified, activeTabId]);
+
   const handleTabClose = useCallback(
     (tabId: string) => {
       // Don't close tabs marked as non-closable (e.g. Dashboard)
@@ -1566,14 +1589,14 @@ function AppContent() {
 
   // Open a table or dialog in a new tab
   const openTarget = useCallback(
-    async (name: string, title?: string, highlightTerm?: string) => {
+    async (name: string, title?: string, highlightTerm?: string, pin = false) => {
       await openTargetImpl(
         {
           tabs, tabContents, iniCapabilities,
           setTabs, setTabContents, setActiveTabId,
           setPortEditorAssignments, showToast,
         },
-        name, title, highlightTerm,
+        name, title, highlightTerm, pin,
       );
     },
     [tabs, tabContents, iniCapabilities, showToast]
@@ -1702,7 +1725,7 @@ function AppContent() {
       // include closable content tabs (skip the dashboard, which is always
       // re-created).
       const serializable = tabs
-        .filter((t) => t.id !== 'dashboard' && t.closable !== false)
+        .filter((t) => t.id !== 'dashboard' && t.closable !== false && !t.preview)
         .map((t) => ({ id: t.id, title: t.title, icon: t.icon, type: tabContents[t.id]?.type }));
       void invoke('update_setting', { key: 'open_tabs', value: JSON.stringify(serializable) }).catch(() => {});
     }, 500);
@@ -1830,8 +1853,8 @@ function AppContent() {
   }, [backendMenus]);
 
   const handleSidebarItemSelect = useCallback(
-    (item: SidebarNode & { itemType?: string }, highlightTerm?: string) => {
-      console.log('[App] handleSidebarItemSelect called', { id: item.id, label: item.label, type: item.type, itemType: (item as any).itemType, highlightTerm });
+    (item: SidebarNode & { itemType?: string }, highlightTerm?: string, pin = false) => {
+      console.log('[App] handleSidebarItemSelect called', { id: item.id, label: item.label, type: item.type, itemType: (item as any).itemType, highlightTerm, pin });
       if (item.type === "folder") {
         // Folder clicked - expansion handled by Sidebar component
         console.log('[App] Early return - item.type is folder');
@@ -1847,7 +1870,7 @@ function AppContent() {
       } else {
         // Table or Dialog - pass highlightTerm for search result highlighting
         console.log('[App] Calling openTarget for Table/Dialog');
-        openTarget(item.id, item.label, highlightTerm);
+        openTarget(item.id, item.label, highlightTerm, pin);
       }
     },
     [openTarget, handleStdTarget, openHelpTopic]
@@ -1965,6 +1988,7 @@ function AppContent() {
         activeTabId={activeTabId}
         onTabSelect={handleTabSelect}
         onTabClose={handleTabClose}
+        onTabPin={handleTabPin}
         onTabReorder={handleTabReorder}
         onTabPopout={handleTabPopout}
         sidebarItems={sidebarItems}

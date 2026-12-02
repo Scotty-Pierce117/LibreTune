@@ -20,6 +20,7 @@ export interface TunerLayoutProps {
   activeTabId: string | null;
   onTabSelect: (tabId: string) => void;
   onTabClose: (tabId: string) => void;
+  onTabPin?: (tabId: string) => void;
   onTabReorder?: (tabs: Tab[]) => void;
   onTabPopout?: (tabId: string) => void;
   
@@ -116,6 +117,7 @@ export function TunerLayout({
   activeTabId,
   onTabSelect,
   onTabClose,
+  onTabPin,
   onTabReorder,
   onTabPopout,
   sidebarItems,
@@ -180,6 +182,7 @@ export function TunerLayout({
             activeTabId={activeTabId}
             onTabSelect={onTabSelect}
             onTabClose={onTabClose}
+            onTabPin={onTabPin}
             onTabReorder={onTabReorder}
             onTabPopout={onTabPopout}
           />
