@@ -8,7 +8,7 @@
 
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { invoke } from '@tauri-apps/api/core';
-import { listen, emit, UnlistenFn } from '@tauri-apps/api/event';
+import { listen, emit, emitTo, UnlistenFn } from '@tauri-apps/api/event';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { ThemeProvider } from './themes';
 import {
@@ -34,7 +34,7 @@ import {
   type AdoptTabPayload,
   transferTabToDropTarget,
 } from './services/popoutWindows';
-import { activateTabIn, claimTab, releaseTab, releaseWindowTabs, tabOwners, windowLabel } from './services/tabOwnership';
+import { activateTabIn, claimTab, MAIN_WINDOW_LABEL, releaseTab, releaseWindowTabs, tabOwners, windowLabel } from './services/tabOwnership';
 import { useTabStripHover, useTabStripRegistry } from './services/tabStripRegistry';
 import { tabDragLog } from './services/tabDragDebug';
 import type { TabContent } from './types/app';
@@ -230,50 +230,60 @@ export default function PopOutWindow() {
   // A tab dragged in from another window.
   useEffect(() => {
     let unlisten: UnlistenFn | null = null;
+    let cancelled = false;
     (async () => {
       try {
-        unlisten = await listen<AdoptTabPayload>('window:adopt-tab', async (event) => {
-          const { tab, content } = event.payload;
-          tabDragLog('adopt:event', {
-            window: windowLabel(),
-            tab: tab.id,
-            session: event.payload.session ?? null,
-          });
-          // The source released it before sending; if another window won the
-          // race, focus that one instead of showing a second copy.
-          const claim = await claimTab(tab.id);
-          tabDragLog('adopt', {
-            window: windowLabel(),
-            tab: tab.id,
-            ok: claim.ok,
-            owner: claim.owner,
-          });
-          if (!claim.ok) {
-            if (claim.owner) await activateTabIn(claim.owner, tab.id);
-            return;
-          }
-          const adopted: PopOutTab = {
-            id: tab.id,
-            type: content.type as PopOutType,
-            title: tab.title,
-            icon: tab.icon ?? iconForType(content.type as PopOutType),
-            data: content.data as PopOutTab['data'],
-            gauge: content.gauge,
-            dirty: !!tab.dirty || dirtyNowRef.current,
-          };
-          setTabs((prev) =>
-            prev.some((t) => t.id === tab.id)
-              ? prev.map((t) => (t.id === tab.id ? { ...t, ...adopted } : t))
-              : [...prev, adopted],
-          );
-          setActiveId(tab.id);
-          void getCurrentWindow().setFocus().catch(() => {});
-        });
+        const un = await listen<AdoptTabPayload>(
+          'window:adopt-tab',
+          async (event) => {
+            const { tab, content } = event.payload;
+            tabDragLog('adopt:event', {
+              window: windowLabel(),
+              tab: tab.id,
+              session: event.payload.session ?? null,
+            });
+            // The source released it before sending; if another window won the
+            // race, focus that one instead of showing a second copy.
+            const claim = await claimTab(tab.id);
+            tabDragLog('adopt', {
+              window: windowLabel(),
+              tab: tab.id,
+              ok: claim.ok,
+              owner: claim.owner,
+            });
+            if (!claim.ok) {
+              if (claim.owner) await activateTabIn(claim.owner, tab.id);
+              return;
+            }
+            const adopted: PopOutTab = {
+              id: tab.id,
+              type: content.type as PopOutType,
+              title: tab.title,
+              icon: tab.icon ?? iconForType(content.type as PopOutType),
+              data: content.data as PopOutTab['data'],
+              gauge: content.gauge,
+              dirty: !!tab.dirty || dirtyNowRef.current,
+            };
+            setTabs((prev) =>
+              prev.some((t) => t.id === tab.id)
+                ? prev.map((t) => (t.id === tab.id ? { ...t, ...adopted } : t))
+                : [...prev, adopted],
+            );
+            setActiveId(tab.id);
+            void getCurrentWindow().setFocus().catch(() => {});
+          },
+          // Only this window's label accepts the targeted event; without it
+          // every window received it and claimed the tab.
+          { target: windowLabel() },
+        );
+        if (cancelled) un();
+        else unlisten = un;
       } catch (e) {
         console.error('Failed to listen for adopted tabs:', e);
       }
     })();
     return () => {
+      cancelled = true;
       if (unlisten) unlisten();
     };
   }, []);
@@ -282,20 +292,28 @@ export default function PopOutWindow() {
   // from the sidebar, for example). Bring it to the front.
   useEffect(() => {
     let unlisten: UnlistenFn | null = null;
+    let cancelled = false;
     (async () => {
       try {
-        unlisten = await listen<{ tabId: string }>('window:activate-tab', (event) => {
-          const { tabId } = event.payload;
-          if (tabsRef.current.some((t) => t.id === tabId)) {
-            setActiveId(tabId);
-            void getCurrentWindow().setFocus().catch(() => {});
-          }
-        });
+        const un = await listen<{ tabId: string }>(
+          'window:activate-tab',
+          (event) => {
+            const { tabId } = event.payload;
+            if (tabsRef.current.some((t) => t.id === tabId)) {
+              setActiveId(tabId);
+              void getCurrentWindow().setFocus().catch(() => {});
+            }
+          },
+          { target: windowLabel() },
+        );
+        if (cancelled) un();
+        else unlisten = un;
       } catch (e) {
         console.error('Failed to listen for activation requests:', e);
       }
     })();
     return () => {
+      cancelled = true;
       if (unlisten) unlisten();
     };
   }, []);
@@ -453,7 +471,7 @@ export default function PopOutWindow() {
       try {
         // Release before the main window claims it back.
         await releaseTab(tabId);
-        await emit('tab:dock', {
+        await emitTo(MAIN_WINDOW_LABEL, 'tab:dock', {
           tabId: tab.id,
           type: tab.type,
           title: tab.title,
@@ -591,7 +609,7 @@ export default function PopOutWindow() {
         event.preventDefault();
         for (const tab of tabsRef.current) {
           await releaseTab(tab.id);
-          await emit('tab:dock', {
+          await emitTo(MAIN_WINDOW_LABEL, 'tab:dock', {
             tabId: tab.id,
             type: tab.type,
             title: tab.title,

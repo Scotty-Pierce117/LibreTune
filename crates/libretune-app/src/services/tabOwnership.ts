@@ -16,6 +16,9 @@ export interface ClaimResult {
   owner: string | null;
 }
 
+/** Label of the primary window (the one holding the project and the tune). */
+export const MAIN_WINDOW_LABEL = 'main';
+
 /** This window's Tauri label ("main" or "popout-..."). */
 export function windowLabel(): string {
   try {

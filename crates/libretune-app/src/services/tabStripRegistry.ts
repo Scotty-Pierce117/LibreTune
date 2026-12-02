@@ -118,9 +118,10 @@ export function useTabStripHover(): boolean {
   const [hovered, setHovered] = useState(false);
   useEffect(() => {
     let unlisten: (() => void) | undefined;
+    let cancelled = false;
     (async () => {
       try {
-        unlisten = await listen<{ over: boolean; label?: string }>(
+        const un = await listen<{ over: boolean; label?: string }>(
           'window:tab-strip-hover',
           (event) => {
             // Belt and braces: even if an event reaches more than its target,
@@ -130,12 +131,20 @@ export function useTabStripHover(): boolean {
             }
             setHovered(!!event.payload.over);
           },
+          // `emitTo` only filters listeners that declare a target; with the
+          // default (Any) both windows highlighted.
+          { target: getCurrentWindow().label },
         );
+        if (cancelled) un();
+        else unlisten = un;
       } catch {
         // non-fatal
       }
     })();
-    return () => { unlisten?.(); };
+    return () => {
+      cancelled = true;
+      unlisten?.();
+    };
   }, []);
   return hovered;
 }
