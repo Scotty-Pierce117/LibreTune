@@ -16,20 +16,36 @@ export function SaveDialog({ isOpen, onClose, onSaved, autoBurnOnClose }: SaveDi
   const [isSaving, setIsSaving] = useState(false);
   const [showBurnConfirm, setShowBurnConfirm] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // "Don't show this again": persisted only when a save actually succeeds, so
+  // ticking it and then cancelling leaves the dialog in place.
+  const [dontShowAgain, setDontShowAgain] = useState(false);
 
   useEffect(() => {
     if (isOpen) {
+      setDontShowAgain(false);
       invoke<TuneInfo>('get_tune_info')
         .then(setTuneInfo)
         .catch((e) => setError(String(e)));
     }
   }, [isOpen]);
 
+  const rememberPreference = useCallback(async () => {
+    if (!dontShowAgain) return;
+    try {
+      await invoke('update_setting', { key: 'show_save_dialog', value: 'false' });
+    } catch (e) {
+      // The save already happened; failing to persist the preference must not
+      // turn a successful write into an error.
+      console.warn('Failed to disable the Save dialog:', e);
+    }
+  }, [dontShowAgain]);
+
   const handleSave = useCallback(async () => {
     setIsSaving(true);
     setError(null);
     try {
       const path = await invoke<string>('save_tune', { path: null });
+      await rememberPreference();
       onSaved?.(path);
 
       // Auto-burn on close with confirmation
@@ -43,7 +59,7 @@ export function SaveDialog({ isOpen, onClose, onSaved, autoBurnOnClose }: SaveDi
     } finally {
       setIsSaving(false);
     }
-  }, [onClose, onSaved, autoBurnOnClose]);
+  }, [onClose, onSaved, autoBurnOnClose, rememberPreference]);
 
   // Handle burn after save with confirmation
   const handleBurnConfirm = useCallback(async () => {
@@ -76,6 +92,7 @@ export function SaveDialog({ isOpen, onClose, onSaved, autoBurnOnClose }: SaveDi
       
       if (selected) {
         const path = await invoke<string>('save_tune_as', { path: selected });
+        await rememberPreference();
         onSaved?.(path);
         onClose();
       }
@@ -84,7 +101,7 @@ export function SaveDialog({ isOpen, onClose, onSaved, autoBurnOnClose }: SaveDi
     } finally {
       setIsSaving(false);
     }
-  }, [onClose, onSaved, tuneInfo]);
+  }, [onClose, onSaved, tuneInfo, rememberPreference]);
 
   if (!isOpen && !showBurnConfirm) return null;
 
@@ -115,6 +132,23 @@ export function SaveDialog({ isOpen, onClose, onSaved, autoBurnOnClose }: SaveDi
           <div className="dialog-help">
             <p>Save your tune to a file for backup or transfer.</p>
             <p><strong>MSQ format</strong> is compatible with other ECU tuning software.</p>
+          </div>
+
+          <div className="dialog-form-group" style={{ marginTop: 12, marginBottom: 0 }}>
+            <label style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <input
+                type="checkbox"
+                checked={dontShowAgain}
+                onChange={(e) => setDontShowAgain(e.target.checked)}
+                disabled={isSaving}
+              />
+              Don't show this again
+            </label>
+            <span className="dialog-form-note">
+              Ctrl+S and File → Save will write the tune immediately and report
+              the result in the corner. Save As still opens this dialog. You can
+              turn it back on in Settings → General.
+            </span>
           </div>
         </Dialog.Body>
 

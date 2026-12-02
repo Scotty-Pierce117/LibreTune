@@ -15,7 +15,8 @@ export interface BuildToolbarItemsDeps {
   connectionRuntimePacketMode: string | null;
   defaultRuntimePacketMode: string;
   setLoadDialogOpen: (open: boolean) => void;
-  setSaveDialogOpen: (open: boolean) => void;
+  /** Save without prompting when the user disabled the Save dialog. */
+  onSaveRequest: () => void;
   setBurnDialogOpen: (open: boolean) => void;
   setConnectionDialogOpen: (open: boolean) => void;
   setSettingsDialogOpen: (open: boolean) => void;
@@ -26,7 +27,7 @@ export interface BuildToolbarItemsDeps {
 export function buildToolbarItems(deps: BuildToolbarItemsDeps): ToolbarItem[] {
   const {
     t, status, tuneModified, iniCapabilities, isLogging, connectionRuntimePacketMode, defaultRuntimePacketMode,
-    setLoadDialogOpen, setSaveDialogOpen, setBurnDialogOpen, setConnectionDialogOpen,
+    setLoadDialogOpen, onSaveRequest, setBurnDialogOpen, setConnectionDialogOpen,
     setSettingsDialogOpen, setActiveTabId, setIsLogging,
   } = deps;
 
@@ -35,7 +36,7 @@ export function buildToolbarItems(deps: BuildToolbarItemsDeps): ToolbarItem[] {
 
   const items: ToolbarItem[] = [
     { id: "open", icon: "open", tooltip: t('toolbar.openTune'), onClick: () => setLoadDialogOpen(true) },
-    { id: "save", icon: "save", tooltip: t('toolbar.saveTune'), onClick: () => setSaveDialogOpen(true), disabled: !status.has_definition },
+    { id: "save", icon: "save", tooltip: t('toolbar.saveTune'), onClick: onSaveRequest, disabled: !status.has_definition },
     {
       id: "burn",
       icon: "burn",

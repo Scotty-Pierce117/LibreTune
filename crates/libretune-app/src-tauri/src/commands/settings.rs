@@ -25,6 +25,9 @@ fn apply_setting(settings: &mut Settings, key: &str, value: &str) -> Result<(), 
         "confirm_burn" => {
             settings.confirm_burn = value.parse().map_err(|_| "Invalid boolean value")?
         }
+        "show_save_dialog" => {
+            settings.show_save_dialog = value.parse().map_err(|_| "Invalid boolean value")?
+        }
         "gauge_snap_to_grid" => {
             settings.gauge_snap_to_grid = value.parse().map_err(|_| "Invalid boolean value")?
         }

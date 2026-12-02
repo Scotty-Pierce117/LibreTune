@@ -5,7 +5,8 @@ export interface UseGlobalShortcutsDeps {
   tuneModified: boolean;
   setConnectEcuWizardOpen: (open: boolean) => void;
   setLoadDialogOpen: (open: boolean) => void;
-  setSaveDialogOpen: (open: boolean) => void;
+  /** Save through the configured path (dialog or immediate write). */
+  onSaveRequest: () => void;
   setBurnDialogOpen: (open: boolean) => void;
   /** Close the tab that currently has focus (no-op when none is closable). */
   closeActiveTab: () => void;
@@ -32,7 +33,7 @@ export function useGlobalShortcuts(deps: UseGlobalShortcutsDeps) {
     tuneModified,
     setConnectEcuWizardOpen,
     setLoadDialogOpen,
-    setSaveDialogOpen,
+    onSaveRequest,
     setBurnDialogOpen,
     closeActiveTab,
     cycleTab,
@@ -68,7 +69,7 @@ export function useGlobalShortcuts(deps: UseGlobalShortcutsDeps) {
           break;
         case 's':
           e.preventDefault();
-          setSaveDialogOpen(true);
+          onSaveRequest();
           break;
         case 'b':
           e.preventDefault();
@@ -88,5 +89,5 @@ export function useGlobalShortcuts(deps: UseGlobalShortcutsDeps) {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isConnected, tuneModified, setConnectEcuWizardOpen, setLoadDialogOpen, setSaveDialogOpen, setBurnDialogOpen, closeActiveTab, cycleTab]);
+  }, [isConnected, tuneModified, setConnectEcuWizardOpen, setLoadDialogOpen, onSaveRequest, setBurnDialogOpen, closeActiveTab, cycleTab]);
 }

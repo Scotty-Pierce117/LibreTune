@@ -10,7 +10,7 @@ function baseDeps(
     tuneModified: true,
     setConnectEcuWizardOpen: vi.fn(),
     setLoadDialogOpen: vi.fn(),
-    setSaveDialogOpen: vi.fn(),
+    onSaveRequest: vi.fn(),
     setBurnDialogOpen: vi.fn(),
     closeActiveTab: vi.fn(),
     cycleTab: vi.fn(),
@@ -131,29 +131,29 @@ describe('useGlobalShortcuts', () => {
 
     it('does not close or otherwise trigger other shortcuts', () => {
       const closeActiveTab = vi.fn();
-      const setSaveDialogOpen = vi.fn();
+      const onSaveRequest = vi.fn();
       renderHook(() =>
-        useGlobalShortcuts(baseDeps({ closeActiveTab, setSaveDialogOpen }))
+        useGlobalShortcuts(baseDeps({ closeActiveTab, onSaveRequest }))
       );
 
       press('Tab', { ctrlKey: true, shiftKey: true });
 
       expect(closeActiveTab).not.toHaveBeenCalled();
-      expect(setSaveDialogOpen).not.toHaveBeenCalled();
+      expect(onSaveRequest).not.toHaveBeenCalled();
     });
   });
 
   describe('existing shortcuts still work', () => {
-    it('Ctrl+S opens the save dialog and does not close a tab', () => {
+    it('Ctrl+S requests a save and does not close a tab', () => {
       const closeActiveTab = vi.fn();
-      const setSaveDialogOpen = vi.fn();
+      const onSaveRequest = vi.fn();
       renderHook(() =>
-        useGlobalShortcuts(baseDeps({ closeActiveTab, setSaveDialogOpen }))
+        useGlobalShortcuts(baseDeps({ closeActiveTab, onSaveRequest }))
       );
 
       press('s', { ctrlKey: true });
 
-      expect(setSaveDialogOpen).toHaveBeenCalledWith(true);
+      expect(onSaveRequest).toHaveBeenCalledTimes(1);
       expect(closeActiveTab).not.toHaveBeenCalled();
     });
 
