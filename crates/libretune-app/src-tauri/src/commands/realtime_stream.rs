@@ -11,6 +11,36 @@ use libretune_core::autotune::{TuneTableKind, VEDataPoint};
 use libretune_core::demo::DemoSimulator;
 use tauri::{Emitter, Manager};
 
+/// How long a run of failed realtime reads may last before the link is gone.
+///
+/// A timed-out read costs the full ECU timeout (500 ms on the framed path), so
+/// counting attempts alone left the status bar showing "Connected" for ten
+/// seconds after the ignition went off. Three seconds is longer than anything
+/// the app can cause itself - a burn holds the connection lock, so the stream
+/// skips instead of failing - and short enough to match what the driver sees.
+const DEAD_LINK_GRACE: std::time::Duration = std::time::Duration::from_secs(3);
+
+/// ...and at least this many failures inside that window, so a single instant
+/// IO error cannot drop the link on one sample.
+const MIN_DEAD_LINK_FAILURES: u32 = 3;
+
+/// Whether a run of failed reads should drop the connection.
+///
+/// Split out so the rule is testable without a live stream: a user disconnect
+/// leaves no connection to poll, and demo mode has no ECU link to lose, so in
+/// neither case is "connection lost" the right alarm.
+fn should_drop_connection(
+    consecutive_errors: u32,
+    failing_for: std::time::Duration,
+    still_connected: bool,
+    is_demo: bool,
+) -> bool {
+    still_connected
+        && !is_demo
+        && consecutive_errors >= MIN_DEAD_LINK_FAILURES
+        && failing_for >= DEAD_LINK_GRACE
+}
+
 /// Canonical dashboard channel names → ECU-specific output channel names.
 /// Only inserts when the canonical name is absent from `data`.
 const REALTIME_CHANNEL_ALIASES: &[(&str, &[&str])] = &[
@@ -734,6 +764,11 @@ pub async fn start_realtime_stream(
         }
 
         let mut tick_count: u64 = 0;
+        // Consecutive failed reads, and when the run started. Both reset on any
+        // success, so a single timeout during a burn never accumulates towards
+        // dropping the link.
+        let mut consecutive_errors: u32 = 0;
+        let mut failing_since: Option<std::time::Instant> = None;
         // Local stream stat counters (flushed to shared state periodically)
         let mut local_ticks_total: u64 = 0;
         let mut local_ticks_success: u64 = 0;
@@ -1091,6 +1126,8 @@ pub async fn start_realtime_stream(
                         feed_data_logger(&app_state, &data).await;
 
                         local_ticks_success += 1;
+                        consecutive_errors = 0;
+                        failing_since = None;
                     }
                     (Err(e), _) => {
                         // Log errors to stream log so we can see Phase 1 failures
@@ -1105,6 +1142,51 @@ pub async fn start_realtime_stream(
                         }
                         let _ = app_handle.emit("realtime:error", &e);
                         local_ticks_error += 1;
+
+                        // A user-initiated disconnect leaves nothing to poll;
+                        // that is not a dead link and must not raise an alarm.
+                        let still_connected = match app_state.connection.try_lock() {
+                            Ok(guard) => guard.is_some(),
+                            // Busy means someone is holding it, so it exists.
+                            Err(_) => true,
+                        };
+                        if !still_connected {
+                            stream_log("stream: connection removed, stopping");
+                            break;
+                        }
+
+                        consecutive_errors += 1;
+                        let since = *failing_since.get_or_insert_with(std::time::Instant::now);
+                        if should_drop_connection(
+                            consecutive_errors,
+                            since.elapsed(),
+                            still_connected,
+                            is_demo,
+                        ) {
+                            // This used to loop forever: the port stayed open,
+                            // every tick emitted `realtime:error`, and the UI
+                            // still looked connected because it polls a status
+                            // that only checks whether *a* Connection exists.
+                            // Dropping it closes the serial port and lets the
+                            // status poll report the truth.
+                            stream_log(&format!(
+                                "stream: {} failures over {:?}, dropping the connection: {}",
+                                consecutive_errors,
+                                since.elapsed(),
+                                e
+                            ));
+                            let dropped = app_state.connection.lock().await.take();
+                            drop(dropped);
+                            let _ = app_handle.emit(
+                                "ecu:connection_lost",
+                                format!("Lost connection to the ECU: {e}"),
+                            );
+                            // Leave no handle behind: this task is ending, and
+                            // a stale Some(handle) would make the status poll
+                            // believe a stream is still running.
+                            let _ = app_state.streaming_task.lock().await.take();
+                            break;
+                        }
                     }
                     _ => {}
                 }
@@ -1312,5 +1394,66 @@ fn missing_channel_warning(channel: &'static str) {
                 channel
             );
         }
+    }
+}
+
+#[cfg(test)]
+mod stream_health_tests {
+    use super::{should_drop_connection, DEAD_LINK_GRACE, MIN_DEAD_LINK_FAILURES};
+    use std::time::Duration;
+
+    /// A dead link must not be polled forever: once the run has lasted long
+    /// enough the connection is dropped so the port is released and the UI's
+    /// status poll can report the truth.
+    #[test]
+    fn a_long_enough_run_of_failures_drops_the_link() {
+        assert!(!should_drop_connection(
+            MIN_DEAD_LINK_FAILURES,
+            DEAD_LINK_GRACE - Duration::from_millis(1),
+            true,
+            false
+        ));
+        assert!(should_drop_connection(
+            MIN_DEAD_LINK_FAILURES,
+            DEAD_LINK_GRACE,
+            true,
+            false
+        ));
+    }
+
+    /// One instant IO error must not drop the link on a single sample: the
+    /// time window alone is not enough without a few failures in it.
+    #[test]
+    fn a_single_failure_never_drops_the_link() {
+        assert!(!should_drop_connection(
+            MIN_DEAD_LINK_FAILURES - 1,
+            DEAD_LINK_GRACE * 10,
+            true,
+            false
+        ));
+    }
+
+    /// A user-initiated disconnect leaves no connection, so there is nothing to
+    /// drop and nothing to warn about - the user already knows.
+    #[test]
+    fn a_user_disconnect_is_not_a_lost_link() {
+        assert!(!should_drop_connection(
+            MIN_DEAD_LINK_FAILURES * 10,
+            DEAD_LINK_GRACE * 10,
+            false,
+            false
+        ));
+    }
+
+    /// Demo mode has no ECU link to lose; tearing the simulator down on a run
+    /// of bad ticks would just make demo mode fail mysteriously.
+    #[test]
+    fn demo_mode_never_drops_a_link() {
+        assert!(!should_drop_connection(
+            MIN_DEAD_LINK_FAILURES * 10,
+            DEAD_LINK_GRACE * 10,
+            true,
+            true
+        ));
     }
 }

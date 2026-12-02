@@ -1731,6 +1731,25 @@ function AppContent() {
     return () => { unlisten?.(); };
   }, []);
 
+  // A serial link can die without the user touching anything: cable pulled,
+  // ECU powered down, USB adapter unplugged. The backend drops the connection
+  // after a short run of failed reads; say why instead of going quiet, and let
+  // the status poll flip the UI to disconnected.
+  useEffect(() => {
+    let unlisten: (() => void) | undefined;
+    (async () => {
+      try {
+        const { listen } = await import('@tauri-apps/api/event');
+        unlisten = await listen<string>('ecu:connection_lost', (event) => {
+          showToast(event.payload || 'Lost connection to the ECU', 'error', 8000);
+        });
+      } catch {
+        // non-fatal
+      }
+    })();
+    return () => { unlisten?.(); };
+  }, [showToast]);
+
   // Toolbar items
   const toolbarItems: ToolbarItem[] = useMemo(() => buildToolbarItems({
     t: tCommon, status, tuneModified, iniCapabilities, isLogging, connectionRuntimePacketMode, defaultRuntimePacketMode,
