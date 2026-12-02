@@ -1,4 +1,11 @@
 import React, { useRef, useState, useCallback, useEffect, DragEvent, MouseEvent } from 'react';
+import { getAllWindows, getCurrentWindow } from '@tauri-apps/api/window';
+import {
+  pruneTabStrips,
+  publishTabStrip,
+  setStripHover,
+  stripUnderCursor,
+} from '../../services/tabStripRegistry';
 import './TabBar.css';
 
 type IconElement = React.ReactElement;
@@ -29,6 +36,8 @@ interface TabBarProps {
   onTabPin?: (tabId: string) => void;
   onTabReorder?: (tabs: Tab[]) => void;
   onTabPopout?: (tabId: string) => void;
+  /** Another window is dragging a tab over this strip. */
+  dropTargetActive?: boolean;
 }
 
 export function TabBar({
@@ -39,6 +48,7 @@ export function TabBar({
   onTabPin,
   onTabReorder,
   onTabPopout,
+  dropTargetActive = false,
 }: TabBarProps) {
   const [draggedId, setDraggedId] = useState<string | null>(null);
   const [dropTargetId, setDropTargetId] = useState<string | null>(null);
@@ -93,6 +103,60 @@ export function TabBar({
     };
     document.addEventListener('dragover', onDragOver);
     return () => document.removeEventListener('dragover', onDragOver);
+  }, [draggedId]);
+
+  // Publish where this strip is on screen, so another window dragging a tab
+  // can hit-test it. Republished on move/resize and when the tab count changes.
+  useEffect(() => {
+    const win = getCurrentWindow();
+    const publish = () => { void publishTabStrip(tabsRef.current); };
+    void publish();
+    let observer: ResizeObserver | undefined;
+    if (tabsRef.current) {
+      observer = new ResizeObserver(publish);
+      observer.observe(tabsRef.current);
+    }
+    let unMoved: (() => void) | undefined;
+    let unResized: (() => void) | undefined;
+    void win.onMoved(publish).then((u) => { unMoved = u; }).catch(() => {});
+    void win.onResized(publish).then((u) => { unResized = u; }).catch(() => {});
+    return () => {
+      observer?.disconnect();
+      unMoved?.();
+      unResized?.();
+    };
+  }, [tabs.length]);
+
+  // While a tab is dragged, tell the peer whose strip is under the cursor to
+  // highlight. Polling is required because HTML5 drag events do not cross
+  // webview windows.
+  useEffect(() => {
+    if (!draggedId) return undefined;
+    const win = getCurrentWindow();
+    let cancelled = false;
+    let hovered: string | null = null;
+
+    const tick = async () => {
+      if (cancelled) return;
+      const label = await stripUnderCursor(win.label);
+      if (cancelled || label === hovered) return;
+      if (hovered) void setStripHover(hovered, false);
+      if (label) void setStripHover(label, true);
+      hovered = label;
+    };
+
+    // Stale rectangles from closed windows would accept drops that go nowhere.
+    void getAllWindows()
+      .then((wins) => pruneTabStrips(wins.map((w) => w.label)))
+      .catch(() => {});
+    const timer = window.setInterval(() => { void tick(); }, 80);
+    void tick();
+
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+      if (hovered) void setStripHover(hovered, false);
+    };
   }, [draggedId]);
 
   // Close the overflow dropdown on an outside click.
@@ -198,7 +262,7 @@ export function TabBar({
   }
 
   return (
-    <div className="tabbar" ref={tabsRef}>
+    <div className={`tabbar ${dropTargetActive ? 'tabbar-drop-target' : ''}`} ref={tabsRef}>
       <div className="tabbar-tabs">
         {tabs.map((tab) => (
           <div
@@ -209,7 +273,7 @@ export function TabBar({
             } ${tab.id === dropTargetId ? 'tab-drop-target' : ''} ${
               tab.preview ? 'tab-preview' : ''
             }`}
-            draggable
+            draggable={tab.closable !== false}
             onClick={() => onTabSelect(tab.id)}
             onMouseDown={(e) => handleMiddleClick(e, tab)}
             onDoubleClick={(e) => handleDoubleClick(e, tab.id)}

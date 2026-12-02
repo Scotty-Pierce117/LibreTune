@@ -65,3 +65,18 @@ export async function activateTabIn(owner: string, tabId: string): Promise<void>
     console.error('[tabOwnership] activate-in-owner failed:', e);
   }
 }
+
+/**
+ * Current tab -> window map (dead owners filtered by the backend).
+ *
+ * Used by the reconciler: if this window is showing a tab another live window
+ * owns, it drops its copy instead of waiting for a delete path to be found.
+ */
+export async function tabOwners(): Promise<Record<string, string>> {
+  try {
+    return await invoke<Record<string, string>>('tab_owners');
+  } catch (e) {
+    console.error('[tabOwnership] owner snapshot failed:', e);
+    return {};
+  }
+}

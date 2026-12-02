@@ -23,6 +23,8 @@ export interface TunerLayoutProps {
   onTabPin?: (tabId: string) => void;
   onTabReorder?: (tabs: Tab[]) => void;
   onTabPopout?: (tabId: string) => void;
+  /** Another window is dragging a tab over this window's tab strip. */
+  tabDropTargetActive?: boolean;
   
   // Sidebar configuration
   sidebarItems: SidebarNode[];
@@ -120,6 +122,7 @@ export function TunerLayout({
   onTabPin,
   onTabReorder,
   onTabPopout,
+  tabDropTargetActive,
   sidebarItems,
   sidebarVisible,
   onSidebarToggle: _onSidebarToggle,
@@ -185,6 +188,7 @@ export function TunerLayout({
             onTabPin={onTabPin}
             onTabReorder={onTabReorder}
             onTabPopout={onTabPopout}
+            dropTargetActive={tabDropTargetActive}
           />
           
           {/* Tab content */}

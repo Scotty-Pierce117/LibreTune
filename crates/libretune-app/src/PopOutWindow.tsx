@@ -34,7 +34,8 @@ import {
   type AdoptTabPayload,
   transferTabToDropTarget,
 } from './services/popoutWindows';
-import { activateTabIn, claimTab, releaseTab, releaseWindowTabs } from './services/tabOwnership';
+import { activateTabIn, claimTab, releaseTab, releaseWindowTabs, tabOwners, windowLabel } from './services/tabOwnership';
+import { useTabStripHover, useTabStripRegistry } from './services/tabStripRegistry';
 import type { TabContent } from './types/app';
 import './styles';
 import './PopOutWindow.css';
@@ -99,6 +100,10 @@ export default function PopOutWindow() {
   const [isConnected, setIsConnected] = useState(false);
   // A tab close waiting on the unsaved-changes question.
   const [pendingClose, setPendingClose] = useState<PopOutTab | null>(null);
+
+  // Shared tab-strip rectangles and the cross-window drag highlight.
+  useTabStripRegistry();
+  const tabDropTargetActive = useTabStripHover();
 
   const tabsRef = useRef(tabs);
   tabsRef.current = tabs;
@@ -499,6 +504,10 @@ export default function PopOutWindow() {
       const tab = tabsRef.current.find((t) => t.id === tabId);
       if (!tab) return;
       try {
+        // Release before handing over: the target claims on arrival, and a
+        // claim whose owner still shows the tab is refused. Without this a
+        // popped-out tab could vanish instead of moving.
+        await releaseTab(tabId);
         const moved = await transferTabToDropTarget({
           tab: {
             id: tab.id,
@@ -514,11 +523,36 @@ export default function PopOutWindow() {
         });
         if (moved) dropLocalTab(tabId);
       } catch (e) {
+        // Handoff failed; take the tab back so it stays visible.
+        await claimTab(tabId);
         console.error('Failed to move tab out of the window:', e);
       }
     },
     [dropLocalTab],
   );
+
+  // Safety net for uniqueness in this window, mirroring the main window's
+  // reconciler.
+  const dropLocalTabRef = useRef(dropLocalTab);
+  dropLocalTabRef.current = dropLocalTab;
+  useEffect(() => {
+    const reconcile = async () => {
+      const owners = await tabOwners();
+      const mine = windowLabel();
+      for (const [tabId, owner] of Object.entries(owners)) {
+        if (owner !== mine && tabsRef.current.some((t) => t.id === tabId)) {
+          console.warn(`[tabs] ${tabId} is owned by ${owner}; dropping the local copy`);
+          dropLocalTabRef.current(tabId);
+        }
+      }
+    };
+    const timer = window.setInterval(() => { void reconcile(); }, 3000);
+    window.addEventListener('focus', reconcile);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('focus', reconcile);
+    };
+  }, []);
 
   const handleTabReorder = useCallback((next: BarTab[]) => {
     setTabs((prev) => {
@@ -720,6 +754,7 @@ export default function PopOutWindow() {
             onTabClose={closeTabCompletely}
             onTabPopout={handleTearOut}
             onTabReorder={handleTabReorder}
+            dropTargetActive={tabDropTargetActive}
           />
         )}
         <div className="popout-content">{renderContent()}</div>

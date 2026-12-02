@@ -18,6 +18,8 @@ import {
 } from '@tauri-apps/api/window';
 import type { Tab } from '../components/tuner-ui';
 import type { TabContent } from '../types/app';
+import { stripUnderCursor } from './tabStripRegistry';
+import { windowLabel } from './tabOwnership';
 
 export interface AdoptTabPayload {
   tab: Tab;
@@ -127,20 +129,49 @@ export async function sendTabToWindow(
   await emitTo(label, 'window:adopt-tab', payload);
 }
 
+/** Is the cursor inside this window's client area? */
+async function cursorInsideSelf(): Promise<boolean> {
+  try {
+    const win = getCurrentWindow();
+    const [pos, size, cursor] = await Promise.all([
+      win.innerPosition(),
+      win.innerSize(),
+      cursorPosition(),
+    ]);
+    return (
+      cursor.x >= pos.x &&
+      cursor.x <= pos.x + size.width &&
+      cursor.y >= pos.y &&
+      cursor.y <= pos.y + size.height
+    );
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Handle a tab dragged out of this window:
- * - dropped over another LibreTune window: send it there;
- * - dropped anywhere else - including the content area of this window -
- *   open it in a new window at the cursor. Requiring the pointer to leave the
- *   app made tearing out impossible when the main window was maximized.
+ * - dropped on another window's tab strip: send it there. That strip is the
+ *   only cross-window drop target, so "on a tab or in the tab area" is exactly
+ *   what lands;
+ * - dropped over another window's content: no-op (the tab stays here);
+ * - dropped anywhere else - this window's content, or outside every window -
+ *   open it in a new window at the cursor.
  *
  * Returns true when this window no longer owns the tab.
  */
 export async function transferTabToDropTarget(payload: AdoptTabPayload): Promise<boolean> {
-  const target = await windowAtCursor();
-  if (target && !target.self) {
-    await sendTabToWindow(target.label, payload);
+  const stripLabel = await stripUnderCursor(windowLabel());
+  if (stripLabel) {
+    await sendTabToWindow(stripLabel, payload);
     return true;
+  }
+
+  // Dropped in this window's own content: tear out. Over a peer's content:
+  // leave the tab alone, because only its tab area is a drop target.
+  if (!(await cursorInsideSelf())) {
+    const peer = await windowAtCursor();
+    if (peer && !peer.self) return false;
   }
 
   let at: PhysicalPosition | null = null;

@@ -58,7 +58,8 @@ import { buildMenuItems } from "./menus/buildMenuItems";
 import { buildToolbarItems } from "./menus/buildToolbarItems";
 import { openTargetImpl } from "./services/openTarget";
 import { type AdoptTabPayload } from "./services/popoutWindows";
-import { activateTabIn, claimTab, releaseTab } from "./services/tabOwnership";
+import { activateTabIn, claimTab, releaseTab, tabOwners, windowLabel } from "./services/tabOwnership";
+import { useTabStripHover, useTabStripRegistry } from "./services/tabStripRegistry";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import {
   type ConnectionStatus,
@@ -329,6 +330,11 @@ function AppContent() {
   // takes a cursor round-trip, so a captured `tabs` can be stale).
   const tabsRef = useRef<Tab[]>([]);
   tabsRef.current = tabs;
+
+  // Shared tab-strip rectangles and the "another window is dragging over our
+  // strip" highlight, used for cross-window drops.
+  useTabStripRegistry();
+  const tabDropTargetActive = useTabStripHover();
   const [tabContents, setTabContents] = useState<Record<string, TabContent>>({});
 
   // Tab handlers live here (rather than next to the render code further down)
@@ -451,9 +457,6 @@ function AppContent() {
     );
   }, [dirtyGlobally]);
 
-  // A tab with the dirty bubble asks before it closes. Closing the view does
-  // not undo the edit, but it is the moment the user expects the question.
-  const [pendingCloseTab, setPendingCloseTab] = useState<Tab | null>(null);
 
   const closeTabNow = useCallback(
     (tabId: string) => {
@@ -475,6 +478,10 @@ function AppContent() {
     [activeTabId]
   );
 
+  // A tab with the dirty bubble asks before it closes. Closing the view does
+  // not undo the edit, but it is the moment the user expects the question.
+  const [pendingCloseTab, setPendingCloseTab] = useState<Tab | null>(null);
+
   const handleTabClose = useCallback(
     (tabId: string) => {
       // Don't close tabs marked as non-closable (e.g. Dashboard)
@@ -492,6 +499,30 @@ function AppContent() {
     },
     [tabs, tuneModified, closeTabNow]
   );
+
+  // Safety net for uniqueness: if this window shows a tab another live window
+  // owns, drop the local copy. Claim paths should prevent it, but a missed
+  // release or a rapid drag must never leave two windows showing one tab.
+  const closeTabNowRef = useRef(closeTabNow);
+  closeTabNowRef.current = closeTabNow;
+  useEffect(() => {
+    const reconcile = async () => {
+      const owners = await tabOwners();
+      const mine = windowLabel();
+      for (const [tabId, owner] of Object.entries(owners)) {
+        if (owner !== mine && tabsRef.current.some((t) => t.id === tabId)) {
+          console.warn(`[tabs] ${tabId} is owned by ${owner}; dropping the local copy`);
+          closeTabNowRef.current(tabId);
+        }
+      }
+    };
+    const timer = window.setInterval(() => { void reconcile(); }, 3000);
+    window.addEventListener('focus', reconcile);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('focus', reconcile);
+    };
+  }, []);
 
   const savePendingClose = useCallback(async () => {
     const tab = pendingCloseTab;
@@ -2058,6 +2089,7 @@ function AppContent() {
         onTabPin={handleTabPin}
         onTabReorder={handleTabReorder}
         onTabPopout={handleTabPopout}
+        tabDropTargetActive={tabDropTargetActive}
         sidebarItems={sidebarItems}
         sidebarVisible={sidebarVisible}
         onSidebarToggle={() => setSidebarVisible(!sidebarVisible)}
