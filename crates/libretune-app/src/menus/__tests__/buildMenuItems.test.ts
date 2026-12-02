@@ -147,3 +147,67 @@ describe('buildMenuItems — ECU menu zone', () => {
     expect(topLevel).toEqual(['file', 'edit', 'view', 'tools', 'help']);
   });
 });
+
+describe('buildMenuItems — INI enable/visibility state', () => {
+  const fuelMenu = (items: BackendMenu['items']): BackendMenu[] => [
+    { name: 'fuelMenu', title: 'Fuel', items },
+  ];
+
+  const fuelItems = (deps: BuildMenuItemsDeps) =>
+    buildMenuItems(deps).find((menu) => menu.id === 'fuelMenu')?.items ?? [];
+
+  it('omits entries whose visibility expression is false', () => {
+    const items = fuelItems(
+      baseDeps({
+        backendMenus: fuelMenu([
+          { type: 'Table', label: 'Duty', target: 'boostctlDutys', enabled: true, visible: true },
+          {
+            type: 'Table',
+            label: 'Target',
+            target: 'boostctlTargs',
+            enabled: true,
+            visible: false,
+            visibility_condition: 'boost_ctl_settings_cl',
+          },
+          { type: 'Dialog', label: 'Boost', target: 'boost', enabled: true, visible: true },
+        ]),
+      }),
+    );
+
+    expect(items.map((item) => item.id)).toEqual(['boostctlDutys', 'boost']);
+  });
+
+  it('greys a disabled entry and exposes its enable expression as a tooltip', () => {
+    const items = fuelItems(
+      baseDeps({
+        backendMenus: fuelMenu([
+          {
+            type: 'Table',
+            label: 'Boost Control Duty Table',
+            target: 'boostctlDutys',
+            enabled: false,
+            enabled_condition: 'boost_ctl_settings_on',
+            visible: true,
+          },
+        ]),
+      }),
+    );
+
+    expect(items[0]).toMatchObject({
+      disabled: true,
+      tooltip: 'Requires: boost_ctl_settings_on',
+    });
+  });
+
+  it('greys a disabled entry without an expression with a generic tooltip', () => {
+    const items = fuelItems(
+      baseDeps({
+        backendMenus: fuelMenu([
+          { type: 'Table', label: 'Unavailable', target: 'missing', enabled: false, visible: true },
+        ]),
+      }),
+    );
+
+    expect(items[0]).toMatchObject({ disabled: true, tooltip: 'Unavailable' });
+  });
+});

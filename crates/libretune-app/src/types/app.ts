@@ -180,6 +180,8 @@ export interface BackendMenuItem {
   enabled?: boolean;
   /** Original visibility condition expression for tooltip */
   visibility_condition?: string;
+  /** Original enable condition expression for tooltip */
+  enabled_condition?: string;
 }
 
 // Protocol defaults fetched from loaded INI

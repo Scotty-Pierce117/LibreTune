@@ -40,8 +40,7 @@ describe('buildSidebarItems', () => {
     expect(nodes[0].children?.[0].label).toBe('C&');
   });
 
-  it('preserves ids, node types and nesting while cleaning labels', () => {
-    const items: BackendMenuItem[] = [
+  it('preserves ids, node types and nesting while cleaning labels', () => {    const items: BackendMenuItem[] = [
       {
         type: 'SubMenu',
         label: '&Fuel',
@@ -67,5 +66,55 @@ describe('buildSidebarItems', () => {
     // The trailing Separator still consumes an index, so the Help leaf keeps
     // its positional id — label cleaning must not renumber anything.
     expect(nodes[1]).toMatchObject({ id: 'help1', type: 'help', label: 'Help Topic' });
+  });
+
+  it('greys a table whose enable condition is unmet, not only invisible items', () => {
+    const nodes = buildSidebarItems(
+      [
+        {
+          type: 'Table',
+          label: 'Boost Control Duty Table',
+          target: 'boostctlDutys',
+          enabled: false,
+          enabled_condition: 'boost_ctl_settings_on',
+          visible: true,
+        },
+        {
+          type: 'Dialog',
+          label: 'Always available',
+          target: 'always',
+          enabled: true,
+          visible: true,
+        },
+      ],
+      'fuelMenu',
+    );
+
+    expect(nodes[0]).toMatchObject({
+      disabled: true,
+      disabledReason: 'Requires: boost_ctl_settings_on',
+    });
+    expect(nodes[1].disabled).toBe(false);
+  });
+
+  it('uses the visibility expression as the reason when the item is hidden', () => {
+    const nodes = buildSidebarItems(
+      [
+        {
+          type: 'Table',
+          label: 'Second VE Table',
+          target: 'veTable2',
+          visible: false,
+          visibility_condition: 'algorithm2 != 0',
+          enabled: true,
+        },
+      ],
+      'fuelMenu',
+    );
+
+    expect(nodes[0]).toMatchObject({
+      disabled: true,
+      disabledReason: 'Requires: algorithm2 != 0',
+    });
   });
 });

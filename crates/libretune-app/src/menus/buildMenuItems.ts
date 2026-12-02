@@ -182,8 +182,19 @@ export function buildMenuItems(deps: BuildMenuItemsDeps): TunerMenuItem[] {
   };
 
   const convertMenuItems = (items: BackendMenuItem[], prefix: string): TunerMenuItem["items"] => {
+    const tooltipFor = (item: BackendMenuItem): string | undefined =>
+      item.enabled === false
+        ? item.enabled_condition
+          ? `Requires: ${item.enabled_condition}`
+          : "Unavailable"
+        : undefined;
+
     return items
       .filter((item) => item.type !== "Separator" || item.label)
+      // TunerStudio hides entries whose visibility expression is false. The
+      // menu tree still carries them (search can find them), but they should
+      // not sit greyed in the bar as if they were merely switched off.
+      .filter((item) => item.visible !== false)
       .map((item, idx) => {
         if (item.type === "Separator") {
           return { id: `${prefix}-sep-${idx}`, label: "", separator: true };
@@ -193,6 +204,7 @@ export function buildMenuItems(deps: BuildMenuItemsDeps): TunerMenuItem[] {
             id: `${prefix}-submenu-${idx}`,
             label: item.label || "",
             disabled: item.enabled === false,
+            tooltip: tooltipFor(item),
             items: convertMenuItems(item.items, `${prefix}-${idx}`),
           };
         }
@@ -201,6 +213,7 @@ export function buildMenuItems(deps: BuildMenuItemsDeps): TunerMenuItem[] {
             id: item.target || `${prefix}-std-${idx}`,
             label: item.label || "",
             disabled: item.enabled === false,
+            tooltip: tooltipFor(item),
             onClick: () => handleStdTarget(item.target || "", item.label || ""),
           };
         }
@@ -209,6 +222,7 @@ export function buildMenuItems(deps: BuildMenuItemsDeps): TunerMenuItem[] {
             id: item.target || `${prefix}-help-${idx}`,
             label: item.label || "",
             disabled: item.enabled === false,
+            tooltip: tooltipFor(item),
             onClick: () => openHelpTopic(item.target || "", item.label || ""),
           };
         }
@@ -216,6 +230,7 @@ export function buildMenuItems(deps: BuildMenuItemsDeps): TunerMenuItem[] {
           id: item.target || `${prefix}-item-${idx}`,
           label: item.label || "",
           disabled: item.enabled === false,
+          tooltip: tooltipFor(item),
           onClick: () => item.target && openTarget(item.target, item.label),
         };
       });

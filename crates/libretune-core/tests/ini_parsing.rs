@@ -164,11 +164,11 @@ menu = "Test Menu"
         } => {
             assert_eq!(target, "dcMotorActuatorHw");
             assert_eq!(label, "DC motor actuator(s) hardware");
-            // First condition "1" is filtered out as trivial, so visibility_condition is None
-            // Second condition goes to enabled_condition
-            assert_eq!(visibility_condition.as_ref(), None);
+            // Two expressions are `{ enable }, { visible }`; `{1}` is the
+            // always-true placeholder in the enable slot.
+            assert_eq!(enabled_condition.as_deref(), Some("1"));
             assert_eq!(
-                enabled_condition.as_deref(),
+                visibility_condition.as_deref(),
                 Some("uiMode == 0 || uiMode == 1")
             );
         }
@@ -579,9 +579,9 @@ dialog = checkboxForms, ""
             ..
         } => {
             assert!(*flip_value);
-            // Two braces = first visibility, second enable
-            assert_eq!(visibility_condition.as_deref(), Some("always"));
-            assert_eq!(enabled_condition.as_deref(), Some("never"));
+            // Two braces = first enable, second visibility
+            assert_eq!(enabled_condition.as_deref(), Some("always"));
+            assert_eq!(visibility_condition.as_deref(), Some("never"));
         }
         other => panic!("expected Checkbox, got {other:?}"),
     }
@@ -646,15 +646,15 @@ dialog = sensorFilters, "Analog sensor filters"
         other => panic!("expected Slider, got {other:?}"),
     }
 
-    // Two braces = visibility then enable
+    // Two braces = enable then visibility
     match &dialog.components[2] {
         DialogComponent::Slider {
             visibility_condition,
             enabled_condition,
             ..
         } => {
-            assert_eq!(visibility_condition.as_deref(), Some("useExtBaro"));
-            assert_eq!(enabled_condition.as_deref(), Some("useExtBaro > 0"));
+            assert_eq!(enabled_condition.as_deref(), Some("useExtBaro"));
+            assert_eq!(visibility_condition.as_deref(), Some("useExtBaro > 0"));
         }
         other => panic!("expected Slider, got {other:?}"),
     }
@@ -843,15 +843,19 @@ dialog = io_summary, "I/O Summary"
         other => panic!("expected DisplayOnlyField, got {other:?}"),
     }
 
-    // Empty braces are trivial and dropped; remaining single brace = enable
+    // Empty braces are the enable placeholder; the remaining brace is
+    // visibility, so the note is hidden rather than greyed.
     match &dialog.components[3] {
         DialogComponent::DisplayOnlyField {
             enabled_condition,
             visibility_condition,
             ..
         } => {
-            assert_eq!(enabled_condition.as_deref(), Some("(caninput_sel0a == 0)"));
-            assert!(visibility_condition.is_none());
+            assert!(enabled_condition.is_none());
+            assert_eq!(
+                visibility_condition.as_deref(),
+                Some("(caninput_sel0a == 0)")
+            );
         }
         other => panic!("expected DisplayOnlyField, got {other:?}"),
     }

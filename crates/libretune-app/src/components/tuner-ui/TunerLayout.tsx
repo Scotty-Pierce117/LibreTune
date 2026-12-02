@@ -68,6 +68,8 @@ export interface MenuItem {
   items?: MenuItem[];
   separator?: boolean;
   disabled?: boolean;
+  /** Hover text, e.g. the INI enable condition for a greyed-out item. */
+  tooltip?: string;
   checked?: boolean;
   onClick?: () => void;
 }

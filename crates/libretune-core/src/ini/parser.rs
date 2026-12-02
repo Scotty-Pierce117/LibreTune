@@ -2308,6 +2308,25 @@ fn post_process_table_sizes(def: &mut EcuDefinition) {
     }
 }
 
+/// Collect the `{ expression }` arguments at or after `start`, in order.
+///
+/// TunerStudio documents the order as `{ enable }, { visible }`. A bare `{}`
+/// is a placeholder for "always true" and keeps its slot; non-braced tokens
+/// (page numbers, layout hints, `flipValue`) are ignored so callers don't need
+/// exact positions.
+fn parse_brace_conditions(parts: &[String], start: usize) -> (Option<String>, Option<String>) {
+    let mut conditions = parts.iter().skip(start).filter_map(|part| {
+        let trimmed = part.trim();
+        let inner = trimmed.strip_prefix('{')?.strip_suffix('}')?.trim();
+        Some(if inner.is_empty() {
+            None
+        } else {
+            Some(inner.to_string())
+        })
+    });
+    (conditions.next().flatten(), conditions.next().flatten())
+}
+
 /// Parse [Menu] section entries
 fn parse_menu_entry(def: &mut EcuDefinition, key: &str, value: &str) {
     let key = key.to_lowercase();
@@ -2330,29 +2349,19 @@ fn parse_menu_entry(def: &mut EcuDefinition, key: &str, value: &str) {
                 return;
             }
 
-            // Handle multiple INI formats:
-            // 1. Standard comma-separated: target, "Label", { condition }
-            // 2. Space-separated: target    "Label", { condition }  (no comma between target and label)
-            // 3. Dual-condition: target "Label", { visibility_cond }, { enable_cond }
-            // According to EFI Analytics spec:
-            //   - 1 expression = enable/disable condition
-            //   - 2 expressions = visibility (first) and enable (second)
-            let (target, label, visibility_condition, enabled_condition) = {
+            // Handle the two shapes found in real INIs:
+            // 1. Standard comma-separated: target, "Label", ...
+            // 2. Space-separated: target    "Label", ...  (no comma between target and label)
+            //
+            // Conditions are the braced arguments that follow the label. A bare
+            // numeric token there is the dialog page argument, not a condition
+            // (`subMenu = inj_trimad, "Cyl 1-4 Trims", 7, { ... }`).
+            let (target, label, condition_start) = {
                 let first_part = parts[0].trim();
-
-                // Helper to extract condition from a part
-                let extract_condition = |s: &str| -> Option<String> {
-                    let trimmed = s.trim_matches(|c| c == '{' || c == '}').trim();
-                    if trimmed.is_empty() || trimmed == "0" || trimmed == "1" {
-                        None
-                    } else {
-                        Some(trimmed.to_string())
-                    }
-                };
 
                 // Check if first part contains both target and quoted label (space-separated format)
                 if let Some(quote_pos) = first_part.find('"') {
-                    // Format 2 or 3: target "Label" in parts[0]
+                    // Format 2: target "Label" in parts[0]
                     let target = first_part[..quote_pos].trim().to_string();
                     // Extract the quoted label - find matching end quote
                     let label_start = quote_pos + 1;
@@ -2361,39 +2370,25 @@ fn parse_menu_entry(def: &mut EcuDefinition, key: &str, value: &str) {
                     } else {
                         first_part[label_start..].trim_matches('"').to_string()
                     };
-
-                    // Check for 2 conditions (visibility + enable)
-                    let (vis_cond, en_cond) = if parts.len() >= 3 {
-                        // Two conditions: first is visibility, second is enable
-                        (extract_condition(&parts[1]), extract_condition(&parts[2]))
-                    } else if parts.len() >= 2 {
-                        // One condition: it's the enable condition
-                        (None, extract_condition(&parts[1]))
-                    } else {
-                        (None, None)
-                    };
-                    (target, label, vis_cond, en_cond)
+                    (target, label, 1)
                 } else if parts.len() >= 2 {
                     // Format 1: Standard comma-separated
-                    let target = first_part.trim_matches('"').to_string();
-                    let label = parts[1].trim_matches('"').to_string();
-
-                    // Check for 2 conditions (visibility + enable)
-                    let (vis_cond, en_cond) = if parts.len() >= 4 {
-                        // Two conditions: first is visibility, second is enable
-                        (extract_condition(&parts[2]), extract_condition(&parts[3]))
-                    } else if parts.len() >= 3 {
-                        // One condition: it's the enable condition
-                        (None, extract_condition(&parts[2]))
-                    } else {
-                        (None, None)
-                    };
-                    (target, label, vis_cond, en_cond)
+                    (
+                        first_part.trim_matches('"').to_string(),
+                        parts[1].trim_matches('"').to_string(),
+                        2,
+                    )
                 } else {
                     // Only target, no label - use target as label
-                    (first_part.to_string(), first_part.to_string(), None, None)
+                    let only = first_part.to_string();
+                    (only.clone(), only, 1)
                 }
             };
+
+            // TunerStudio's documented order is enable then visible; `{}` is a
+            // placeholder used when only the visibility expression is supplied.
+            let (enabled_condition, visibility_condition) =
+                parse_brace_conditions(&parts, condition_start);
 
             // Skip invalid entries
             if target.is_empty() {
@@ -2461,25 +2456,8 @@ fn parse_menu_entry(def: &mut EcuDefinition, key: &str, value: &str) {
             if !parts.is_empty() {
                 let label = parts[0].trim_matches('"').to_string();
 
-                // Extract conditions: 1 = enable, 2 = visibility + enable
-                let extract_condition = |s: &str| -> Option<String> {
-                    let trimmed = s.trim_matches(|c| c == '{' || c == '}').trim();
-                    if trimmed.is_empty() || trimmed == "0" || trimmed == "1" {
-                        None
-                    } else {
-                        Some(trimmed.to_string())
-                    }
-                };
-
-                let (visibility_condition, enabled_condition) = if parts.len() >= 3 {
-                    // Two conditions: first is visibility, second is enable
-                    (extract_condition(&parts[1]), extract_condition(&parts[2]))
-                } else if parts.len() >= 2 {
-                    // One condition: it's the enable condition
-                    (None, extract_condition(&parts[1]))
-                } else {
-                    (None, None)
-                };
+                // Same order as subMenu: enable first, then visible.
+                let (enabled_condition, visibility_condition) = parse_brace_conditions(&parts, 1);
 
                 if let Some(menu) = def.menus.last_mut() {
                     menu.items.push(MenuItem::SubMenu {
@@ -2722,7 +2700,7 @@ fn parse_user_defined_entry(
                         .skip(1)
                         .find(|p| !p.trim().starts_with('{'))
                         .map(|p| p.trim().to_string());
-                    // TunerStudio panel conditions (opposite order from fields/menus):
+                    // TunerStudio component conditions:
                     //   panel = name, {enable}
                     //   panel = name, {enable}, {visibility}
                     //   panel = name, West, {visibility}  (position before braces)
@@ -2843,35 +2821,11 @@ fn parse_user_defined_entry(
                     if parts.len() >= 2 {
                         let label = parts[0].trim_matches('"').to_string();
                         let field_name = parts[1].trim().to_string();
-                        // Check for conditions in curly braces
-                        // Format: field = "Label", name, {visibility}, {enable}
-                        // Or: field = "Label", name, {condition} (single condition = enable)
-                        let conditions: Vec<String> = parts
-                            .iter()
-                            .skip(2)
-                            .filter_map(|p| {
-                                let trimmed = p.trim();
-                                if trimmed.starts_with('{') && trimmed.ends_with('}') {
-                                    Some(trimmed.trim_matches(|c| c == '{' || c == '}').to_string())
-                                } else {
-                                    None
-                                }
-                            })
-                            .collect();
-
-                        let visibility_condition = if conditions.len() >= 2 {
-                            Some(conditions[0].clone())
-                        } else {
-                            None
-                        };
-
-                        let enabled_condition = if conditions.len() >= 2 {
-                            Some(conditions[1].clone())
-                        } else if conditions.len() == 1 {
-                            Some(conditions[0].clone())
-                        } else {
-                            None
-                        };
+                        // TunerStudio order: { enable }, { visible }. A single
+                        // expression is the enable condition, so the field is
+                        // greyed out rather than hidden.
+                        let (enabled_condition, visibility_condition) =
+                            parse_brace_conditions(&parts, 2);
 
                         dialog.components.push(DialogComponent::Field {
                             label,
@@ -2887,11 +2841,11 @@ fn parse_user_defined_entry(
             }
         }
         "checkbox" => {
-            // Format: checkbox = "Label", name [, flipValue] [, {visibility}, {enable}]
+            // Format: checkbox = "Label", name [, flipValue] [, {enable}, {visible}]
             // A bare `flipValue` token inverts the sense of the checkbox
             // (checked ⇄ 0 instead of checked ⇄ non-zero). Brace conditions
             // follow the same split as `field`: two braces are
-            // visibility+enable, a single brace is enable-only (greyed out,
+            // enable+visible, a single brace is enable-only (greyed out,
             // not hidden) — the dual-checkbox pattern from issue #338 relies
             // on the enable-only reading.
             if let Some(name) = current_dialog {
@@ -2901,35 +2855,13 @@ fn parse_user_defined_entry(
                         let label = parts[0].trim_matches('"').to_string();
                         let field_name = parts[1].trim().to_string();
 
-                        let mut flip_value = false;
-                        let mut conditions: Vec<String> = Vec::new();
-                        for part in parts.iter().skip(2) {
-                            let trimmed = part.trim();
-                            if trimmed.starts_with('{') && trimmed.ends_with('}') {
-                                conditions.push(
-                                    trimmed
-                                        .trim_matches(|c| c == '{' || c == '}')
-                                        .trim()
-                                        .to_string(),
-                                );
-                            } else if trimmed.eq_ignore_ascii_case("flipvalue") {
-                                flip_value = true;
-                            }
-                        }
-
-                        let visibility_condition = if conditions.len() >= 2 {
-                            Some(conditions[0].clone())
-                        } else {
-                            None
-                        };
-
-                        let enabled_condition = if conditions.len() >= 2 {
-                            Some(conditions[1].clone())
-                        } else if conditions.len() == 1 {
-                            Some(conditions[0].clone())
-                        } else {
-                            None
-                        };
+                        // TunerStudio order: { enable }, { visible }.
+                        let flip_value = parts
+                            .iter()
+                            .skip(2)
+                            .any(|p| p.trim().eq_ignore_ascii_case("flipvalue"));
+                        let (enabled_condition, visibility_condition) =
+                            parse_brace_conditions(&parts, 2);
 
                         dialog.components.push(DialogComponent::Checkbox {
                             label,
@@ -2943,7 +2875,7 @@ fn parse_user_defined_entry(
             }
         }
         "slider" => {
-            // Format: slider = "Label", name [, horizontal|vertical] [, {visibility}, {enable}]
+            // Format: slider = "Label", name [, horizontal|vertical] [, {enable}, {visible}]
             // The orientation token is optional (lowercased when captured).
             // Any other bare token (e.g. legacy outputChannel refs) is
             // ignored leniently, matching the parser's recovery strategy.
@@ -2954,38 +2886,14 @@ fn parse_user_defined_entry(
                         let label = parts[0].trim_matches('"').to_string();
                         let field_name = parts[1].trim().to_string();
 
-                        let mut orientation: Option<String> = None;
-                        let mut conditions: Vec<String> = Vec::new();
-                        for part in parts.iter().skip(2) {
-                            let trimmed = part.trim();
-                            if trimmed.starts_with('{') && trimmed.ends_with('}') {
-                                conditions.push(
-                                    trimmed
-                                        .trim_matches(|c| c == '{' || c == '}')
-                                        .trim()
-                                        .to_string(),
-                                );
-                            } else {
-                                let lower = trimmed.to_lowercase();
-                                if lower == "horizontal" || lower == "vertical" {
-                                    orientation = Some(lower);
-                                }
-                            }
-                        }
-
-                        let visibility_condition = if conditions.len() >= 2 {
-                            Some(conditions[0].clone())
-                        } else {
-                            None
-                        };
-
-                        let enabled_condition = if conditions.len() >= 2 {
-                            Some(conditions[1].clone())
-                        } else if conditions.len() == 1 {
-                            Some(conditions[0].clone())
-                        } else {
-                            None
-                        };
+                        let orientation = parts
+                            .iter()
+                            .skip(2)
+                            .map(|p| p.trim().to_lowercase())
+                            .find(|p| p == "horizontal" || p == "vertical");
+                        // TunerStudio order: { enable }, { visible }.
+                        let (enabled_condition, visibility_condition) =
+                            parse_brace_conditions(&parts, 2);
 
                         dialog.components.push(DialogComponent::Slider {
                             label,
@@ -2999,7 +2907,7 @@ fn parse_user_defined_entry(
             }
         }
         "displayonlyfield" => {
-            // Format: displayOnlyField = [!|#]"Label" [, name] [, {visibility}, {enable}]
+            // Format: displayOnlyField = [!|#]"Label" [, name] [, {enable}, {visible}]
             // The constant is optional: `blankfield` (or no second token) marks
             // a text-only line. Empty braces `{}` are trivial conditions and
             // are dropped, matching TunerStudio semantics.
@@ -3015,39 +2923,13 @@ fn parse_user_defined_entry(
                                 && !(p.starts_with('{') && p.ends_with('}'))
                         });
 
-                        let conditions: Vec<String> = parts
-                            .iter()
-                            .skip(if parts.len() > 1 && field_name.is_some() {
-                                2
-                            } else {
-                                1
-                            })
-                            .filter_map(|p| {
-                                let trimmed = p.trim();
-                                if trimmed.starts_with('{') && trimmed.ends_with('}') {
-                                    let inner = trimmed
-                                        .trim_matches(|c| c == '{' || c == '}')
-                                        .trim()
-                                        .to_string();
-                                    (!inner.is_empty()).then_some(inner)
-                                } else {
-                                    None
-                                }
-                            })
-                            .collect();
-
-                        let visibility_condition = if conditions.len() >= 2 {
-                            Some(conditions[0].clone())
+                        let condition_start = if parts.len() > 1 && field_name.is_some() {
+                            2
                         } else {
-                            None
+                            1
                         };
-                        let enabled_condition = if conditions.len() >= 2 {
-                            Some(conditions[1].clone())
-                        } else if conditions.len() == 1 {
-                            Some(conditions[0].clone())
-                        } else {
-                            None
-                        };
+                        let (enabled_condition, visibility_condition) =
+                            parse_brace_conditions(&parts, condition_start);
 
                         dialog.components.push(DialogComponent::DisplayOnlyField {
                             label,
@@ -4251,6 +4133,122 @@ rpm = U16, 0, "RPM", 1.0, 0.0
 
         assert!(def.constants.contains_key("reqFuel"));
         assert!(def.output_channels.contains_key("rpm"));
+    }
+
+    #[test]
+    fn menu_conditions_are_enable_then_visible_and_skip_page_tokens() {
+        let content = r#"
+[MegaTune]
+signature = "menu-conditions"
+queryCommand = "Q"
+
+[Menu]
+menuDialog = main
+menu = "Test"
+subMenu = one, "One", 0, { enableOne }
+subMenu = two, "Two", 0, { enableTwo }, { visibleTwo }
+subMenu = three, "Three", {}, { visibleThree }
+groupMenu = "Group", { enableGroup }, { visibleGroup }
+groupChildMenu = four, "Four", 7, { enableFour }
+"#;
+        let def = parse_ini(content).expect("Should parse");
+        let menu = &def.menus[0];
+
+        let dialog_conditions = |target: &str| {
+            menu.items
+                .iter()
+                .find_map(|item| match item {
+                    MenuItem::Dialog {
+                        target: t,
+                        enabled_condition,
+                        visibility_condition,
+                        ..
+                    } if t == target => {
+                        Some((enabled_condition.clone(), visibility_condition.clone()))
+                    }
+                    _ => None,
+                })
+                .unwrap_or_else(|| panic!("{target} missing"))
+        };
+
+        // A page token between the label and the expression is not a condition.
+        assert_eq!(dialog_conditions("one"), (Some("enableOne".into()), None));
+        // Two expressions: enable first, visible second.
+        assert_eq!(
+            dialog_conditions("two"),
+            (Some("enableTwo".into()), Some("visibleTwo".into()))
+        );
+        // `{}` is the documented placeholder when only visibility is given.
+        assert_eq!(
+            dialog_conditions("three"),
+            (None, Some("visibleThree".into()))
+        );
+
+        let group = menu
+            .items
+            .iter()
+            .find_map(|item| match item {
+                MenuItem::SubMenu {
+                    enabled_condition,
+                    visibility_condition,
+                    items,
+                    ..
+                } => Some((enabled_condition, visibility_condition, items)),
+                _ => None,
+            })
+            .expect("group menu missing");
+        assert_eq!(group.0.as_deref(), Some("enableGroup"));
+        assert_eq!(group.1.as_deref(), Some("visibleGroup"));
+        let MenuItem::Dialog {
+            enabled_condition, ..
+        } = &group.2[0]
+        else {
+            panic!("group child missing");
+        };
+        assert_eq!(enabled_condition.as_deref(), Some("enableFour"));
+    }
+
+    #[test]
+    fn field_conditions_are_enable_then_visible() {
+        let content = r#"
+[UserDefined]
+dialog = testDialog, "Test"
+field = "Single", a, { enabledA }
+field = "Double", b, { enabledB }, { visibleB }
+field = "Placeholder", {0}, {1}, { visibleC }
+"#;
+        let def = parse_ini(content).expect("Should parse");
+        let dialog = def.dialogs.get("testDialog").expect("dialog missing");
+
+        let field_conditions = |name: &str| {
+            dialog
+                .components
+                .iter()
+                .find_map(|component| match component {
+                    DialogComponent::Field {
+                        name: n,
+                        enabled_condition,
+                        visibility_condition,
+                        ..
+                    } if n == name => {
+                        Some((enabled_condition.clone(), visibility_condition.clone()))
+                    }
+                    _ => None,
+                })
+                .unwrap_or_else(|| panic!("{name} missing"))
+        };
+
+        assert_eq!(field_conditions("a"), (Some("enabledA".into()), None));
+        assert_eq!(
+            field_conditions("b"),
+            (Some("enabledB".into()), Some("visibleB".into()))
+        );
+        // The `{0}` name placeholder is not a condition; `{1}` is the enable
+        // expression and the following one controls visibility.
+        assert_eq!(
+            field_conditions("{0}"),
+            (Some("1".into()), Some("visibleC".into()))
+        );
     }
 
     #[test]

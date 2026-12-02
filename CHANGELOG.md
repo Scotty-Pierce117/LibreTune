@@ -13,6 +13,41 @@ relevant.
 
 ## [Unreleased]
 
+### 2026-12-02 — MS3 menu conditions: reliable greying, live re-evaluation
+
+#### Fixed
+- **Sidebar honoured only `visible`** — every single-expression MS3 menu
+  entry is an *enable* condition, so the sidebar left boost, second-VE,
+  sequential-injection and hundreds of other unavailable tables clickable
+  while the menu bar greyed them. Both flags now gate the row, and the
+  tooltip names the failing expression.
+- **Menu bar ignored `visible`** — entries whose visibility expression was
+  false stayed in the menu (for example both cranking-taper variants);
+  they are now hidden, matching TunerStudio. Greyed entries carry the
+  enable expression as a hover title, the equivalent of TS's "Show Enable
+  Condition".
+- **Two-expression order was reversed** — EFI Analytics documents
+  `{ enable }, { visible }`; `parser.rs` assigned `{A}` to visibility and
+  `{B}` to enable for menus, fields, checkboxes, sliders and display-only
+  fields. `{0}, {1}, {cond}` label rows and the cranking-taper pair were
+  both affected. Page arguments (`…, 7, {cond}`) are now skipped instead
+  of consuming an expression slot, and `{}` remains the enable
+  placeholder without shifting the visibility expression.
+- **Hex literals failed to parse** — MS3 gates accel enrichment with
+  `AE_options & 0x1`; the expression lexer only accepted decimal, so all
+  four AE menu conditions silently evaluated as "enabled". `0x`/`0X`
+  literals are now lexed as numbers (and covered by a parser test). On the
+  user's tune this drops menu-expression errors from 4 to 0 and disables
+  the correct AE variant.
+- **Menu flags went stale after sync** — the tree was fetched on project
+  load and dialog edits only. `tune:loaded` (ECU sync, restore, git
+  checkout, base-map apply) and `tune:edited` constant writes now schedule
+  one debounced re-evaluation from the tune cache, so greying follows the
+  ECU and edits made in pop-outs or by the AI assistant.
+
+Verified against the MS3Pro 1.6.2 project: 257 menu items evaluated, 144
+disabled, 1 hidden, 0 expression errors.
+
 ### 2026-12-01 — DeepSeek provider for the AI Assistant
 
 #### Added

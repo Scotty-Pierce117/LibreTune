@@ -17,10 +17,17 @@ export function buildSidebarItems(items: BackendMenuItem[], prefix: string): Sid
   return items
     .filter((item) => item.type !== "Separator")
     .map((item, idx) => {
-      // Determine if item is disabled (visible=false from visibility condition evaluation)
-      const isDisabled = item.visible === false;
-      const disabledReason = isDisabled && item.visibility_condition
-        ? `Condition not met: ${item.visibility_condition}`
+      // Both expressions gate the row. Most MS3 entries carry a single
+      // expression, which the parser stores as `enabled`; checking only
+      // `visible` left every conditionally unavailable table and dialog
+      // clickable in the sidebar while the menu bar greyed it.
+      const isDisabled = item.visible === false || item.enabled === false;
+      const failedCondition =
+        item.visible === false
+          ? item.visibility_condition
+          : item.enabled_condition;
+      const disabledReason = isDisabled && failedCondition
+        ? `Requires: ${failedCondition}`
         : undefined;
 
       if (item.type === "SubMenu" && item.items && item.items.length > 0) {
