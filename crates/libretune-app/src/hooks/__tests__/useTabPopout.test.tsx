@@ -7,6 +7,7 @@ import { describe, expect, it, vi, beforeEach } from 'vitest';
 
 vi.mock('@tauri-apps/api/event', () => ({
   listen: vi.fn().mockResolvedValue(() => {}),
+  emitTo: vi.fn().mockResolvedValue(undefined),
 }));
 
 vi.mock('@tauri-apps/api/window', () => ({
@@ -32,6 +33,11 @@ vi.mock('@tauri-apps/api/webviewWindow', () => ({
 }));
 
 import { useTabPopout, type UseTabPopoutDeps } from '../useTabPopout';
+import { emitTo } from '@tauri-apps/api/event';
+import { getAllWindows } from '@tauri-apps/api/window';
+
+const emitToMock = emitTo as unknown as ReturnType<typeof vi.fn>;
+const getAllWindowsMock = getAllWindows as unknown as ReturnType<typeof vi.fn>;
 
 function deps(overrides: Partial<UseTabPopoutDeps> = {}): UseTabPopoutDeps {
   return {
@@ -61,6 +67,58 @@ describe('useTabPopout', () => {
     });
 
     expect(created).toHaveBeenCalled();
+    expect(removeTab).toHaveBeenCalledWith('fuel');
+  });
+
+  it('detaches when dropped inside the source window content', async () => {
+    // The cursor is inside the source window, so there is no peer to adopt;
+    // tearing out must still work without leaving the app.
+    getAllWindowsMock.mockResolvedValueOnce([
+      {
+        label: 'main',
+        outerPosition: async () => ({ x: 0, y: 0 }),
+        outerSize: async () => ({ width: 1600, height: 1000 }),
+      },
+    ]);
+    const removeTab = vi.fn();
+    const { result } = renderHook(() => useTabPopout(deps({ removeTab })));
+
+    await act(async () => {
+      await result.current.handleTabPopout('fuel');
+    });
+
+    expect(created).toHaveBeenCalled();
+    expect(removeTab).toHaveBeenCalledWith('fuel');
+    expect(emitToMock).not.toHaveBeenCalled();
+  });
+
+  it('prefers another window when the cursor is over both', async () => {
+    getAllWindowsMock.mockResolvedValueOnce([
+      {
+        label: 'main',
+        outerPosition: async () => ({ x: 0, y: 0 }),
+        outerSize: async () => ({ width: 1600, height: 1000 }),
+      },
+      {
+        label: 'popout-ve-abc',
+        outerPosition: async () => ({ x: 400, y: 100 }),
+        outerSize: async () => ({ width: 800, height: 700 }),
+      },
+    ]);
+    const removeTab = vi.fn();
+    const { result } = renderHook(() => useTabPopout(deps({ removeTab })));
+
+    await act(async () => {
+      await result.current.handleTabPopout('fuel');
+    });
+
+    expect(emitToMock).toHaveBeenCalledWith(
+      'popout-ve-abc',
+      'window:adopt-tab',
+      expect.objectContaining({
+        tab: expect.objectContaining({ id: 'fuel' }),
+      }),
+    );
     expect(removeTab).toHaveBeenCalledWith('fuel');
   });
 });

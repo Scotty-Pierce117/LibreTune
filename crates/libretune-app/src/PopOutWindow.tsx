@@ -28,6 +28,7 @@ import { AgentDock } from './components/agent/AgentDock';
 import { useRealtimeStore } from './stores/realtimeStore';
 import { useTuneModified } from './hooks/useTuneModified';
 import { initRenderSettings } from './components/gauges/renderSettings';
+import { nextTabId } from './utils/tabNavigation';
 import {
   type AdoptTabPayload,
   transferTabToDropTarget,
@@ -400,6 +401,32 @@ export default function PopOutWindow() {
     },
     [dropLocalTab],
   );
+
+  // Keep the main window's tab shortcuts working here: Ctrl+W docks the active
+  // tab back, Ctrl+Tab / Ctrl+Shift+Tab cycle the strip in on-screen order.
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey)) return;
+      const key = e.key.toLowerCase();
+      if (key === 'w') {
+        e.preventDefault();
+        const id = activeIdRef.current;
+        if (id) void dockTabBack(id);
+        return;
+      }
+      if (e.key === 'Tab') {
+        e.preventDefault();
+        const target = nextTabId(
+          tabsRef.current,
+          activeIdRef.current,
+          e.shiftKey ? -1 : 1,
+        );
+        if (target) setActiveId(target);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [dockTabBack]);
 
   // Dragging a tab out: another window adopts it, or it opens in a new one.
   const handleTearOut = useCallback(
