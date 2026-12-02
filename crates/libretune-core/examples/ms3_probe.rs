@@ -82,8 +82,16 @@ fn main() {
         match conn.read_page(page) {
             Ok(data) => {
                 ok += 1;
+                // Ask the ECU for its own CRC32 of the same page and compare.
+                // This is the `k` command MS3 answers in the framed protocol;
+                // it is also what a bulk write uses to prove the page
+                // assembled correctly.
+                let crc_check = match conn.verify_page_crc(page, &data) {
+                    Ok(()) => "crc ok".to_string(),
+                    Err(e) => format!("crc ERROR: {e}"),
+                };
                 println!(
-                    "page {page:2}: {:5} bytes  crc32={:08x}  [{}]",
+                    "page {page:2}: {:5} bytes  crc32={:08x}  {crc_check}  [{}]",
                     data.len(),
                     crc32fast::hash(&data),
                     hex_head(&data, 16)

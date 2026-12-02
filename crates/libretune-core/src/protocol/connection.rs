@@ -2072,26 +2072,53 @@ impl Connection {
 
         // Take the identifier the same way the read and write paths do rather
         // than deriving it. `get_page_identifier` decodes the INI's declared
-        // bytes little-endian and `build_command` re-encodes them the same way,
-        // so the two inversions cancel and the bytes leave in the order the
-        // firmware expects. Computing `page + 1` here instead produced
-        // `[64, 01, 00]` where the ECU wanted `[64, 00, 01]`, and it answered
-        // by not answering at all.
+        // bytes in the INI's byte order and `build_command` re-encodes them the
+        // same way, so the round-trip is the identity and the bytes leave in
+        // the order the firmware expects. Computing `page + 1` here instead
+        // produced `[64, 01, 00]` where the ECU wanted `[64, 00, 01]`, and it
+        // answered by not answering at all.
         let page_id = self.get_page_identifier(page);
         let cmd =
             self.command_builder
                 .build_crc_command(&format, page_id, 0, expected.len() as u16)?;
 
         self.clear_rx_buffer();
-        let reply = self.send_raw_bytes_with_response(&cmd, self.get_effective_timeout())?;
-        if reply.len() < 4 {
-            return Err(ProtocolError::ProtocolError(format!(
-                "page {page} CRC reply was {} bytes, expected at least 4",
-                reply.len()
-            )));
-        }
-        // Big-endian, like every other multi-byte value this firmware writes.
-        let reported = u32::from_be_bytes([reply[0], reply[1], reply[2], reply[3]]);
+        let reported = if self.use_modern_protocol {
+            // A framed ECU only answers framed commands, and only a framed
+            // request carries the size and CRC it validates. Sending the bare
+            // command here made the whole check dead on MS3: the ECU ignored
+            // it, `write_page` downgraded the silence to a warning, and a bulk
+            // page write went out unverified. MS3 answers `k` with
+            // `status || crc32(page)`.
+            let response = match self.send_packet(Packet::new(cmd)) {
+                Ok(r) => r,
+                Err(e) => {
+                    self.clear_rx_buffer();
+                    return Err(e);
+                }
+            };
+            let payload = &response.payload;
+            if payload.len() < 5 {
+                return Err(ProtocolError::ProtocolError(format!(
+                    "page {page} CRC reply was {} bytes, expected 5 (status + CRC32)",
+                    payload.len()
+                )));
+            }
+            if super::ResponseCode::from_byte(payload[0]).is_error() {
+                return Err(ecu_status_error(payload));
+            }
+            u32::from_be_bytes([payload[1], payload[2], payload[3], payload[4]])
+        } else {
+            let reply = self.send_raw_bytes_with_response(&cmd, self.get_effective_timeout())?;
+            if reply.len() < 4 {
+                return Err(ProtocolError::ProtocolError(format!(
+                    "page {page} CRC reply was {} bytes, expected at least 4",
+                    reply.len()
+                )));
+            }
+            // Big-endian, like every other multi-byte value this firmware writes.
+            u32::from_be_bytes([reply[0], reply[1], reply[2], reply[3]])
+        };
 
         let mut hasher = crc32fast::Hasher::new();
         hasher.update(expected);
