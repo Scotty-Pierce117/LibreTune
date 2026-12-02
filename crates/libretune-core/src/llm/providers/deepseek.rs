@@ -47,12 +47,7 @@ impl DeepSeekProvider {
     /// Construct. Passing an empty `base_url` selects [`DEFAULT_BASE_URL`];
     /// a non-empty value is honoured so self-hosted / proxied DeepSeek
     /// deployments work without a code change.
-    pub fn new(
-        client: reqwest::Client,
-        base_url: String,
-        api_key: String,
-        model: String,
-    ) -> Self {
+    pub fn new(client: reqwest::Client, base_url: String, api_key: String, model: String) -> Self {
         let base_url = if base_url.trim().is_empty() {
             DEFAULT_BASE_URL.to_string()
         } else {
@@ -112,6 +107,9 @@ mod tests {
     /// serves; a stale id here would look like an auth failure to the user.
     #[test]
     fn default_model_is_a_documented_choice() {
-        assert!(matches!(DEFAULT_MODEL, "deepseek-flash" | "deepseek-v4-pro"));
+        assert!(matches!(
+            DEFAULT_MODEL,
+            "deepseek-flash" | "deepseek-v4-pro"
+        ));
     }
 }

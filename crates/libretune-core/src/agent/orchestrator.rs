@@ -230,11 +230,7 @@ pub async fn run_turn_observed(
                     )
                 }
             };
-            messages.push(Message::tool_result(
-                tc.id.clone(),
-                tc.name.clone(),
-                result,
-            ));
+            messages.push(Message::tool_result(tc.id.clone(), tc.name.clone(), result));
         }
 
         // If we're about to hit the round cap, tell the model to wrap up —
