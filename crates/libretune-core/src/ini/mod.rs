@@ -252,6 +252,24 @@ impl EcuDefinition {
         self.active_symbols.contains(symbol)
     }
 
+    /// Pages the INI declares as not burnable, by an explicit empty
+    /// `burnCommand` entry.
+    ///
+    /// These are the runtime pages. MS3's page 16 is declared
+    /// "RAM only page with no burnable flash": it carries the long-term trim
+    /// table and port-usage counters that the firmware rewrites while the
+    /// engine runs. Comparing it against a saved tune reports a difference
+    /// that is not a tune difference, and no burn could resolve it.
+    pub fn non_burnable_pages(&self) -> std::collections::HashSet<u8> {
+        self.protocol
+            .burn_commands
+            .iter()
+            .enumerate()
+            .filter(|(_, command)| command.trim().is_empty())
+            .map(|(page, _)| page as u8)
+            .collect()
+    }
+
     /// Whether the INI tests `symbol` in an `#if` at all.
     pub fn tests_symbol(&self, symbol: &str) -> bool {
         self.tested_symbols.contains(symbol)
@@ -954,6 +972,24 @@ mod tests {
     fn fuel_trim_rejects_impossible_cylinder_numbers() {
         assert_eq!(fuel_trim_cylinder("fuelTrimTable0Tbl"), None);
         assert_eq!(fuel_trim_cylinder("fuelTrimTable999Tbl"), None);
+    }
+
+    /// An explicitly empty `burnCommand` marks a runtime page. MS3 uses it for
+    /// the RAM-only page that holds long-term trims and port-usage counters,
+    /// which the firmware rewrites while the engine runs - comparing that page
+    /// against a saved tune would report a difference no burn could fix.
+    #[test]
+    fn an_empty_burn_command_marks_a_runtime_page() {
+        let mut def = EcuDefinition::default();
+        def.protocol.burn_commands = vec!["b%2i".to_string(), String::new(), "  ".to_string()];
+
+        let runtime = def.non_burnable_pages();
+        assert!(!runtime.contains(&0), "a declared command is burnable");
+        assert!(runtime.contains(&1), "an empty entry is not burnable");
+        assert!(
+            runtime.contains(&2),
+            "whitespace-only is still an empty command"
+        );
     }
 
     /// The whole name must match. A loose "contains fueltrim" rule would
