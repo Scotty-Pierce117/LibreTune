@@ -145,31 +145,6 @@
   color: var(--text-primary);
 }
 
-.tab-popout {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 18px;
-  height: 18px;
-  color: var(--text-muted);
-  background: transparent;
-  border: none;
-  border-radius: var(--radius-sm);
-  opacity: 0;
-  cursor: pointer;
-  transition: all var(--transition-fast);
-}
-
-.tab:hover .tab-popout,
-.tab-active .tab-popout {
-  opacity: 1;
-}
-
-.tab-popout:hover {
-  background: var(--accent);
-  color: #fff;
-}
-
 .tabbar-overflow-wrap {
   position: relative;
   flex-shrink: 0;
@@ -241,4 +216,21 @@
 
 .tabbar-overflow-item:hover .tab-close {
   opacity: 1;
+}
+
+/* Shown while a tab is dragged outside the strip: releasing pops it out. */
+.tab-popout-hint {
+  position: fixed;
+  left: 50%;
+  bottom: 64px;
+  transform: translateX(-50%);
+  padding: 10px 16px;
+  border-radius: var(--radius-md);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-default);
+  color: var(--text-primary);
+  font-size: var(--font-size-sm);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+  z-index: 10002;
 }
