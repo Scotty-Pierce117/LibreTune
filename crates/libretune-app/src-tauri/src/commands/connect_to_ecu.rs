@@ -49,6 +49,10 @@ pub async fn connect_to_ecu(
         config.runtime_packet_mode = parse_runtime_packet_mode(&mode);
     }
 
+    // Write-safety policy comes from Settings, so a page change only burns
+    // itself when the tuner opted in (Settings -> General).
+    config.auto_burn_on_page_change = load_settings(&app).auto_burn_on_page_change;
+
     // Validate baud rate passed from UI: guard against 0.
     if baud_rate == 0 {
         eprintln!(

@@ -15,6 +15,13 @@ pub(crate) struct Settings {
     pub(crate) units_system: String, // "metric" or "imperial"
     #[serde(default)]
     pub(crate) auto_burn_on_close: bool, // Auto-burn toggle
+    /// Burn a table page to flash when the editor moves to a different page.
+    ///
+    /// Off by default: a flash write is something the tuner asks for. The Burn
+    /// button commits every dirty page, and bulk tune writes burn once at the
+    /// end, so this is only for people who want the old page-change commit.
+    #[serde(default)]
+    pub(crate) auto_burn_on_page_change: bool,
     #[serde(default)]
     pub(crate) gauge_snap_to_grid: bool, // Dashboard gauge snap to grid
     #[serde(default)]
@@ -363,6 +370,7 @@ fn default_settings() -> Settings {
         last_ini_path: None,
         units_system: String::new(),
         auto_burn_on_close: false,
+        auto_burn_on_page_change: false,
         gauge_snap_to_grid: false,
         gauge_free_move: false,
         gauge_lock: false,

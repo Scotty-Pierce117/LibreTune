@@ -18,6 +18,10 @@ fn apply_setting(settings: &mut Settings, key: &str, value: &str) -> Result<(), 
         "auto_burn_on_close" => {
             settings.auto_burn_on_close = value.parse().map_err(|_| "Invalid boolean value")?
         }
+        "auto_burn_on_page_change" => {
+            settings.auto_burn_on_page_change =
+                value.parse().map_err(|_| "Invalid boolean value")?
+        }
         "gauge_snap_to_grid" => {
             settings.gauge_snap_to_grid = value.parse().map_err(|_| "Invalid boolean value")?
         }
@@ -230,8 +234,27 @@ pub async fn update_setting(
     value: String,
 ) -> Result<(), String> {
     with_settings(&app, |settings| apply_setting(settings, &key, &value))?;
+    if key == "auto_burn_on_page_change" {
+        apply_live_write_settings(&app).await;
+    }
     let _ = app.emit("settings:changed", key.clone());
     Ok(())
+}
+
+/// Push the write-safety settings onto the live connection.
+///
+/// `connect_to_ecu` reads them when a connection is built. A toggle changed
+/// while already connected would otherwise not take effect until the next
+/// connect, which is exactly the kind of silent gap a flash-write setting must
+/// not have.
+async fn apply_live_write_settings(app: &tauri::AppHandle) {
+    use tauri::Manager;
+    let settings = load_settings(app);
+    let state = app.state::<crate::AppState>();
+    let mut guard = state.connection.lock().await;
+    if let Some(conn) = guard.as_mut() {
+        conn.set_auto_burn_on_page_change(settings.auto_burn_on_page_change);
+    }
 }
 
 /// Update multiple settings in a SINGLE load + save cycle. Much faster than
@@ -252,6 +275,14 @@ pub async fn update_settings(
         }
         errors
     });
+    // Mirror the write-safety setting onto the live connection before telling
+    // the UI it changed.
+    if updates
+        .iter()
+        .any(|(key, _)| key == "auto_burn_on_page_change")
+    {
+        apply_live_write_settings(&app).await;
+    }
     // Notify listeners that settings changed (one event rather than N).
     let _ = app.emit("settings:changed", "__batch__");
     if errors.is_empty() {

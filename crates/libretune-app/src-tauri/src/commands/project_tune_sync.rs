@@ -26,6 +26,7 @@ async fn pause_realtime_stream(state: &tauri::State<'_, AppState>) {
 /// write needs. Exists so the write-then-burn sequence can be exercised
 /// without a live ECU.
 pub(crate) trait PageWriteTarget {
+    fn auto_burn_on_page_change(&self) -> bool;
     fn set_auto_burn_on_page_change(&mut self, enabled: bool);
     fn clear_rx_buffer(&mut self);
     fn write_page(&mut self, page: u8, data: &[u8]) -> Result<(), String>;
@@ -33,6 +34,9 @@ pub(crate) trait PageWriteTarget {
 }
 
 impl PageWriteTarget for libretune_core::protocol::Connection {
+    fn auto_burn_on_page_change(&self) -> bool {
+        libretune_core::protocol::Connection::auto_burn_on_page_change(self)
+    }
     fn set_auto_burn_on_page_change(&mut self, enabled: bool) {
         libretune_core::protocol::Connection::set_auto_burn_on_page_change(self, enabled)
     }
@@ -58,6 +62,9 @@ pub(crate) fn write_pages_and_burn<C: PageWriteTarget + ?Sized>(
     conn: &mut C,
     pages: &[(u8, Vec<u8>)],
 ) -> Result<(), String> {
+    // Restore whatever the user had, not a hardcoded `true`: auto-burn is off
+    // by default, and a bulk write must not switch it on behind their back.
+    let previous_auto_burn = conn.auto_burn_on_page_change();
     conn.set_auto_burn_on_page_change(false);
     conn.clear_rx_buffer();
 
@@ -78,7 +85,7 @@ pub(crate) fn write_pages_and_burn<C: PageWriteTarget + ?Sized>(
     }
 
     conn.clear_rx_buffer();
-    conn.set_auto_burn_on_page_change(true);
+    conn.set_auto_burn_on_page_change(previous_auto_burn);
     result
 }
 
@@ -236,10 +243,15 @@ mod write_pages_and_burn_tests {
     struct MockConn {
         ops: Vec<Op>,
         fail_on_page: Option<u8>,
+        auto_burn: bool,
     }
 
     impl PageWriteTarget for MockConn {
+        fn auto_burn_on_page_change(&self) -> bool {
+            self.auto_burn
+        }
         fn set_auto_burn_on_page_change(&mut self, enabled: bool) {
+            self.auto_burn = enabled;
             self.ops.push(Op::AutoBurn(enabled));
         }
         fn clear_rx_buffer(&mut self) {
@@ -262,9 +274,18 @@ mod write_pages_and_burn_tests {
         vec![(0, vec![1, 2]), (1, vec![3, 4]), (2, vec![5, 6])]
     }
 
+    /// Auto-burn starts on in these tests so the restore at the end is
+    /// observable; a bulk write with it off has its own test below.
+    fn mock_with_auto_burn_on() -> MockConn {
+        MockConn {
+            auto_burn: true,
+            ..MockConn::default()
+        }
+    }
+
     #[test]
     fn burns_once_after_every_page_is_written() {
-        let mut conn = MockConn::default();
+        let mut conn = mock_with_auto_burn_on();
 
         write_pages_and_burn(&mut conn, &pages()).expect("write succeeds");
 
@@ -288,7 +309,7 @@ mod write_pages_and_burn_tests {
     fn does_not_burn_when_a_page_write_fails() {
         let mut conn = MockConn {
             fail_on_page: Some(1),
-            ..MockConn::default()
+            ..mock_with_auto_burn_on()
         };
 
         let err = write_pages_and_burn(&mut conn, &pages()).expect_err("write fails");
@@ -300,5 +321,20 @@ mod write_pages_and_burn_tests {
         );
         // Auto-burn is restored even on the failure path.
         assert_eq!(conn.ops.last(), Some(&Op::AutoBurn(true)));
+    }
+
+    /// A bulk write must put the connection back the way it found it. It used
+    /// to hardcode `true`, so writing the tune to the ECU silently switched
+    /// auto-burn on for a user who had it off.
+    #[test]
+    fn restores_auto_burn_off_when_it_was_off() {
+        let mut conn = MockConn::default();
+        assert!(!conn.auto_burn);
+
+        write_pages_and_burn(&mut conn, &pages()).expect("write succeeds");
+
+        assert_eq!(conn.ops.first(), Some(&Op::AutoBurn(false)));
+        assert_eq!(conn.ops.last(), Some(&Op::AutoBurn(false)));
+        assert!(!conn.auto_burn, "the user's setting must survive the write");
     }
 }

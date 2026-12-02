@@ -415,7 +415,12 @@ pub struct ConnectionConfig {
     /// Default `false`. Enable per-project for ECUs that ship quirky firmware.
     pub permissive_crc: bool,
     /// Auto-burn the previous page before any write that targets a different page (spec §6.2).
-    /// Prevents partial-flash corruption on power loss. Default `true`.
+    ///
+    /// Default `false`: a flash write should be something the tuner asked for.
+    /// With this on, editing a VE cell and then an ignition cell committed the
+    /// VE page to flash without a prompt — the behaviour TunerStudio does not
+    /// have, and a surprise on a running engine. The Burn button commits every
+    /// dirty page, and bulk syncs manage their own burn.
     pub auto_burn_on_page_change: bool,
     /// Auto-burn when a settings dialog closes (spec §6.2). Default `true`.
     ///
@@ -437,7 +442,7 @@ impl Default for ConnectionConfig {
             timeout_ms: DEFAULT_TIMEOUT_MS,
             runtime_packet_mode: RuntimePacketMode::Auto,
             permissive_crc: false,
-            auto_burn_on_page_change: true,
+            auto_burn_on_page_change: false,
             auto_burn_on_close_dialog: true,
         }
     }
@@ -1871,6 +1876,11 @@ impl Connection {
         Ok(data)
     }
 
+    /// Whether a write that targets a new page burns the previous one first.
+    pub fn auto_burn_on_page_change(&self) -> bool {
+        self.config.auto_burn_on_page_change
+    }
+
     /// Temporarily disable auto-burn-on-page-change (for bulk multi-page writes).
     pub fn set_auto_burn_on_page_change(&mut self, enabled: bool) {
         self.config.auto_burn_on_page_change = enabled;
@@ -2168,9 +2178,10 @@ impl Connection {
             return Ok(());
         }
 
-        // Auto-burn safety policy (spec §6.2): if the previous write targeted a different
-        // page, burn it to flash before writing to the new page. Prevents partial-flash
-        // corruption on power loss.
+        // Opt-in auto-burn policy (spec §6.2): with the setting on, a write that
+        // targets a different page burns the previous one first, so a power loss
+        // between edits cannot discard it. Off by default — see
+        // `ConnectionConfig::auto_burn_on_page_change`.
         if self.config.auto_burn_on_page_change {
             if let Some(prev_page) = self.last_written_page {
                 if prev_page != params.page && !self.failed_pages.is_empty() {
@@ -4523,6 +4534,9 @@ mod burn_page_tests {
     fn a_failed_page_write_skips_auto_burn_instead_of_failing_the_edit() {
         use super::{Connection, ConnectionConfig, WriteMemoryParams};
         let mut conn = Connection::new(ConnectionConfig::default());
+        // Auto-burn is off by default; this test is about what happens when it
+        // is on and the previous page is not safe to burn.
+        conn.set_auto_burn_on_page_change(true);
         assert!(conn.write_page(0, &[1, 2, 3]).is_err());
         conn.last_written_page = Some(1);
 
@@ -4535,6 +4549,32 @@ mod burn_page_tests {
         if let Err(err) = result {
             assert!(!err.to_string().contains("refusing to burn"), "{err}");
         }
+    }
+
+    /// A flash write must be something the tuner asked for. With auto-burn on,
+    /// editing a VE cell and then an ignition cell committed the VE page to
+    /// flash without a prompt - which is not what TunerStudio does, and is a
+    /// surprise on a running engine.
+    #[test]
+    fn auto_burn_on_page_change_is_off_by_default() {
+        use super::{Connection, ConnectionConfig};
+        let config = ConnectionConfig::default();
+        assert!(!config.auto_burn_on_page_change);
+
+        let conn = Connection::new(config);
+        assert!(!conn.auto_burn_on_page_change());
+    }
+
+    /// The setting is still available, and a bulk write that turns it off must
+    /// be able to put it back - the getter exists for that restore.
+    #[test]
+    fn auto_burn_on_page_change_can_be_toggled() {
+        use super::{Connection, ConnectionConfig};
+        let mut conn = Connection::new(ConnectionConfig::default());
+        conn.set_auto_burn_on_page_change(true);
+        assert!(conn.auto_burn_on_page_change());
+        conn.set_auto_burn_on_page_change(false);
+        assert!(!conn.auto_burn_on_page_change());
     }
 }
 
