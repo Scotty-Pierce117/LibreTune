@@ -64,6 +64,10 @@ export function useTabPopout(deps: UseTabPopoutDeps): {
           // Deliberately not `handleTabClose`: that routes through the
           // unsaved-changes prompt, and undocking a tab is not closing it.
           removeTab(tabId);
+        } else {
+          // Dropped back in this window (own strip or a peer's content): the
+          // tab stays, so take ownership back after the handoff release.
+          await claimTab(tabId, windowLabel());
         }
       } catch (e) {
         // Handoff failed; take the tab back so it stays unique and visible.

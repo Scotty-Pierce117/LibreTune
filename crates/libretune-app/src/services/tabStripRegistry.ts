@@ -30,13 +30,17 @@ export async function publishTabStrip(el: HTMLElement | null): Promise<void> {
     const rect = el.getBoundingClientRect();
     const pos = await win.innerPosition();
     const dpr = window.devicePixelRatio || 1;
-    await emit('window:tab-strip', {
+    const payload: TabStripRect = {
       label: win.label,
       x: pos.x + rect.left * dpr,
       y: pos.y + rect.top * dpr,
       width: rect.width * dpr,
       height: rect.height * dpr,
-    } satisfies TabStripRect);
+    };
+    // Keep our own entry locally: `emit` may not loop back to this webview,
+    // and the drop resolution needs to know its own strip.
+    strips.set(payload.label, payload);
+    await emit('window:tab-strip', payload);
   } catch {
     // Window closing mid-publish; the next move/resize republishes.
   }
@@ -46,6 +50,23 @@ export async function publishTabStrip(el: HTMLElement | null): Promise<void> {
 export function pruneTabStrips(liveLabels: string[]): void {
   for (const label of [...strips.keys()]) {
     if (!liveLabels.includes(label)) strips.delete(label);
+  }
+}
+
+/** Is the cursor inside the given window's published tab strip? */
+export async function cursorInStrip(label: string): Promise<boolean> {
+  const rect = strips.get(label);
+  if (!rect) return false;
+  try {
+    const cursor = await cursorPosition();
+    return (
+      cursor.x >= rect.x &&
+      cursor.x <= rect.x + rect.width &&
+      cursor.y >= rect.y &&
+      cursor.y <= rect.y + rect.height
+    );
+  } catch {
+    return false;
   }
 }
 
@@ -94,9 +115,17 @@ export function useTabStripHover(): boolean {
     let unlisten: (() => void) | undefined;
     (async () => {
       try {
-        unlisten = await listen<{ over: boolean }>('window:tab-strip-hover', (event) => {
-          setHovered(!!event.payload.over);
-        });
+        unlisten = await listen<{ over: boolean; label?: string }>(
+          'window:tab-strip-hover',
+          (event) => {
+            // Belt and braces: even if an event reaches more than its target,
+            // only the window named in the payload may highlight.
+            if (event.payload.label && event.payload.label !== getCurrentWindow().label) {
+              return;
+            }
+            setHovered(!!event.payload.over);
+          },
+        );
       } catch {
         // non-fatal
       }
@@ -109,7 +138,7 @@ export function useTabStripHover(): boolean {
 /** Tell a peer whether its strip is currently under the drag. */
 export async function setStripHover(label: string, over: boolean): Promise<void> {
   try {
-    await emitTo(label, 'window:tab-strip-hover', { over });
+    await emitTo(label, 'window:tab-strip-hover', { over, label });
   } catch {
     // Peer closed mid-drag.
   }
