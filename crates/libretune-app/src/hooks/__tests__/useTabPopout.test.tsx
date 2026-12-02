@@ -9,6 +9,12 @@ vi.mock('@tauri-apps/api/event', () => ({
   listen: vi.fn().mockResolvedValue(() => {}),
 }));
 
+vi.mock('@tauri-apps/api/window', () => ({
+  getCurrentWindow: () => ({ label: 'main' }),
+  cursorPosition: vi.fn().mockResolvedValue({ x: 700, y: 500 }),
+  getAllWindows: vi.fn().mockResolvedValue([]),
+}));
+
 const created = vi.fn();
 vi.mock('@tauri-apps/api/webviewWindow', () => ({
   // A normal function, not an arrow: the hook calls `new WebviewWindow(...)`.

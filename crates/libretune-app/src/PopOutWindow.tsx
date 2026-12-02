@@ -1,25 +1,38 @@
 /**
- * PopOutWindow - Standalone window for popped-out tabs
- * 
- * Renders a single tab's content in its own window with:
- * - Dock-back button to return tab to main window
- * - Realtime data streaming for live updates
- * - Bidirectional sync for table/curve edits
+ * PopOutWindow - standalone window for one or more popped-out tabs.
+ *
+ * Tabs can be dragged in from the main window (or another pop-out) and show
+ * the same red unburned dot as the main strip. Closing a tab docks it back to
+ * the main window; closing the window docks every tab back.
  */
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import { listen, emit, UnlistenFn } from '@tauri-apps/api/event';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { ThemeProvider } from './themes';
-import { TableEditor, TableData as TunerTableData, AutoTune, DataLogView } from './components/tuner-ui';
+import {
+  TableEditor,
+  TabBar,
+  type Tab as BarTab,
+  TableData as TunerTableData,
+  AutoTune,
+  DataLogView,
+} from './components/tuner-ui';
 import CurveEditor, { CurveData, SimpleGaugeInfo } from './components/curves/CurveEditor';
 import TsDashboard from './components/dashboards/TsDashboard';
-import DialogRenderer, { DialogDefinition as RendererDialogDef } from './components/dialogs/DialogRenderer';
+import DialogRenderer, {
+  DialogDefinition as RendererDialogDef,
+} from './components/dialogs/DialogRenderer';
 import { AgentDock } from './components/agent/AgentDock';
 import { useRealtimeStore } from './stores/realtimeStore';
+import { useTuneModified } from './hooks/useTuneModified';
 import { initRenderSettings } from './components/gauges/renderSettings';
-import { ArrowLeftToLine, X } from 'lucide-react';
+import {
+  type AdoptTabPayload,
+  transferTabToDropTarget,
+} from './services/popoutWindows';
+import type { TabContent } from './types/app';
 import './styles';
 import './PopOutWindow.css';
 
@@ -50,20 +63,54 @@ interface BackendCurveData {
   y_digits?: number | null;
 }
 
-interface PopOutData {
-  tabId: string;
-  type: 'dashboard' | 'table' | 'curve' | 'dialog' | 'settings' | 'autotune' | 'datalog' | 'agent';
+type PopOutType =
+  | 'dashboard'
+  | 'table'
+  | 'curve'
+  | 'dialog'
+  | 'settings'
+  | 'autotune'
+  | 'datalog'
+  | 'agent';
+
+interface PopOutTab {
+  id: string;
+  type: PopOutType;
   title: string;
+  icon?: string;
   data?: TunerTableData | CurveData | RendererDialogDef | string;
   gauge?: SimpleGaugeInfo | null;
+  dirty?: boolean;
+}
+
+function iconForType(type: PopOutType): string {
+  return type === 'table' || type === 'curve' ? 'table' : type;
 }
 
 export default function PopOutWindow() {
-  const [popOutData, setPopOutData] = useState<PopOutData | null>(null);
+  const [tabs, setTabs] = useState<PopOutTab[]>([]);
+  const [activeId, setActiveId] = useState<string | null>(null);
   const [constantValues, setConstantValues] = useState<Record<string, number>>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isConnected, setIsConnected] = useState(false);
+
+  const tabsRef = useRef(tabs);
+  tabsRef.current = tabs;
+  const activeIdRef = useRef(activeId);
+  activeIdRef.current = activeId;
+
+  const activeTab = useMemo(
+    () => tabs.find((t) => t.id === activeId) ?? null,
+    [tabs, activeId],
+  );
+
+  // Same tune-state polling as the main window: the red dot means "changes in
+  // ECU RAM that are not in flash".
+  const { tuneModified, unburned } = useTuneModified(true);
+  const dirtyNow = isConnected ? unburned : tuneModified;
+  const dirtyNowRef = useRef(dirtyNow);
+  dirtyNowRef.current = dirtyNow;
 
   // Dashboard render settings (refresh-rate cap, right-aligned values) apply
   // to gauges in pop-out windows too (issue #82).
@@ -95,12 +142,12 @@ export default function PopOutWindow() {
     };
   }, []);
 
-  // Parse URL params and load data
+  // Parse URL params and load the first tab.
   useEffect(() => {
     const hash = window.location.hash;
     const params = new URLSearchParams(hash.replace('#/popout?', ''));
     const tabId = params.get('tabId');
-    const type = params.get('type') as PopOutData['type'];
+    const type = params.get('type') as PopOutType;
     const title = params.get('title') || tabId || 'Pop-out';
 
     if (!tabId || !type) {
@@ -110,20 +157,15 @@ export default function PopOutWindow() {
       return;
     }
 
-    // Load data from localStorage
     const storageKey = `popout-${tabId}`;
     const storedData = localStorage.getItem(storageKey);
-
+    let data: PopOutTab['data'];
+    let dirty = false;
     if (storedData) {
       try {
         const parsed = JSON.parse(storedData);
-        setPopOutData({
-          tabId,
-          type,
-          title,
-          data: parsed.data,
-        });
-        // Clean up localStorage
+        data = parsed.data;
+        dirty = !!parsed.tab?.dirty;
         localStorage.removeItem(storageKey);
       } catch (e) {
         console.error('Failed to parse pop-out data:', e);
@@ -131,16 +173,18 @@ export default function PopOutWindow() {
         setLoading(false);
         return;
       }
-    } else {
-      // No stored data - set up with just the ID for types that fetch their own data
-      setPopOutData({ tabId, type, title });
     }
 
-    // Set window title
-    getCurrentWindow().setTitle(title).catch(console.error);
-
+    setTabs([{ id: tabId, type, title, icon: iconForType(type), data, dirty }]);
+    setActiveId(tabId);
     setLoading(false);
   }, []);
+
+  // Keep the native title bar showing the active tab.
+  useEffect(() => {
+    if (!activeTab) return;
+    getCurrentWindow().setTitle(activeTab.title).catch(console.error);
+  }, [activeTab?.id, activeTab?.title]);
 
   // Listen for realtime updates and update Zustand store
   useEffect(() => {
@@ -161,31 +205,83 @@ export default function PopOutWindow() {
     };
   }, []);
 
-  // Fetch dialog definition if type is dialog and data is missing
+  // A tab dragged in from another window.
   useEffect(() => {
-    if (!popOutData || popOutData.type !== 'dialog' || popOutData.data) return;
-
+    let unlisten: UnlistenFn | null = null;
     (async () => {
       try {
-        const definition = await invoke<RendererDialogDef>('get_dialog_definition', {
-          name: popOutData.tabId
+        unlisten = await listen<AdoptTabPayload>('window:adopt-tab', (event) => {
+          const { tab, content } = event.payload;
+          const adopted: PopOutTab = {
+            id: tab.id,
+            type: content.type as PopOutType,
+            title: tab.title,
+            icon: tab.icon ?? iconForType(content.type as PopOutType),
+            data: content.data as PopOutTab['data'],
+            gauge: content.gauge,
+            dirty: !!tab.dirty || dirtyNowRef.current,
+          };
+          setTabs((prev) =>
+            prev.some((t) => t.id === tab.id)
+              ? prev.map((t) => (t.id === tab.id ? { ...t, ...adopted } : t))
+              : [...prev, adopted],
+          );
+          setActiveId(tab.id);
+          void getCurrentWindow().setFocus().catch(() => {});
         });
-        setPopOutData(prev => prev ? { ...prev, data: definition } : null);
       } catch (e) {
-        console.error('[PopOutWindow] Failed to fetch dialog definition:', e);
-        setError(`Failed to load dialog: ${e}`);
+        console.error('Failed to listen for adopted tabs:', e);
       }
     })();
-  }, [popOutData?.tabId, popOutData?.type, popOutData?.data]);
+    return () => {
+      if (unlisten) unlisten();
+    };
+  }, []);
 
-  // Fetch table/curve data if type is table or curve and data is missing
+  // Mark the tab an edit belongs to: table/curve sources carry the tab id,
+  // constants fall back to the active tab.
   useEffect(() => {
-    if (!popOutData || (popOutData.type !== 'table' && popOutData.type !== 'curve') || popOutData.data) return;
+    let unlisten: UnlistenFn | null = null;
+    (async () => {
+      try {
+        unlisten = await listen<string>('tune:edited', (event) => {
+          const source = event.payload ?? '';
+          const named = source.startsWith('table:') || source.startsWith('curve:');
+          const target = named ? source.slice(source.indexOf(':') + 1) : activeIdRef.current;
+          setTabs((prev) =>
+            prev.some((t) => t.id === target)
+              ? prev.map((t) => (t.id === target ? { ...t, dirty: true } : t))
+              : prev,
+          );
+        });
+      } catch (e) {
+        console.error('Failed to listen for tune edits:', e);
+      }
+    })();
+    return () => {
+      if (unlisten) unlisten();
+    };
+  }, []);
+
+  // Burn (or going offline and saving) clears every dot.
+  useEffect(() => {
+    if (dirtyNow) return;
+    setTabs((prev) =>
+      prev.some((t) => t.dirty)
+        ? prev.map((t) => (t.dirty ? { ...t, dirty: false } : t))
+        : prev,
+    );
+  }, [dirtyNow]);
+
+  // Fetch table/curve/dialog data for the active tab when it is missing.
+  useEffect(() => {
+    if (!activeTab || activeTab.data) return;
+    const { id, type } = activeTab;
 
     (async () => {
       try {
-        if (popOutData.type === 'table') {
-          const data = await invoke<BackendTableData>('get_table_data', { tableName: popOutData.tabId });
+        if (type === 'table') {
+          const data = await invoke<BackendTableData>('get_table_data', { tableName: id });
           const tableData: TunerTableData = {
             name: data.name,
             xAxis: data.x_bins,
@@ -196,9 +292,9 @@ export default function PopOutWindow() {
             xOutputChannel: data.x_output_channel ?? undefined,
             yOutputChannel: data.y_output_channel ?? undefined,
           };
-          setPopOutData(prev => prev ? { ...prev, data: tableData } : null);
-        } else {
-          const data = await invoke<BackendCurveData>('get_curve_data', { curveName: popOutData.tabId });
+          setTabs((prev) => prev.map((t) => (t.id === id ? { ...t, data: tableData } : t)));
+        } else if (type === 'curve') {
+          const data = await invoke<BackendCurveData>('get_curve_data', { curveName: id });
           const curveData: CurveData = {
             name: data.name,
             title: data.title,
@@ -217,143 +313,216 @@ export default function PopOutWindow() {
           let gaugeInfo: SimpleGaugeInfo | null = null;
           if (data.gauge) {
             try {
-              gaugeInfo = await invoke<SimpleGaugeInfo>('get_gauge_config', { gaugeName: data.gauge });
+              gaugeInfo = await invoke<SimpleGaugeInfo>('get_gauge_config', {
+                gaugeName: data.gauge,
+              });
             } catch (gaugeErr) {
               console.warn(`[PopOutWindow] Failed to load gauge '${data.gauge}':`, gaugeErr);
             }
           }
 
-          setPopOutData(prev => prev ? { ...prev, data: curveData, gauge: gaugeInfo } : null);
+          setTabs((prev) =>
+            prev.map((t) => (t.id === id ? { ...t, data: curveData, gauge: gaugeInfo } : t)),
+          );
+        } else if (type === 'dialog') {
+          const definition = await invoke<RendererDialogDef>('get_dialog_definition', {
+            name: id,
+          });
+          setTabs((prev) => prev.map((t) => (t.id === id ? { ...t, data: definition } : t)));
         }
       } catch (e) {
-        console.error('[PopOutWindow] Failed to fetch table/curve data:', e);
-        setError(`Failed to load ${popOutData.type}: ${e}`);
+        console.error('[PopOutWindow] Failed to fetch tab data:', e);
+        setError(`Failed to load ${type}: ${e}`);
       }
     })();
-  }, [popOutData?.tabId, popOutData?.type, popOutData?.data]);
+  }, [activeTab?.id, activeTab?.type, activeTab?.data]);
 
-  // Listen for table updates from main window
+  // Keep the tab in sync with edits made elsewhere.
   useEffect(() => {
-    if (!popOutData) return;
-
     let unlisten: UnlistenFn | null = null;
-
     (async () => {
       try {
         unlisten = await listen<{ tabId: string; data: unknown }>('table:updated', (event) => {
-          if (event.payload.tabId === popOutData.tabId) {
-            setPopOutData(prev => prev ? { ...prev, data: event.payload.data as TunerTableData } : null);
-          }
+          const { tabId, data } = event.payload;
+          setTabs((prev) =>
+            prev.some((t) => t.id === tabId)
+              ? prev.map((t) => (t.id === tabId ? { ...t, data: data as PopOutTab['data'] } : t))
+              : prev,
+          );
         });
       } catch (e) {
         console.error('Failed to listen for table updates:', e);
       }
     })();
-
     return () => {
       if (unlisten) unlisten();
     };
-  }, [popOutData?.tabId]);
+  }, []);
 
-  // Fetch constants for dialog context
+  // Fetch constants for dialog context.
   useEffect(() => {
-    if (popOutData?.type === 'dialog') {
-      invoke<Record<string, number>>('get_all_constant_values')
-        .then(setConstantValues)
-        .catch(console.error);
+    if (activeTab?.type !== 'dialog') return;
+    invoke<Record<string, number>>('get_all_constant_values')
+      .then(setConstantValues)
+      .catch(console.error);
+  }, [activeTab?.type, activeTab?.id]);
+
+  // Drop a tab from this window's model (no prompt, no event).
+  const dropLocalTab = useCallback((tabId: string) => {
+    const remaining = tabsRef.current.filter((t) => t.id !== tabId);
+    setTabs(remaining);
+    if (activeIdRef.current === tabId) {
+      setActiveId(remaining[remaining.length - 1]?.id ?? null);
     }
-  }, [popOutData?.type]);
+    if (remaining.length === 0) {
+      // Nothing left to show; close the window without re-running the
+      // dock-all-on-close handler.
+      void getCurrentWindow().destroy();
+    }
+  }, []);
 
-  // Handle data changes and sync back to main window
-  const handleDataChange = useCallback((newData: TunerTableData) => {
-    if (!popOutData) return;
+  // Closing a tab sends it back to the main window.
+  const dockTabBack = useCallback(
+    async (tabId: string) => {
+      const tab = tabsRef.current.find((t) => t.id === tabId);
+      if (!tab) return;
+      try {
+        await emit('tab:dock', {
+          tabId: tab.id,
+          type: tab.type,
+          title: tab.title,
+          data: tab.data,
+        });
+      } catch (e) {
+        console.error('Failed to dock tab back:', e);
+      }
+      dropLocalTab(tabId);
+    },
+    [dropLocalTab],
+  );
 
-    setPopOutData(prev => prev ? { ...prev, data: newData } : null);
+  // Dragging a tab out: another window adopts it, or it opens in a new one.
+  const handleTearOut = useCallback(
+    async (tabId: string) => {
+      const tab = tabsRef.current.find((t) => t.id === tabId);
+      if (!tab) return;
+      try {
+        const moved = await transferTabToDropTarget({
+          tab: {
+            id: tab.id,
+            title: tab.title,
+            icon: tab.icon ?? iconForType(tab.type),
+            dirty: tab.dirty,
+          },
+          content: {
+            type: tab.type as TabContent['type'],
+            data: tab.data as TabContent['data'],
+            gauge: tab.gauge,
+          },
+        });
+        if (moved) dropLocalTab(tabId);
+      } catch (e) {
+        console.error('Failed to move tab out of the window:', e);
+      }
+    },
+    [dropLocalTab],
+  );
 
-    // Emit to main window
-    emit('table:updated', {
-      tabId: popOutData.tabId,
-      type: popOutData.type,
-      data: newData,
-    }).catch(console.error);
-  }, [popOutData]);
+  const handleTabReorder = useCallback((next: BarTab[]) => {
+    setTabs((prev) => {
+      const byId = new Map(prev.map((t) => [t.id, t]));
+      return next
+        .map((t) => byId.get(t.id))
+        .filter((t): t is PopOutTab => Boolean(t));
+    });
+  }, []);
+
+  // Closing the window docks every tab back rather than dropping them.
+  useEffect(() => {
+    const win = getCurrentWindow();
+    let unlisten: UnlistenFn | undefined;
+    (async () => {
+      unlisten = await win.onCloseRequested(async (event) => {
+        event.preventDefault();
+        for (const tab of tabsRef.current) {
+          await emit('tab:dock', {
+            tabId: tab.id,
+            type: tab.type,
+            title: tab.title,
+            data: tab.data,
+          }).catch(() => {});
+        }
+        await win.destroy();
+      });
+    })();
+    return () => {
+      if (unlisten) unlisten();
+    };
+  }, []);
+
+  // Handle data changes and sync back to the main window
+  const handleDataChange = useCallback(
+    (newData: TunerTableData) => {
+      const tabId = activeIdRef.current;
+      if (!tabId) return;
+      setTabs((prev) => prev.map((t) => (t.id === tabId ? { ...t, data: newData } : t)));
+      emit('table:updated', {
+        tabId,
+        type: 'table',
+        data: newData,
+      }).catch(console.error);
+    },
+    [],
+  );
 
   const handleCurveChange = useCallback((values: { xBins: number[]; yBins: number[] }) => {
-    if (!popOutData || popOutData.type !== 'curve' || !popOutData.data) return;
-    const curveData = popOutData.data as CurveData;
+    const tabId = activeIdRef.current;
+    const tab = tabsRef.current.find((t) => t.id === tabId);
+    if (!tabId || !tab || tab.type !== 'curve' || !tab.data) return;
+    const curveData = tab.data as CurveData;
     const updatedData = {
       ...curveData,
       x_bins: values.xBins,
       y_bins: values.yBins,
     };
-    setPopOutData(prev => prev ? { ...prev, data: updatedData } : null);
+    setTabs((prev) =>
+      prev.map((t) => (t.id === tabId ? { ...t, data: updatedData } : t)),
+    );
     emit('table:updated', {
-      tabId: popOutData.tabId,
+      tabId,
       type: 'curve',
       data: updatedData,
     }).catch(console.error);
-  }, [popOutData]);
-
-  // Dock back to main window
-  const handleDockBack = useCallback(async () => {
-    if (!popOutData) return;
-
-    try {
-      if (popOutData.type === 'agent') {
-        // The agent isn't a tab — signal the main window to re-show the
-        // docked panel instead of restoring a tab.
-        await emit('agent:dock', {});
-      } else {
-        // Emit dock event with current data
-        await emit('tab:dock', {
-          tabId: popOutData.tabId,
-          type: popOutData.type,
-          title: popOutData.title,
-          data: popOutData.data,
-        });
-      }
-
-      // Close this window
-      await getCurrentWindow().close();
-    } catch (e) {
-      console.error('Failed to dock back:', e);
-    }
-  }, [popOutData]);
-
-  // Handle close button
-  const handleClose = useCallback(async () => {
-    await getCurrentWindow().close();
   }, []);
 
-  // Render content based on type
+  // Render the active tab's content.
   const renderContent = () => {
-    if (!popOutData) return null;
+    if (!activeTab) return null;
 
-    switch (popOutData.type) {
+    switch (activeTab.type) {
       case 'dashboard':
         return <TsDashboard isConnected={isConnected} />;
-      
+
       case 'table':
-        // Show loading while fetching data
-        if (!popOutData.data) {
+        if (!activeTab.data) {
           return (
             <div className="popout-loading">
-              <p>Loading {popOutData.type}...</p>
+              <p>Loading table...</p>
             </div>
           );
         }
         return (
           <TableEditor
-            data={popOutData.data as TunerTableData}
+            data={activeTab.data as TunerTableData}
             onChange={handleDataChange}
             onBurn={() => {
-              // Trigger burn dialog in main window
               emit('action:burn', {}).catch(console.error);
             }}
           />
         );
+
       case 'curve':
-        if (!popOutData.data) {
+        if (!activeTab.data) {
           return (
             <div className="popout-loading">
               <p>Loading curve...</p>
@@ -362,17 +531,16 @@ export default function PopOutWindow() {
         }
         return (
           <CurveEditor
-            data={popOutData.data as CurveData}
+            data={activeTab.data as CurveData}
             embedded={false}
-            simpleGaugeInfo={popOutData.gauge ?? undefined}
+            simpleGaugeInfo={activeTab.gauge ?? undefined}
             onValuesChange={handleCurveChange}
-            onBack={handleClose}
+            onBack={() => dockTabBack(activeTab.id)}
           />
         );
-      
+
       case 'dialog':
-        // Show loading while fetching dialog definition
-        if (!popOutData.data) {
+        if (!activeTab.data) {
           return (
             <div className="popout-loading">
               <p>Loading dialog...</p>
@@ -381,44 +549,39 @@ export default function PopOutWindow() {
         }
         return (
           <DialogRenderer
-            definition={popOutData.data as RendererDialogDef}
-            onBack={handleClose}
+            definition={activeTab.data as RendererDialogDef}
+            onBack={() => dockTabBack(activeTab.id)}
             openTable={(tableName) => {
-              // Tell main window to open the table
               emit('action:openTable', { tableName }).catch(console.error);
             }}
             context={constantValues}
-            displayTitle={popOutData.title}
+            displayTitle={activeTab.title}
             onUpdate={async () => {
-              // Refresh constants
               const values = await invoke<Record<string, number>>('get_all_constant_values');
               setConstantValues(values);
             }}
           />
         );
-      
+
       case 'autotune':
         return (
           <AutoTune
-            tableName={(popOutData.data as string) || ''}
-            onClose={handleClose}
+            tableName={(activeTab.data as string) || ''}
+            onClose={() => dockTabBack(activeTab.id)}
             isConnected={isConnected}
           />
         );
-      
+
       case 'datalog':
         return <DataLogView />;
-      
+
       case 'agent':
-        // The assistant self-polls status and listens for settings:changed, so
-        // no data handoff is needed — just render the docked-style layout in a
-        // standalone window.
         return (
           <div style={{ display: 'flex', flexDirection: 'column', height: '100%', padding: '8px' }}>
             <AgentDock />
           </div>
         );
-      
+
       default:
         return <div className="popout-unsupported">Unsupported content type</div>;
     }
@@ -439,39 +602,33 @@ export default function PopOutWindow() {
       <ThemeProvider>
         <div className="popout-window popout-error">
           <p>{error}</p>
-          <button onClick={handleClose}>Close</button>
+          <button onClick={() => void getCurrentWindow().destroy()}>Close</button>
         </div>
       </ThemeProvider>
     );
   }
 
+  const barTabs: BarTab[] = tabs.map((t) => ({
+    id: t.id,
+    title: t.title,
+    icon: t.icon,
+    dirty: t.dirty,
+  }));
+
   return (
     <ThemeProvider>
       <div className="popout-window">
-        {/* Header bar with dock-back button */}
-        <div className="popout-header">
-          <button 
-            className="popout-dock-btn"
-            onClick={handleDockBack}
-            title="Dock back to main window"
-          >
-            <ArrowLeftToLine size={16} />
-            <span>Dock</span>
-          </button>
-          <h1 className="popout-title">{popOutData?.title}</h1>
-          <button 
-            className="popout-close-btn"
-            onClick={handleClose}
-            title="Close window"
-          >
-            <X size={16} />
-          </button>
-        </div>
-
-        {/* Content */}
-        <div className="popout-content">
-          {renderContent()}
-        </div>
+        {barTabs.length > 0 && (
+          <TabBar
+            tabs={barTabs}
+            activeTabId={activeId}
+            onTabSelect={setActiveId}
+            onTabClose={dockTabBack}
+            onTabPopout={handleTearOut}
+            onTabReorder={handleTabReorder}
+          />
+        )}
+        <div className="popout-content">{renderContent()}</div>
       </div>
     </ThemeProvider>
   );

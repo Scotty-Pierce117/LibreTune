@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef } from "react";
 import { listen, UnlistenFn } from "@tauri-apps/api/event";
-import { WebviewWindow } from "@tauri-apps/api/webviewWindow";
 import type { Tab } from "../components/tuner-ui";
 import type { TabContent } from "../types/app";
 import type { ToastType } from "../contexts/ToastContext";
+import { transferTabToDropTarget } from "../services/popoutWindows";
 
 export interface UseTabPopoutDeps {
   tabs: Tab[];
@@ -23,8 +23,9 @@ export interface UseTabPopoutDeps {
 }
 
 /**
- * Manages multi-monitor pop-out window support:
- * - handleTabPopout: opens a tab in a separate WebviewWindow
+ * Manages multi-monitor pop-out window support for the main window:
+ * - handleTabPopout: send a dragged-out tab to the window under the cursor,
+ *   or open it in a new window
  * - tab:dock listener: re-adds a tab when the popout requests dock-back
  * - table:updated listener: syncs table edits from popout to main window
  */
@@ -53,49 +54,16 @@ export function useTabPopout(deps: UseTabPopoutDeps): {
       const tab = tabs.find((t) => t.id === tabId);
       if (!content || !tab) return;
 
-      // Store data in localStorage for the pop-out window to retrieve
-      const storageKey = `popout-${tabId}`;
-      localStorage.setItem(storageKey, JSON.stringify({ data: content.data }));
-
-      // Create the pop-out window
-      const label = `popout-${tabId.replace(/[^a-zA-Z0-9]/g, "_")}`;
-
-      // Build URL for pop-out window
-      const currentOrigin = window.location.origin;
-      const hashParams = `#/popout?tabId=${encodeURIComponent(tabId)}&type=${encodeURIComponent(
-        content.type,
-      )}&title=${encodeURIComponent(tab.title)}`;
-      const url = `${currentOrigin}/${hashParams}`;
-
-      console.log("[handleTabPopout] Creating window with URL:", url);
-
       try {
-        const webview = new WebviewWindow(label, {
-          url,
-          title: tab.title,
-          width: 900,
-          height: 700,
-          center: true,
-          decorations: true,
-          devtools: true,
-        });
-
-        await webview.once("tauri://created", () => {
-          console.log("Pop-out window created:", label, "url:", url);
-        });
-
-        webview.once("tauri://error", (e) => {
-          console.error("Pop-out window error:", e);
-        });
-
-        // Remove the tab from this window. Deliberately not `handleTabClose`:
-        // that routes through the unsaved-changes prompt, and undocking a tab
-        // is not closing it.
-        removeTab(tabId);
+        const moved = await transferTabToDropTarget({ tab, content });
+        if (moved) {
+          // Deliberately not `handleTabClose`: that routes through the
+          // unsaved-changes prompt, and undocking a tab is not closing it.
+          removeTab(tabId);
+        }
       } catch (e) {
-        console.error("Failed to create pop-out window:", e);
+        console.error("Failed to pop out tab:", e);
         showToast("Failed to pop out tab: " + e, "error");
-        localStorage.removeItem(storageKey);
       }
     },
     [tabs, tabContents, removeTab, showToast],
