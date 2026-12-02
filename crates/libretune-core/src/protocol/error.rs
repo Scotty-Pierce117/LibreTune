@@ -52,6 +52,15 @@ pub enum ProtocolError {
     #[error("Protocol error: {0}")]
     ProtocolError(String),
 
+    /// A burn was requested with no page waiting to be committed.
+    ///
+    /// Refusing is deliberate. The previous behaviour was to burn page 0
+    /// instead, and on every multi-page ECU (Speeduino, MS2/MS3) page 0 is a
+    /// real tuning table — so pressing Burn when nothing had been edited
+    /// flashed a page the tuner never touched.
+    #[error("no page has been modified since the last burn")]
+    NothingToBurn,
+
     /// A write was read straight back and the ECU did not hold what was sent.
     /// Distinct from a failed write: the command was accepted, so nothing else
     /// on the wire reports a problem, and the tune the tuner is looking at no

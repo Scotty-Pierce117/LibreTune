@@ -2326,12 +2326,7 @@ impl Connection {
 
     /// Burn current page to flash using INI-defined command format
     pub fn burn(&mut self, params: BurnParams) -> Result<(), ProtocolError> {
-        if !self.failed_pages.is_empty() {
-            return Err(ProtocolError::ProtocolError(format!(
-                "refusing to burn: page(s) {:?} failed to write or verify; write the tune again or reconnect first",
-                self.failed_pages
-            )));
-        }
+        self.ensure_no_failed_pages_before_burn()?;
         let page = params.page as usize;
 
         // Get page identifier (may differ from page index)
@@ -2438,7 +2433,21 @@ impl Connection {
         Ok(())
     }
 
-    /// Convenience method to burn all pages to flash
+    /// A page write that failed or could not be verified leaves RAM holding an
+    /// image known to be wrong. Committing it — or committing the pages written
+    /// around it — would put half a tune in flash, so every burn entry point
+    /// starts here.
+    fn ensure_no_failed_pages_before_burn(&self) -> Result<(), ProtocolError> {
+        if self.failed_pages.is_empty() {
+            Ok(())
+        } else {
+            Err(ProtocolError::ProtocolError(format!(
+                "refusing to burn: page(s) {:?} failed to write or verify; write the tune again or reconnect first",
+                self.failed_pages
+            )))
+        }
+    }
+
     /// Burn every page that has been written since it was last burned.
     ///
     /// This used to send a single burn for page 0, on the assumption that "most
@@ -2454,14 +2463,19 @@ impl Connection {
     /// solely because an unrelated auto-burn-on-page-change happened to catch
     /// it, while the VE table written seconds later did not.
     ///
-    /// With nothing dirty this burns page 0 alone, preserving the old behaviour
-    /// for a caller that just wants to poke the ECU.
+    /// With nothing dirty this now refuses with
+    /// [`ProtocolError::NothingToBurn`] rather than burning page 0. Page 0 is a
+    /// real tuning table on every multi-page ECU, so the old fallback turned a
+    /// Burn press with no pending edits into a flash write of a page the tuner
+    /// never opened. A caller that genuinely wants to poke page 0 has
+    /// [`burn`](Self::burn) with an explicit [`BurnParams`].
     pub fn send_burn_command(&mut self) -> Result<(), ProtocolError> {
-        let pages: Vec<u8> = if self.dirty_pages.is_empty() {
-            vec![0]
-        } else {
-            self.dirty_pages.iter().copied().collect()
-        };
+        self.ensure_no_failed_pages_before_burn()?;
+        if self.dirty_pages.is_empty() {
+            tracing::debug!("burn: nothing dirty, refusing instead of burning page 0");
+            return Err(ProtocolError::NothingToBurn);
+        }
+        let pages: Vec<u8> = self.dirty_pages.iter().copied().collect();
         tracing::info!(
             ?pages,
             "burn: committing every page written since the last burn"
@@ -4449,6 +4463,8 @@ mod tests {
 
 #[cfg(test)]
 mod burn_page_tests {
+    use crate::protocol::ProtocolError;
+
     /// Speeduino's INI declares one `burnCommand` per page, each taking the page
     /// number. A burn that only ever sends page 0 therefore commits the main
     /// config page and leaves every table in RAM - where it reads back correctly
@@ -4472,17 +4488,39 @@ mod burn_page_tests {
         assert!(dirty.is_empty());
     }
 
-    /// With nothing written, the old single-page behaviour is preserved so a
-    /// caller that just wants to poke the ECU still can.
+    /// With nothing written, a burn must be refused rather than guess a page.
+    ///
+    /// The old fallback burned page 0, which is a real tuning table on every
+    /// multi-page ECU (Speeduino 2, MS2/MS3 4-5) — a Burn press with no pending
+    /// edits silently re-flashed a page the tuner never opened.
     #[test]
-    fn an_empty_dirty_set_still_burns_page_zero() {
-        let dirty: std::collections::BTreeSet<u8> = Default::default();
-        let pages: Vec<u8> = if dirty.is_empty() {
-            vec![0]
-        } else {
-            dirty.iter().copied().collect()
-        };
-        assert_eq!(pages, vec![0]);
+    fn an_empty_dirty_set_refuses_to_burn() {
+        use super::{Connection, ConnectionConfig};
+        let mut conn = Connection::new(ConnectionConfig::default());
+        assert!(conn.dirty_pages().is_empty());
+
+        let err = conn
+            .send_burn_command()
+            .expect_err("an empty dirty set must not burn anything");
+        assert!(matches!(err, ProtocolError::NothingToBurn), "{err}");
+    }
+
+    /// The refusal is specific to an empty set: a dirty page still goes to the
+    /// wire, so the guard cannot swallow a real burn. With no serial channel the
+    /// attempt fails at the port, not at the guard.
+    #[test]
+    fn a_dirty_page_is_attempted_not_refused() {
+        use super::{Connection, ConnectionConfig};
+        let mut conn = Connection::new(ConnectionConfig::default());
+        conn.dirty_pages.insert(2);
+
+        let err = conn
+            .send_burn_command()
+            .expect_err("there is no port to burn over");
+        assert!(
+            matches!(err, ProtocolError::NotConnected),
+            "a dirty page must reach the transport, got {err}"
+        );
     }
 
     /// Pages come out in order, so a burn sequence is deterministic and a failure
@@ -4500,8 +4538,7 @@ mod burn_page_tests {
     }
 
     /// A page whose write failed must never reach flash - not through the
-    /// Burn button, not through the empty-set page-0 fallback, and not through
-    /// an explicit single-page burn.
+    /// Burn button, not through an explicit single-page burn.
     #[test]
     fn a_failed_page_write_blocks_every_burn() {
         use super::{BurnParams, Connection, ConnectionConfig};
