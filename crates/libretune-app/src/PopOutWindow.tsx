@@ -24,6 +24,7 @@ import TsDashboard from './components/dashboards/TsDashboard';
 import DialogRenderer, {
   DialogDefinition as RendererDialogDef,
 } from './components/dialogs/DialogRenderer';
+import { UnsavedChangesDialog } from './components/dialogs/UnsavedChangesDialog';
 import { AgentDock } from './components/agent/AgentDock';
 import { useRealtimeStore } from './stores/realtimeStore';
 import { useTuneModified } from './hooks/useTuneModified';
@@ -95,6 +96,8 @@ export default function PopOutWindow() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isConnected, setIsConnected] = useState(false);
+  // A tab close waiting on the unsaved-changes question.
+  const [pendingClose, setPendingClose] = useState<PopOutTab | null>(null);
 
   const tabsRef = useRef(tabs);
   tabsRef.current = tabs;
@@ -402,8 +405,25 @@ export default function PopOutWindow() {
     [dropLocalTab],
   );
 
-  // Keep the main window's tab shortcuts working here: Ctrl+W docks the active
-  // tab back, Ctrl+Tab / Ctrl+Shift+Tab cycle the strip in on-screen order.
+  // Ctrl+W and the tab's X close the view completely. Unlike the content
+  // "Back" buttons and closing the window, the tab is not handed back to the
+  // main window; the tune itself is untouched, so reopening it from the
+  // sidebar brings it back.
+  const closeTabCompletely = useCallback(
+    (tabId: string) => {
+      const tab = tabsRef.current.find((t) => t.id === tabId);
+      if (!tab) return;
+      if (tab.dirty || dirtyNowRef.current) {
+        setPendingClose(tab);
+        return;
+      }
+      dropLocalTab(tabId);
+    },
+    [dropLocalTab],
+  );
+
+  // Keep the main window's tab shortcuts working here: Ctrl+W closes the
+  // active tab, Ctrl+Tab / Ctrl+Shift+Tab cycle the strip in on-screen order.
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (!(e.ctrlKey || e.metaKey)) return;
@@ -411,7 +431,7 @@ export default function PopOutWindow() {
       if (key === 'w') {
         e.preventDefault();
         const id = activeIdRef.current;
-        if (id) void dockTabBack(id);
+        if (id) closeTabCompletely(id);
         return;
       }
       if (e.key === 'Tab') {
@@ -426,7 +446,7 @@ export default function PopOutWindow() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [dockTabBack]);
+  }, [closeTabCompletely]);
 
   // Dragging a tab out: another window adopts it, or it opens in a new one.
   const handleTearOut = useCallback(
@@ -650,13 +670,34 @@ export default function PopOutWindow() {
             tabs={barTabs}
             activeTabId={activeId}
             onTabSelect={setActiveId}
-            onTabClose={dockTabBack}
+            onTabClose={closeTabCompletely}
             onTabPopout={handleTearOut}
             onTabReorder={handleTabReorder}
           />
         )}
         <div className="popout-content">{renderContent()}</div>
       </div>
+
+      <UnsavedChangesDialog
+        open={pendingClose !== null}
+        tabTitle={pendingClose?.title ?? null}
+        onCancel={() => setPendingClose(null)}
+        onSave={async () => {
+          const tab = pendingClose;
+          setPendingClose(null);
+          try {
+            await invoke('save_tune', { path: null });
+          } catch (e) {
+            console.error('Failed to save tune:', e);
+          }
+          if (tab) dropLocalTab(tab.id);
+        }}
+        onDiscard={() => {
+          const tab = pendingClose;
+          setPendingClose(null);
+          if (tab) dropLocalTab(tab.id);
+        }}
+      />
     </ThemeProvider>
   );
 }
