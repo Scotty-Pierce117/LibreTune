@@ -18,6 +18,9 @@ fn apply_setting(settings: &mut Settings, key: &str, value: &str) -> Result<(), 
         "auto_burn_on_close" => {
             settings.auto_burn_on_close = value.parse().map_err(|_| "Invalid boolean value")?
         }
+        "confirm_burn" => {
+            settings.confirm_burn = value.parse().map_err(|_| "Invalid boolean value")?
+        }
         "gauge_snap_to_grid" => {
             settings.gauge_snap_to_grid = value.parse().map_err(|_| "Invalid boolean value")?
         }
