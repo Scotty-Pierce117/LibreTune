@@ -295,17 +295,6 @@ export function buildMenuItems(deps: BuildMenuItemsDeps): TunerMenuItem[] {
   toolItems.push({ id: "afr-delay-test", label: "AFR Delay Test…", onClick: () => setAfrDelayTestOpen(true), disabled: !currentProject });
   toolItems.push({ id: "tps-calibration", label: t('tools.tpsCalibration'), onClick: () => setTpsCalibrationOpen(true), disabled: !currentProject });
   toolItems.push({ id: "base-map", label: t('tools.generateBaseMap'), onClick: () => setBaseMapDialogOpen(true), disabled: !currentProject });
-  // Diagnostics for the cross-window tab drag: opens the log the resolver
-  // writes, so a bad drag can be reported with its inputs.
-  toolItems.push({
-    id: "tab-drag-log",
-    label: "Open Tab Drag Log",
-    onClick: () => {
-      void invoke("open_tab_drag_log").catch((e) =>
-        showToast(`Could not open the tab drag log: ${e}`, "error"),
-      );
-    },
-  });
   toolItems.push({ id: "sep4", label: "", separator: true });
   toolItems.push(
     { id: "plugins", label: t('tools.plugins'), onClick: () => setPluginPanelOpen(true) },

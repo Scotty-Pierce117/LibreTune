@@ -18,15 +18,12 @@ import {
 } from '@tauri-apps/api/window';
 import type { Tab } from '../components/tuner-ui';
 import type { TabContent } from '../types/app';
-import { cursorInStrip, stripUnderCursor, tabStripSnapshot } from './tabStripRegistry';
+import { cursorInStrip, stripUnderCursor } from './tabStripRegistry';
 import { windowLabel } from './tabOwnership';
-import { dragSession, tabDragLog } from './tabDragDebug';
 
 export interface AdoptTabPayload {
   tab: Tab;
   content: TabContent;
-  /** Drag session id from the source, so both sides' log entries correlate. */
-  session?: string;
 }
 
 export interface WindowAtCursor {
@@ -169,62 +166,27 @@ export async function transferTabToDropTarget(payload: AdoptTabPayload): Promise
   const ownStrip = await cursorInStrip(self);
   const insideSelf = await cursorInsideSelf();
   const peer = insideSelf ? null : await windowAtCursor();
-  let cursor = null;
-  try {
-    cursor = await cursorPosition();
-  } catch {
-    // Diagnostics only.
-  }
-
-  const logDecision = (decision: string) => {
-    tabDragLog('resolve', {
-      self,
-      tab: payload.tab.id,
-      session: payload.session ?? null,
-      cursor: cursor && { x: cursor.x, y: cursor.y },
-      peerStrip,
-      ownStrip,
-      insideSelf,
-      peerWindow: peer?.label ?? null,
-      peerIsSelf: peer?.self ?? null,
-      strips: tabStripSnapshot(),
-      decision,
-    });
-  };
 
   // The peer strip is checked first so the drop follows the highlight: if the
   // source and target strips overlap, the highlighted one wins.
   if (peerStrip) {
-    logDecision(`send:${peerStrip}`);
-    await sendTabToWindow(peerStrip, {
-      ...payload,
-      session: payload.session ?? dragSession() ?? undefined,
-    });
+    await sendTabToWindow(peerStrip, payload);
     return true;
   }
 
   // Dropped back in this window's own tab bar: a reorder that missed a tab is
   // a no-op, not a detach.
-  if (ownStrip) {
-    logDecision('own-strip-noop');
-    return false;
-  }
+  if (ownStrip) return false;
 
   // Dropped in this window's own content: tear out. Over a peer's content:
   // leave the tab alone, because only its tab area is a drop target.
-  if (!insideSelf && peer && !peer.self) {
-    logDecision('peer-content-noop');
-    return false;
-  }
+  if (!insideSelf && peer && !peer.self) return false;
 
-  logDecision('detach');
-  let at: PhysicalPosition | null = cursor as PhysicalPosition | null;
-  if (!at) {
-    try {
-      at = await cursorPosition();
-    } catch {
-      // Fall back to a centred window.
-    }
+  let at: PhysicalPosition | null = null;
+  try {
+    at = await cursorPosition();
+  } catch {
+    // Fall back to a centred window.
   }
   await createPopoutWindow(payload.tab, payload.content, at);
   return true;

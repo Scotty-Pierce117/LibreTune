@@ -5,7 +5,6 @@ import type { TabContent } from "../types/app";
 import type { ToastType } from "../contexts/ToastContext";
 import { transferTabToDropTarget } from "../services/popoutWindows";
 import { activateTabIn, claimTab, releaseTab, windowLabel } from "../services/tabOwnership";
-import { tabDragLog } from "../services/tabDragDebug";
 
 export interface UseTabPopoutDeps {
   tabs: Tab[];
@@ -59,10 +58,8 @@ export function useTabPopout(deps: UseTabPopoutDeps): {
       try {
         // Release the tab before handing over: the target claims the tab on
         // arrival, and the registry refuses a claim whose owner still shows it.
-        tabDragLog("handoff:release", { window: windowLabel(), tab: tabId });
         await releaseTab(tabId, windowLabel());
         const moved = await transferTabToDropTarget({ tab, content });
-        tabDragLog("handoff:result", { window: windowLabel(), tab: tabId, moved });
         if (moved) {
           // Deliberately not `handleTabClose`: that routes through the
           // unsaved-changes prompt, and undocking a tab is not closing it.

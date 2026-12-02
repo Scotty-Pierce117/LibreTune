@@ -13,12 +13,6 @@ vi.mock('../../../services/tabStripRegistry', () => ({
   pruneTabStrips: vi.fn(),
 }));
 
-vi.mock('../../../services/tabDragDebug', () => ({
-  beginDragSession: vi.fn(),
-  dragSession: vi.fn().mockReturnValue(null),
-  tabDragLog: vi.fn(),
-}));
-
 vi.mock('@tauri-apps/api/window', () => ({
   getCurrentWindow: () => ({
     label: 'main',
@@ -26,7 +20,6 @@ vi.mock('@tauri-apps/api/window', () => ({
     onResized: vi.fn().mockResolvedValue(() => {}),
   }),
   getAllWindows: vi.fn().mockResolvedValue([]),
-  cursorPosition: vi.fn().mockResolvedValue({ x: 10, y: 10 }),
 }));
 
 import { TabBar, type Tab } from '../TabBar';
