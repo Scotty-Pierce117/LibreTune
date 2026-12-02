@@ -393,6 +393,9 @@ function AppContent() {
   // Set when the user disconnects on purpose: auto-connect must not grab the
   // port straight back. Cleared by a manual connect.
   const [autoConnectHold, setAutoConnectHold] = useState(false);
+  // A connection succeeded in this session, so watch the port for the ECU
+  // coming back even if the project's auto-connect setting is off.
+  const [autoConnectArmed, setAutoConnectArmed] = useState(false);
   const [syncProgress, setSyncProgress] = useState<{ current: number; total: number; percent: number } | null>(null);
   const [helpTopic, setHelpTopic] = useState<HelpTopicData | null>(null);
   const [userManualOpen, setUserManualOpen] = useState(false);
@@ -916,6 +919,7 @@ function AppContent() {
     connecting,
     syncing,
     hold: autoConnectHold,
+    armed: autoConnectArmed,
     connect,
   });
 
@@ -1146,6 +1150,11 @@ function AppContent() {
       // If connected and has definition (and no mismatch), sync ECU data
       const newStatus = await invoke<ConnectionStatus>("get_connection_status");
       if (newStatus.state === "Connected" && newStatus.has_definition) {
+        // From here on, keep watching this port for the ECU coming back. This
+        // is what makes an ignition-off / ignition-on cycle reconnect without
+        // the user touching anything, and the sync below is what re-checks the
+        // tune against the ECU after a power cycle.
+        setAutoConnectArmed(true);
         await doSync();
         
         // Save the successful connection port to project config and app memory
@@ -1693,7 +1702,9 @@ function AppContent() {
   // ECU going quiet is the normal power-off case and the app will attach again
   // when it returns, so the notice is informational rather than an error.
   const autoConnectWatchRef = useRef(false);
-  autoConnectWatchRef.current = !!currentProject?.connection.auto_connect && !autoConnectHold;
+  autoConnectWatchRef.current =
+    (!!currentProject?.connection.auto_connect || autoConnectArmed) &&
+    !autoConnectHold;
   useEffect(() => {
     let unlisten: (() => void) | undefined;
     (async () => {

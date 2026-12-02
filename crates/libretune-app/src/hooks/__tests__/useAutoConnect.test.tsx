@@ -67,6 +67,24 @@ describe('useAutoConnect', () => {
   });
 
   /**
+   * Once a connection has succeeded in the session, the port is watched even
+   * when the project setting is off. That is the ignition-off / ignition-on
+   * case: the app reattaches when the ECU answers again.
+   */
+  it('watches the port after a successful connect even with the setting off', async () => {
+    const connect = vi.fn().mockResolvedValue(undefined);
+    renderHook(() =>
+      useAutoConnect(deps({ currentProject: project(false), armed: true, connect })),
+    );
+
+    await vi.advanceTimersByTimeAsync(500);
+
+    expect(connect).toHaveBeenCalledWith(
+      expect.objectContaining({ port: 'COM6', strictPort: true, silent: true }),
+    );
+  });
+
+  /**
    * Pressing Disconnect must mean disconnected. Without the hold, the poll
    * reopens the port a second later and the button looks broken.
    */
