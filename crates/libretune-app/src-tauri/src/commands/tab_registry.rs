@@ -72,3 +72,25 @@ pub fn release_window_tabs(registry: State<'_, TabRegistry>, window: String) {
     let mut owners = registry.owners.lock().expect("tab registry poisoned");
     owners.retain(|_, owner| owner != &window);
 }
+
+impl TabRegistry {
+    /// Every live owner pair, dead windows filtered out.
+    fn snapshot(&self, app: &tauri::AppHandle) -> std::collections::HashMap<String, String> {
+        let owners = self.owners.lock().expect("tab registry poisoned");
+        owners
+            .iter()
+            .filter(|(_, owner)| app.get_webview_window(owner).is_some())
+            .map(|(tab, owner)| (tab.clone(), owner.clone()))
+            .collect()
+    }
+}
+
+/// Current tab -> window ownership, for windows that want to reconcile what
+/// they are showing. Stale owners are dropped here as well as in `claim_tab`.
+#[tauri::command]
+pub fn tab_owners(
+    app: tauri::AppHandle,
+    registry: State<'_, TabRegistry>,
+) -> std::collections::HashMap<String, String> {
+    registry.snapshot(&app)
+}

@@ -5,6 +5,23 @@
  */
 import { render, screen, fireEvent, cleanup } from '@testing-library/react';
 import { describe, expect, it, vi, beforeAll, afterEach } from 'vitest';
+
+vi.mock('../../services/tabStripRegistry', () => ({
+  publishTabStrip: vi.fn(),
+  stripUnderCursor: vi.fn().mockResolvedValue(null),
+  setStripHover: vi.fn().mockResolvedValue(undefined),
+  pruneTabStrips: vi.fn(),
+}));
+
+vi.mock('@tauri-apps/api/window', () => ({
+  getCurrentWindow: () => ({
+    label: 'main',
+    onMoved: vi.fn().mockResolvedValue(() => {}),
+    onResized: vi.fn().mockResolvedValue(() => {}),
+  }),
+  getAllWindows: vi.fn().mockResolvedValue([]),
+}));
+
 import { TabBar, type Tab } from '../TabBar';
 
 beforeAll(() => {

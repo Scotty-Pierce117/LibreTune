@@ -24,6 +24,10 @@ vi.mock('@tauri-apps/api/window', () => ({
   getAllWindows: vi.fn().mockResolvedValue([]),
 }));
 
+vi.mock('../../services/tabStripRegistry', () => ({
+  stripUnderCursor: vi.fn().mockResolvedValue(null),
+}));
+
 const created = vi.fn();
 vi.mock('@tauri-apps/api/webviewWindow', () => ({
   // A normal function, not an arrow: the hook calls `new WebviewWindow(...)`.
@@ -43,9 +47,11 @@ vi.mock('@tauri-apps/api/webviewWindow', () => ({
 import { useTabPopout, type UseTabPopoutDeps } from '../useTabPopout';
 import { emitTo } from '@tauri-apps/api/event';
 import { getAllWindows } from '@tauri-apps/api/window';
+import { stripUnderCursor } from '../../services/tabStripRegistry';
 
 const emitToMock = emitTo as unknown as ReturnType<typeof vi.fn>;
 const getAllWindowsMock = getAllWindows as unknown as ReturnType<typeof vi.fn>;
+const stripUnderCursorMock = stripUnderCursor as unknown as ReturnType<typeof vi.fn>;
 
 function deps(overrides: Partial<UseTabPopoutDeps> = {}): UseTabPopoutDeps {
   return {
@@ -100,7 +106,29 @@ describe('useTabPopout', () => {
     expect(emitToMock).not.toHaveBeenCalled();
   });
 
-  it('prefers another window when the cursor is over both', async () => {
+  it("sends the tab when released over another window's tab strip", async () => {
+    stripUnderCursorMock.mockResolvedValueOnce('popout-ve-abc');
+    const removeTab = vi.fn();
+    const { result } = renderHook(() => useTabPopout(deps({ removeTab })));
+
+    await act(async () => {
+      await result.current.handleTabPopout('fuel');
+    });
+
+    expect(emitToMock).toHaveBeenCalledWith(
+      'popout-ve-abc',
+      'window:adopt-tab',
+      expect.objectContaining({
+        tab: expect.objectContaining({ id: 'fuel' }),
+      }),
+    );
+    expect(removeTab).toHaveBeenCalledWith('fuel');
+  });
+
+  it("keeps the tab when released over another window's content", async () => {
+    // The strip is the only cross-window drop target; a drop on the target
+    // content does nothing rather than guessing at a window that never
+    // highlighted.
     getAllWindowsMock.mockResolvedValueOnce([
       {
         label: 'main',
@@ -120,13 +148,8 @@ describe('useTabPopout', () => {
       await result.current.handleTabPopout('fuel');
     });
 
-    expect(emitToMock).toHaveBeenCalledWith(
-      'popout-ve-abc',
-      'window:adopt-tab',
-      expect.objectContaining({
-        tab: expect.objectContaining({ id: 'fuel' }),
-      }),
-    );
-    expect(removeTab).toHaveBeenCalledWith('fuel');
+    expect(emitToMock).not.toHaveBeenCalled();
+    expect(created).not.toHaveBeenCalled();
+    expect(removeTab).not.toHaveBeenCalled();
   });
 });

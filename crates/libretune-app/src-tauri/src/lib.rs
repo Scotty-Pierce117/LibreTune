@@ -526,6 +526,7 @@ pub fn run() {
             commands::tab_registry::claim_tab,
             commands::tab_registry::release_tab,
             commands::tab_registry::release_window_tabs,
+            commands::tab_registry::tab_owners,
             // Local MCP server (read-only tune tools for external agents)
             mcp::commands::mcp_status,
             mcp::commands::mcp_set_enabled,
