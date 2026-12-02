@@ -43,6 +43,8 @@ fn disabled_pin_constants(def: &EcuDefinition, tune: Option<&TuneFile>) -> HashM
                 continue;
             };
             let Some(cond) = enabled_condition.as_ref().or(visibility_condition.as_ref()) else {
+                // Unconditionally shown: live, whatever else the INI says.
+                *out.entry(name.clone()).or_insert(false) = true;
                 continue;
             };
             let enabled = Parser::new(cond)
@@ -54,6 +56,35 @@ fn disabled_pin_constants(def: &EcuDefinition, tune: Option<&TuneFile>) -> HashM
             // A constant can appear in more than one dialog; enabled anywhere
             // means it is live.
             *out.entry(name.clone()).or_insert(false) |= enabled;
+        }
+    }
+
+    // A pin selector that no dialog, table or curve references cannot be
+    // assigned from the UI at all: its value is just whatever the page layout
+    // left there. MS3 keeps the outputs of the (commented-out) second dome
+    // channel in its page — `boost_dome_outputs_fill2` / `empty2` — while the
+    // feature, its enable constant and its dialogs are all absent, and those
+    // defaults sit on the same pins as channel 1. Counting them raised a "pin
+    // assignment conflict" on every burn of an unmodified MS3 tune, which
+    // TunerStudio burns without complaint and the firmware accepts; a warning
+    // that fires on a stock tune is how a real one gets clicked through.
+    let mut referenced: std::collections::HashSet<&str> = std::collections::HashSet::new();
+    for table in def.tables.values() {
+        referenced.insert(table.name.as_str());
+        referenced.insert(table.map.as_str());
+        referenced.insert(table.x_bins.as_str());
+        if let Some(y) = table.y_bins.as_deref() {
+            referenced.insert(y);
+        }
+    }
+    for curve in def.curves.values() {
+        referenced.insert(curve.name.as_str());
+        referenced.insert(curve.x_bins.as_str());
+        referenced.insert(curve.y_bins.as_str());
+    }
+    for name in def.constants.keys() {
+        if !out.contains_key(name) && !referenced.contains(name.as_str()) {
+            out.insert(name.clone(), false);
         }
     }
 
@@ -259,5 +290,75 @@ mod tests {
             Some(2usize)
         });
         assert!(report.has_conflicts(), "a real conflict must still fire");
+    }
+
+    /// MS3's stock INI leaves the second dome channel's output selectors in the
+    /// page while the feature, its enable constant and its dialogs are
+    /// commented out. Their defaults sit on Stepper Out 1/2 — the same pins as
+    /// channel 1 — so the pre-burn check reported a conflict on an unmodified
+    /// tune that TunerStudio burns and the MS3 firmware accepts.
+    #[test]
+    fn selectors_no_editor_exposes_do_not_claim_pins() {
+        fn dome_pin_const(name: &str) -> Constant {
+            let mut c = Constant::new(name, 0, 0, DataType::Bits);
+            c.shape = Shape::Scalar;
+            c.bit_position = Some(0);
+            c.bit_size = Some(8);
+            c.bit_options = [
+                "INVALID",
+                "Stepper Out 1",
+                "Stepper Out 2",
+                "Injector Out A",
+                "INVALID",
+                "INVALID",
+                "INVALID",
+                "INVALID",
+            ]
+            .iter()
+            .map(|s| (*s).to_string())
+            .collect();
+            c
+        }
+
+        let mut def = EcuDefinition::default();
+        for n in [
+            "boost_dome_outputs_fill1",
+            "boost_dome_outputs_fill2",
+            "boost_dome_outputs_empty1",
+            "boost_dome_outputs_empty2",
+        ] {
+            def.constants.insert(n.to_string(), dome_pin_const(n));
+        }
+        def.dialogs.insert(
+            "boost_dome_io_settings1".to_string(),
+            DialogDefinition {
+                name: "boost_dome_io_settings1".to_string(),
+                title: "I/O settings".to_string(),
+                components: vec![
+                    field("boost_dome_outputs_fill1", None),
+                    field("boost_dome_outputs_empty1", None),
+                ],
+                layout_hint: None,
+                topic_help: None,
+            },
+        );
+
+        let live = disabled_pin_constants(&def, None);
+        assert_eq!(live.get("boost_dome_outputs_fill1"), Some(&true));
+        assert_eq!(live.get("boost_dome_outputs_empty1"), Some(&true));
+        assert_eq!(live.get("boost_dome_outputs_fill2"), Some(&false));
+        assert_eq!(live.get("boost_dome_outputs_empty2"), Some(&false));
+
+        let report = detect_pin_conflicts(&def, |name, constant| {
+            if live.get(name) == Some(&false) {
+                return None;
+            }
+            Some(if constant.name.contains("fill") { 1 } else { 2 })
+        });
+        assert!(
+            !report.has_conflicts(),
+            "channel-2 selectors are not exposed anywhere and must not claim pins: {}",
+            report.summary()
+        );
     }
 }
