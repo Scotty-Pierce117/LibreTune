@@ -13,6 +13,37 @@ relevant.
 
 ## [Unreleased]
 
+### 2026-12-03 — "Libre S2000" segmented-cluster fixture
+
+#### Added
+- **Libre S2000** — a second reference fixture under
+  `packages/gauge-core/fixtures/dashboards/libre-s2000/` (one `.ltdash`, five
+  `.ltgauge` painters, a spec README):
+  - moulded arch panel with a glossy crown, five vent slots per side, screws,
+    a lower button band and a warning-lamp strip (icons + text, generic
+    pictograms);
+  - **segmented radial tachometer** — ~84 thin bars at a 0.86° pitch, orange
+    up to the 8100 rpm threshold and red beyond, with an angled red end block,
+    a white arc line with half/whole ticks, numerals on a measured
+    non-linear spacing table, and `0 x1000r/min` at the start;
+  - **seven-segment digital speedometer** drawn as a continuous rounded tube
+    (mitre notches only at junctions) with faint ghost segments, plus static
+    clock / trip / odometer rows;
+  - **segmented coolant and fuel arcs** (19 and 33 wedges) with C/H and E/F
+    caps, red end blocks driven by the gauge thresholds, and pictograms;
+  - lit segments up to the value with the remainder ghosted at 3 %, so the
+    live behaviour matches the photo's all-segments test state at full scale.
+  No OEM wordmarks, H badge, part codes or traced artwork; the dashboard name
+  is the only nominative reference.
+- Fixture gates extended for the non-needle families:
+  `dashboardFixtures.test.ts` now classifies gauges as shell / needle /
+  segmented / digital. Segmented gauges must light 0 segments at minimum,
+  30–75 % at half and every segment at maximum, monotonically, with a ghost
+  band at zero; the tach must emit exactly four strokes per dynamic frame and
+  its last stroke colour must be `palette.crit`; digital gauges must emit
+  different op streams at min and max. The Integrale needle-angle gate is
+  unchanged.
+
 ### 2026-12-03 — "Libre Integrale" cluster fixture + channel fallbacks
 
 #### Added

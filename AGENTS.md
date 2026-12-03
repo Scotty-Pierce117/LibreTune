@@ -355,21 +355,24 @@ Based on analysis of common ECU tuning software patterns:
 Detailed session-by-session history has moved to [CHANGELOG.md](CHANGELOG.md).
 What follows is a high-level pointer to the most recent cleanup pass.
 
-### Libre Integrale cluster fixture & channel fallbacks (Dec 2026)
+### Libre Integrale & Libre S2000 cluster fixtures (Dec 2026)
 
-- **Example dashboards are fixtures, not defaults.** The first high-fidelity
-  reference cluster lives in
-  `packages/gauge-core/fixtures/dashboards/libre-integrale/` (one `.ltdash`,
-  seven sandboxed painters, a spec README). It is *not* seeded into the user
-  library — copy it into `<app_data>/dashboards/` to use it. New reference
-  clusters belong there, one directory each, with `<fixture>/gauges/`.
+- **Example dashboards are fixtures, not defaults.** Two high-fidelity
+  reference clusters live in `packages/gauge-core/fixtures/dashboards/`:
+  `libre-integrale/` (analog dials, seven painters) and `libre-s2000/`
+  (segmented tach band + seven-segment speedo + arcs, five painters). Each is
+  one `<name>.ltdash` plus `<name>/gauges/*.ltgauge` and a spec README. They
+  are *not* seeded into the user library — copy a directory's files into
+  `<app_data>/dashboards/` to use it. New reference clusters belong there.
 - **Two gates keep fixtures honest.** `crates/libretune-core/tests/dashboard_fixtures.rs`
   parses/validates every fixture document (errors *and* warnings) and resolves
   each `gauge_ref`; `packages/gauge-core/src/fixtures/__tests__/dashboardFixtures.test.ts`
   compiles each painter through the sandbox gate, executes both phases against
-  `RecordingSink`, asserts the op budget and checks the needle angle at scale
-  start / centre / end. A painter that throws, exceeds 2000 ops or sweeps
-  backwards fails CI.
+  `RecordingSink`, asserts the op budget and then checks the gauge's family:
+  needle angle at start/centre/end for dials, monotonic lit-segment counts for
+  segmented gauges, distinct op streams for digital ones. A painter that
+  throws, exceeds 2000 ops, sweeps backwards or lights the wrong segments
+  fails CI.
 - **`GaugeData.fallbacks` binds.** `GaugeHost.readRaw` tries the primary
   channel then each fallback in order; an instance `channel_override` stays
   authoritative. Authored gauges should list the names other ECU definitions
@@ -377,7 +380,8 @@ What follows is a high-level pointer to the most recent cleanup pass.
   not treat the field as documentation.
 - **Reference photos stay out of the tree.** `reference/` is git-ignored
   (`/reference/` in `.gitignore`); fixture READMEs cite the path, and shipped
-  JSON/painters carry no OEM wordmarks, logos or traced artwork.
+  JSON/painters carry no OEM wordmarks, logos or traced artwork. The dashboard
+  name is the single nominative reference.
 
 ### AutoTune second-table picker & table trace line (Aug 2026)
 

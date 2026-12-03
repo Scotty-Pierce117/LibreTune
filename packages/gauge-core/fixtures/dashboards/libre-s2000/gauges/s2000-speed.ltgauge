@@ -1,0 +1,40 @@
+{
+  "schema_version": 2,
+  "id": "01JS2000SPD000000000000000",
+  "name": "Speedometer",
+  "data": {
+    "channel": "vss1",
+    "fallbacks": [
+      "speed",
+      "VEHICLESPEED"
+    ],
+    "units": "km/h",
+    "range": {
+      "min": 0,
+      "max": 300
+    }
+  },
+  "renderer": {
+    "id": "s2000-speed",
+    "source": "/* Libre S2000 — digital speedometer (three seven-segment digits + km/h).\n *\n * The reference display is a continuous rounded tube: the lit bars butt\n * together, the outer corners are round, and the only divisions are\n * hairline seams with a 45° mitre at each junction. So each digit is one\n * stroked skeleton (round caps/joins = the tube) plus a seam overlay.\n *\n * Geometry as fractions of the 435 x 140 dashboard slot.\n */\n\nfunction ltTheme(ctx) {\n  var p = (ctx.style && ctx.style.palette) || {};\n  return {\n    lit: p.needle || '#ff5340',\n    seam: p.plate || '#120806',\n    plate: p.plate || '#1b0f0c',\n    label: p.label || '#e0523e'\n  };\n}\n\n/* Skeleton coordinates for one cell: the tube's centre lines. */\nfunction ltCellGeom(x, y, w, h, t) {\n  var m = t * 0.5;\n  return {\n    xa: x + m,\n    xb: x + w - m,\n    ya: y + m,\n    yb: y + h - m,\n    ym: y + h * 0.5,\n    cw: w,\n    t: t\n  };\n}\n\nvar LT_MASK = {\n  '0': 'abcdef', '1': 'bc', '2': 'abged', '3': 'abgcd', '4': 'fgbc',\n  '5': 'afgcd', '6': 'afgedc', '7': 'abc', '8': 'abcdefg', '9': 'abcdfg'\n};\n\n/* One segment of the skeleton. */\nfunction ltSeg(s, g, k) {\n  if (k === 'a') { s.moveTo(g.xa, g.ya); s.lineTo(g.xb, g.ya); }\n  else if (k === 'g') { s.moveTo(g.xa, g.ym); s.lineTo(g.xb, g.ym); }\n  else if (k === 'd') { s.moveTo(g.xa, g.yb); s.lineTo(g.xb, g.yb); }\n  else if (k === 'f') { s.moveTo(g.xa, g.ya); s.lineTo(g.xa, g.ym); }\n  else if (k === 'b') { s.moveTo(g.xb, g.ya); s.lineTo(g.xb, g.ym); }\n  else if (k === 'e') { s.moveTo(g.xa, g.ym); s.lineTo(g.xa, g.yb); }\n  else if (k === 'c') { s.moveTo(g.xb, g.ym); s.lineTo(g.xb, g.yb); }\n}\n\n/* The lit tube: every on-segment, one stroked path, round caps. */\nfunction ltDigit(s, g, on, color) {\n  s.beginPath();\n  for (var i = 0; i < on.length; i += 1) ltSeg(s, g, on.charAt(i));\n  s.setStrokeStyle(color);\n  s.setLineWidth(g.t);\n  s.setLineCap('round');\n  s.setLineJoin('round');\n  s.stroke();\n}\n\n/* Junction seams: one hairline *across* the tube wherever two bars meet.\n *\n * The corners are bisected (outer corner → inner corner, the diagonal that\n * separates the horizontal bar from the vertical one); the mid-side joins\n * are a single horizontal line across the vertical stroke. Both are ~1 px,\n * run the tube's full width and use the same round cap as the tube, so they\n * read as a gap between segment ends — not as a hole punched in the digit.\n */\nfunction ltSeams(s, g, on, color) {\n  var t = g.t;\n  var h = t * 0.5;\n  function has(a, b) { return on.indexOf(a) >= 0 && on.indexOf(b) >= 0; }\n  s.beginPath();\n  /* corners: the bisector through the skeleton corner */\n  if (has('a', 'f')) { s.moveTo(g.xa - h, g.ya - h); s.lineTo(g.xa + h, g.ya + h); }\n  if (has('a', 'b')) { s.moveTo(g.xb + h, g.ya - h); s.lineTo(g.xb - h, g.ya + h); }\n  if (has('d', 'f')) { s.moveTo(g.xa - h, g.yb + h); s.lineTo(g.xa + h, g.yb - h); }\n  if (has('d', 'c')) { s.moveTo(g.xb + h, g.yb + h); s.lineTo(g.xb - h, g.yb - h); }\n  /* mid-side: straight across the vertical stroke */\n  if (has('f', 'e')) { s.moveTo(g.xa - h * 1.05, g.ym); s.lineTo(g.xa + h * 1.05, g.ym); }\n  if (has('b', 'c')) { s.moveTo(g.xb - h * 1.05, g.ym); s.lineTo(g.xb + h * 1.05, g.ym); }\n  s.setStrokeStyle(color);\n  s.setLineWidth(Math.max(1, g.cw * 0.012));\n  s.setLineCap('round');\n  s.stroke();\n}\n\nfunction ltLayout(W, H) {\n  var dw = W * 0.1793;\n  var dh = H * 0.6860;\n  return {\n    dw: dw,\n    dh: dh,\n    dx: W * 0.0966,\n    dy: H * 0.1570,\n    gap: W * 0.0184,\n    tw: dh * 0.150,\n    plate: [W * 0.0897, H * 0.136, W * 0.6090, H * 0.721]\n  };\n}\n\nfunction drawStatic(ctx) {\n  var s = ctx.sink;\n  var W = ctx.width;\n  var H = ctx.height;\n  var t = ltTheme(ctx);\n  var g = ltLayout(W, H);\n  var i;\n  var all = 'abcdefg';\n\n  /* ---- display window -------------------------------------------------- */\n  s.beginPath();\n  s.roundRect(g.plate[0], g.plate[1], g.plate[2], g.plate[3], H * 0.05);\n  s.setFillStyle(t.plate);\n  s.fill();\n\n  /* ---- ghost of every segment ----------------------------------------- */\n  for (i = 0; i < 3; i += 1) {\n    var geom = ltCellGeom(g.dx + i * (g.dw + g.gap), g.dy, g.dw, g.dh, g.tw);\n    ltDigit(s, geom, all, 'rgba(118,42,26,0.030)');\n  }\n\n  /* ---- km/h ------------------------------------------------------------ */\n  s.fillText({\n    text: 'km/h',\n    x: W * 0.897,\n    y: H * 0.500,\n    font: '600 ' + Math.round(H * 0.175) + 'px \"Bahnschrift\", \"Arial Narrow\", \"Segoe UI\", sans-serif',\n    color: t.label,\n    align: 'center',\n    baseline: 'middle',\n    maxWidth: W * 0.13,\n    fit: 'shrink'\n  });\n}\n\nfunction drawDynamic(ctx) {\n  var s = ctx.sink;\n  var W = ctx.width;\n  var H = ctx.height;\n  var t = ltTheme(ctx);\n  var g = ltLayout(W, H);\n  var i;\n\n  var num = Math.round(ctx.values.needle);\n  if (!(num >= 0)) num = 0;\n  if (num > 999) num = 999;\n  var text = String(num);\n  while (text.length < 3) text = ' ' + text;\n\n  for (i = 0; i < 3; i += 1) {\n    var ch = text.charAt(i);\n    if (ch === ' ') continue;\n    var on = LT_MASK[ch] || '';\n    var geom = ltCellGeom(g.dx + i * (g.dw + g.gap), g.dy, g.dw, g.dh, g.tw);\n    s.save();\n    s.setShadow({ color: 'rgba(255,70,48,0.22)', blur: g.dh * 0.03, offsetX: 0, offsetY: 0 });\n    ltDigit(s, geom, on, t.lit);\n    s.restore();\n    ltSeams(s, geom, on, t.seam);\n  }\n}\n",
+    "api": "ltgauge-draw/1"
+  },
+  "style": {
+    "palette": {
+      "face": "#0b0b0c",
+      "face_accent": "#17171a",
+      "needle": "#ff5340",
+      "hub": "#2a2a2c",
+      "trim": "#c8c6c0",
+      "label": "#e0523e",
+      "value": "#ff5340",
+      "warn": "#c96a2e",
+      "crit": "#ff5340",
+      "plate": "#1b0f0c",
+      "glow": "#ff6a30"
+    }
+  },
+  "motion": {
+    "preset": "instant"
+  }
+}

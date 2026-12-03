@@ -134,6 +134,32 @@ function angleDelta(a: number, b: number): number {
   return d;
 }
 
+/**
+ * Gauges that have no needle: they light a segmented band/arc up to the
+ * value (the S2000 cluster). They are gated by the fill test below instead
+ * of the needle-sweep test.
+ */
+const SEGMENTED_RENDERERS = new Set(['s2000-tach', 's2000-coolant', 's2000-fuel']);
+
+/** Gauges that print a value instead of moving a needle or a band. */
+const DIGITAL_RENDERERS = new Set(['s2000-speed']);
+
+/**
+ * Number of radial bars in a segmented gauge's dynamic frame.
+ *
+ * Every bar is `moveTo` + `lineTo` on one stroked path, so a bar costs two
+ * ops and the whole band costs two strokes: one for the ghost (always full)
+ * and one for the lit part. Subtracting the count at the range minimum gives
+ * the number of *lit* bars, without depending on colours or draw order.
+ */
+function barCount(ops: readonly DrawOp[]): number {
+  let n = 0;
+  for (let i = 0; i < ops.length - 1; i += 1) {
+    if (ops[i].op === 'moveTo' && ops[i + 1].op === 'lineTo') n += 1;
+  }
+  return n;
+}
+
 describe('dashboard fixture painters', () => {
   const all = fixtures();
 
@@ -145,6 +171,8 @@ describe('dashboard fixture painters', () => {
     const name = path.slice(FIXTURE_ROOT.length + 1).replace(/\\/g, '/');
     const source = gauge.renderer.source;
     const isShell = gauge.renderer.id.includes('shell');
+    const isSegmented = SEGMENTED_RENDERERS.has(gauge.renderer.id);
+    const isDigital = DIGITAL_RENDERERS.has(gauge.renderer.id);
 
     it(`${name} carries a valid sandbox painter`, () => {
       expect(source, 'renderer.source is required for a fixture painter').toBeTruthy();
@@ -161,9 +189,9 @@ describe('dashboard fixture painters', () => {
     it(`${name} defines the phases it needs`, () => {
       const painter = compile(source!);
       expect(painter.drawStatic, 'every fixture has a static layer').toBeTypeOf('function');
-      // The shell is static-only by design; every dial animates a needle.
+      // The shell is static-only by design; every dial and band animates.
       if (!isShell) {
-        expect(painter.drawDynamic, 'dials must animate a needle').toBeTypeOf('function');
+        expect(painter.drawDynamic, 'dials and bands must animate').toBeTypeOf('function');
       } else {
         expect(painter.drawDynamic).toBeUndefined();
       }
@@ -199,7 +227,93 @@ describe('dashboard fixture painters', () => {
       }
     });
 
-    if (!isShell) {
+    if (isSegmented) {
+      it(`${name} lights its segments up to the value`, () => {
+        const painter = compile(source!);
+        const { style } = resolveGauge({ gauge });
+        expect(style.dial.startDeg, 'segmented gauges do not use dial.start_deg').toBeNull();
+        expect(style.dial.sweepDeg, 'segmented gauges do not use dial.sweep_deg').toBeNull();
+
+        const min = gauge.data.range.min;
+        const max = gauge.data.range.max;
+        const counts = [min, min + (max - min) * 0.5, max].map((needle) => {
+          const sink = new RecordingSink();
+          painter.drawDynamic!({ ...frameFor(gauge, 336, 336, needle), sink });
+          return barCount(sink.getOps());
+        });
+        const [atMin, atHalf, atMax] = counts;
+
+        // The ghost pass draws the whole band at every value, so the bar
+        // count at the minimum is the total and the rest is the lit part.
+        const total = atMin;
+        expect(total, 'the band must have segments').toBeGreaterThan(10);
+        expect(atHalf - atMin, 'half range lights about half the band').toBeGreaterThan(
+          total * 0.3
+        );
+        expect(atHalf - atMin, 'half range lights about half the band').toBeLessThan(
+          total * 0.75
+        );
+        expect(atMax - atMin, 'full range lights every segment').toBe(total);
+        // The minimum frame is the ghost alone: the band must still be drawn
+        // (a dead scale would look like a missing gauge), with nothing lit.
+        expect(atMin, 'the ghost band is drawn even at zero').toBeGreaterThan(0);
+
+        // Monotonic across a finer sweep, and never beyond the band.
+        let previous = -1;
+        for (const fraction of [0, 0.25, 0.5, 0.75, 1]) {
+          const sink = new RecordingSink();
+          painter.drawDynamic!({
+            ...frameFor(gauge, 336, 336, min + (max - min) * fraction),
+            sink,
+          });
+          const lit = barCount(sink.getOps()) - atMin;
+          expect(lit, `lit bars at ${fraction * 100}%`).toBeGreaterThanOrEqual(previous);
+          expect(lit, `lit bars at ${fraction * 100}%`).toBeLessThanOrEqual(total);
+          previous = lit;
+        }
+
+        // The band is layered by colour: ghost + lit for each zone, so a tach
+        // frame must always be exactly four strokes, and the LAST one must be
+        // the critical colour — a palette swap that leaves the lit bars
+        // orange still counts the same number of bars, and only this catches
+        // it. (The arcs fill instead of stroking, so this is tach-only.)
+        if (gauge.renderer.id === 's2000-tach') {
+          const sink = new RecordingSink();
+          painter.drawDynamic!({ ...frameFor(gauge, 336, 336, max), sink });
+          const ops = sink.getOps();
+          const strokes = ops.filter((op) => op.op === 'stroke');
+          const styles: string[] = [];
+          let current: string | null = null;
+          for (const op of ops) {
+            if (op.op === 'strokeStyle') current = String(op.style);
+            if (op.op === 'stroke') styles.push(current ?? '');
+          }
+          expect(strokes.length, 'the band is four stroked passes').toBe(4);
+          const crit = style.palette.crit.toLowerCase();
+          expect(
+            styles[styles.length - 1]?.toLowerCase(),
+            'the final stroke is the critical (red) pass'
+          ).toBe(crit);
+        }
+      });
+    } else if (isDigital) {
+      it(`${name} redraws its digits as the value changes`, () => {
+        const painter = compile(source!);
+        const min = gauge.data.range.min;
+        const max = gauge.data.range.max;
+        const stream = (needle: number): string => {
+          const sink = new RecordingSink();
+          painter.drawDynamic!({ ...frameFor(gauge, 435, 140, needle), sink });
+          return JSON.stringify(sink.getOps());
+        };
+        // A digit that never redraws is a display stuck on one number.
+        const atMin = stream(min);
+        const atMax = stream(max);
+        expect(atMin.length).toBeGreaterThan(0);
+        expect(atMax.length).toBeGreaterThan(0);
+        expect(atMin).not.toBe(atMax);
+      });
+    } else if (!isShell) {
       it(`${name} sweeps its needle the right way`, () => {
         const painter = compile(source!);
         const { style } = resolveGauge({ gauge });

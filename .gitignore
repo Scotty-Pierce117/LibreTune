@@ -34,6 +34,9 @@ dist/
 # Reference materials (not for distribution)
 /reference/
 
+# Acceptance renders for gauge fixtures are regenerated, not committed
+packages/gauge-core/fixtures/dashboards/*/renders/
+
 # Release build outputs
 /releases/linux/
 /releases/macos/
