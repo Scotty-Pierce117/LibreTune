@@ -4,7 +4,7 @@ import type { FaceMaterial } from "./FaceMaterial";
 /**
  * Face material and geometry. Colors come from [`Palette`].
  */
-export type FaceStyle = { material: FaceMaterial | null, 
+export type FaceStyle = { material?: FaceMaterial | null, 
 /**
  * Corner rounding, fraction of half the short edge (0..0.5). Rect
  * faces only; circular renderers ignore it.

@@ -5,7 +5,7 @@ import type { TextAlign } from "./TextAlign";
 /**
  * Live value readout typography and plate.
  */
-export type ReadoutStyle = { font: FontRef | null, 
+export type ReadoutStyle = { font?: FontRef | null, 
 /**
  * Font size, fraction of face radius (or short edge for bars).
  */
@@ -25,4 +25,4 @@ plate_radius?: number | null,
 /**
  * Units rendered inline after the value (false = below).
  */
-unit_inline?: boolean | null, align: TextAlign | null, };
+unit_inline?: boolean | null, align?: TextAlign | null, };

@@ -6,8 +6,8 @@ import type { TitleTransform } from "./TitleTransform";
 /**
  * On-gauge title typography. The text itself is the gauge `name`.
  */
-export type TitleStyle = { font: FontRef | null, 
+export type TitleStyle = { font?: FontRef | null, 
 /**
  * Font size, fraction of face radius.
  */
-size?: number | null, transform: TitleTransform | null, position: TitlePosition | null, };
+size?: number | null, transform?: TitleTransform | null, position?: TitlePosition | null, };

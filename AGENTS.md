@@ -233,6 +233,13 @@ from it — after changing the Rust model, run
 the regenerated files (CI fails the diff otherwise). The constants file is
 hand-mirrored and gated by the `generated_constants_ts_in_sync` test.
 
+The **TS engine owns presentation defaults and behavior**, not the schema:
+`style/families.ts` (renderer → family, built-in style defaults),
+`motion/presets.ts` (the six feel presets), `style/resolve.ts` (cascade +
+per-field provenance), `motion/step.ts` (the integrator). Renderers should
+draw from `ResolvedStyle`/`ResolvedMotion` only — never re-implement a
+fallback or read raw `StyleTokens` fields.
+
 ## INI File Format
 LibreTune uses standard ECU INI definition files. Structure:
 - `[MegaTune]` - Version info, signature, query command

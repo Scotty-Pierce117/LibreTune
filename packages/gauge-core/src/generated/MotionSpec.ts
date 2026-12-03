@@ -7,13 +7,22 @@ import type { SpikeSpec } from "./SpikeSpec";
  * Partial motion layer — how a gauge *moves*, merged by the cascade like
  * style tokens.
  */
-export type MotionSpec = { model: MotionModel | null, 
+export type MotionSpec = { 
+/**
+ * Named feel preset this gauge starts from (e.g. `"analog"`,
+ * `"racing"`). The resolver folds it underneath the gauge's explicit
+ * fields; unknown ids are ignored with a diagnostic, so user-defined
+ * presets can arrive later without a schema change.
+ */
+preset?: string | null, model?: MotionModel | null, 
 /**
  * EMA time constant in ms (model = ema).
  */
 tau_ms?: number | null, 
 /**
- * Spring stiffness (ωn², 1/s²). ~42 with damping 0.9 ≈ 250 ms settle.
+ * Spring stiffness (ωn², 1/s²). For a ~250 ms settle at
+ * `damping_ratio` 0.9 use 300 (ωn ≈ 17.3 rad/s); 42 gives the slow,
+ * heavy ~700 ms feel.
  */
 stiffness?: number | null, 
 /**

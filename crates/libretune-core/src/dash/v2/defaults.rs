@@ -35,11 +35,13 @@ fn default_ulid(tag: &str) -> String {
 }
 
 /// Motion feel used by default needle gauges: critically-damped spring,
-/// ~250 ms settle, falling slightly slower than it rises (car-like).
+/// ~250 ms settle (ωn² = 300, ζ = 0.9), falling slightly slower than it
+/// rises (car-like).
 fn analog_motion() -> MotionSpec {
     MotionSpec {
+        preset: Some("analog".into()),
         model: Some(MotionModel::Spring),
-        stiffness: Some(42.0),
+        stiffness: Some(300.0),
         damping_ratio: Some(0.9),
         fall_scale: Some(0.7),
         spike: Some(super::model::SpikeSpec {

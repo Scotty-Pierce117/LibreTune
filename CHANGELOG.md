@@ -13,6 +13,53 @@ relevant.
 
 ## [Unreleased]
 
+### 2026-12-02 — Gauge engine overhaul, Phase 2: cascade resolution, motion integrators, feel presets
+
+Third slice: the engine can now turn a partial gauge file into concrete
+rendering values and give it feel. Still additive — no renderer consumes
+the resolver yet (that's Phase 3), so nothing user-facing changes.
+
+#### Added
+- **Cascade resolver** (`packages/gauge-core/src/style/resolve.ts`) —
+  `resolveGauge` / `resolveStyle` / `resolveMotion` merge, least to most
+  specific: *family default → app default → dashboard default → motion
+  preset → gauge file → instance override*, and return **per-field
+  provenance** (`"palette.needle" -> "gauge"`) for the designer's
+  "overridden at" badges. Presets sit directly beneath the gauge's
+  explicit fields: a gauge that says `racing` still races when the app
+  default is `analog`.
+- **Concrete resolved models** (`style/types.ts`, `motion/types.ts`) —
+  `ResolvedStyle` (palette, face, bezel, ticks, labels, needle, readout,
+  title, zones, effects) and `ResolvedMotion` (per-element integrators
+  included). Renderers consume these; no `undefined` branching and no
+  per-painter fallbacks.
+- **Motion integrator** (`motion/step.ts`) — `stepMotion` with instant /
+  EMA / spring (semi-implicit Euler, substepped), asymmetry as time
+  dilation, deadband + jitter input filtering, slew clamp for every
+  model, background-tab gap clamping, `isSettled`/`settle`, and
+  `simulateMotion` (step-response samples, settle time, overshoot) — the
+  shared engine for tests today and the Motion tab's response graph in
+  Phase 4.
+- **Feel presets** (`motion/presets.ts`) — Instant · Responsive · Smooth ·
+  Analog · Heavy · Racing, each with a one-line description reused by the
+  designer tooltip and the future AI tool schema.
+- **Family defaults** (`style/families.ts`) — renderer id → family
+  (circular / bars / readout / timeseries / indicator) and the complete
+  built-in style/motion defaults per family, which are what every
+  unspecified gauge field resolves to.
+- 39 new unit tests: integrator behavior (frame-rate independence,
+  damping, overshoot, asymmetry, slew, deadband/jitter, determinism),
+  preset calibration (measured settle times/overshoot), cascade
+  precedence, provenance, element inheritance, unknown-preset handling.
+
+#### Changed
+- v2 model: `MotionSpec.preset` added (named feel reference); every
+  optional field now uses `skip_serializing_if` so files omit absent
+  values instead of writing nulls; the stiffness doc records the honest
+  calibration (stiffness 300 ≈ 250 ms to 2 % at ζ 0.9; 42 is the slow
+  ~700 ms feel). Default RPM gauge now uses 300 (was 42).
+- Regenerated the ts-rs bindings (optionality changes).
+
 ### 2026-12-02 — Gauge engine overhaul, Phase 1: v2 model, JSON format, schema + bindings
 
 Second slice of the gauge/dashboard overhaul: the new format's source of

@@ -4,7 +4,7 @@ import type { FontRef } from "./FontRef";
 /**
  * Tick-label typography and placement.
  */
-export type LabelStyle = { font: FontRef | null, 
+export type LabelStyle = { font?: FontRef | null, 
 /**
  * Font size, fraction of face radius.
  */

@@ -91,6 +91,36 @@ export {
   type RealtimeAccess,
 } from './painters';
 
+// --- motion engine (Phase 2: resolved motion + integrators) ---
+export {
+  stepMotion,
+  simulateMotion,
+  isSettled,
+  settle,
+  createMotionState,
+  MAX_FRAME_GAP_MS,
+} from './motion/step';
+export type { SimulationOptions, SimulationResult } from './motion/step';
+export type { MotionState, ResolvedElementMotion, ResolvedMotion } from './motion/types';
+export { FEEL_PRESETS, FAMILY_MOTION_DEFAULTS, feelPreset } from './motion/presets';
+export type { FeelPreset } from './motion/presets';
+
+// --- style + cascade (Phase 2: family defaults, presets, resolution) ---
+export { familyOfRenderer, RENDERER_FAMILY, FAMILY_STYLE_DEFAULTS } from './style/families';
+export type { GaugeFamily } from './style/families';
+export { resolveGauge, resolveStyle, resolveMotion } from './style/resolve';
+export type {
+  CascadeInput,
+  CascadeLayer,
+  LayerDefaults,
+  MotionDiagnostic,
+  Provenance,
+  ResolvedGauge,
+  ResolvedMotionResult,
+  ResolvedStyleResult,
+} from './style/resolve';
+export type { ResolvedFont, ResolvedPalette, ResolvedStyle } from './style/types';
+
 // --- drawing API (the target surface for all renderers) ---
 export type {
   DrawSink,

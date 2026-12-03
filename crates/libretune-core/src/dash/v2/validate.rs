@@ -338,6 +338,14 @@ fn validate_style(r: &mut ValidationReport, base: &str, tokens: &StyleTokens) {
 }
 
 fn validate_motion(r: &mut ValidationReport, base: &str, spec: &MotionSpec) {
+    if let Some(preset) = &spec.preset {
+        if preset.trim().is_empty() {
+            r.warning(
+                &format!("{base}.preset"),
+                "empty preset id is ignored (leave the field out instead)",
+            );
+        }
+    }
     if let Some(tau) = spec.tau_ms {
         if tau <= 0.0 {
             r.error(

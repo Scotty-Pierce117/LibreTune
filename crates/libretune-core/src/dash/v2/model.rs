@@ -235,6 +235,7 @@ pub struct Palette {
 #[serde(deny_unknown_fields, rename_all = "snake_case")]
 #[ts(export, export_to = "../../../packages/gauge-core/src/generated/")]
 pub struct FaceStyle {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub material: Option<FaceMaterial>,
     /// Corner rounding, fraction of half the short edge (0..0.5). Rect
     /// faces only; circular renderers ignore it.
@@ -264,6 +265,7 @@ pub enum FaceMaterial {
 #[serde(deny_unknown_fields, rename_all = "snake_case")]
 #[ts(export, export_to = "../../../packages/gauge-core/src/generated/")]
 pub struct BezelStyle {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub style: Option<BezelKind>,
     /// Bezel width, fraction of face radius.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -299,6 +301,7 @@ pub struct TickStyle {
     /// Major tick width, fraction of face radius.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub width: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub placement: Option<TickLabelPlacement>,
     /// Hide tick labels when the face is too small for them.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -318,6 +321,7 @@ pub enum TickLabelPlacement {
 #[serde(deny_unknown_fields, rename_all = "snake_case")]
 #[ts(export, export_to = "../../../packages/gauge-core/src/generated/")]
 pub struct LabelStyle {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub font: Option<FontRef>,
     /// Font size, fraction of face radius.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -331,6 +335,7 @@ pub struct LabelStyle {
 #[serde(deny_unknown_fields, rename_all = "snake_case")]
 #[ts(export, export_to = "../../../packages/gauge-core/src/generated/")]
 pub struct NeedleStyle {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub shape: Option<NeedleShape>,
     /// Needle length, fraction of face radius.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -371,6 +376,7 @@ pub enum NeedleShape {
 #[serde(deny_unknown_fields, rename_all = "snake_case")]
 #[ts(export, export_to = "../../../packages/gauge-core/src/generated/")]
 pub struct ReadoutStyle {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub font: Option<FontRef>,
     /// Font size, fraction of face radius (or short edge for bars).
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -387,6 +393,7 @@ pub struct ReadoutStyle {
     /// Units rendered inline after the value (false = below).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub unit_inline: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub align: Option<TextAlign>,
 }
 
@@ -404,11 +411,14 @@ pub enum TextAlign {
 #[serde(deny_unknown_fields, rename_all = "snake_case")]
 #[ts(export, export_to = "../../../packages/gauge-core/src/generated/")]
 pub struct TitleStyle {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub font: Option<FontRef>,
     /// Font size, fraction of face radius.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub size: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub transform: Option<TitleTransform>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub position: Option<TitlePosition>,
 }
 
@@ -499,11 +509,20 @@ pub struct FontRef {
 #[serde(deny_unknown_fields, rename_all = "snake_case")]
 #[ts(export, export_to = "../../../packages/gauge-core/src/generated/")]
 pub struct MotionSpec {
+    /// Named feel preset this gauge starts from (e.g. `"analog"`,
+    /// `"racing"`). The resolver folds it underneath the gauge's explicit
+    /// fields; unknown ids are ignored with a diagnostic, so user-defined
+    /// presets can arrive later without a schema change.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub preset: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub model: Option<MotionModel>,
     /// EMA time constant in ms (model = ema).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tau_ms: Option<f64>,
-    /// Spring stiffness (ωn², 1/s²). ~42 with damping 0.9 ≈ 250 ms settle.
+    /// Spring stiffness (ωn², 1/s²). For a ~250 ms settle at
+    /// `damping_ratio` 0.9 use 300 (ωn ≈ 17.3 rad/s); 42 gives the slow,
+    /// heavy ~700 ms feel.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub stiffness: Option<f64>,
     /// Damping ratio: 1.0 critically damped (car-like), < 1 overshoots.

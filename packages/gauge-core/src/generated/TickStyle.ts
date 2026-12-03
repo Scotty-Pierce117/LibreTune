@@ -17,7 +17,7 @@ length?: number | null,
 /**
  * Major tick width, fraction of face radius.
  */
-width?: number | null, placement: TickLabelPlacement | null, 
+width?: number | null, placement?: TickLabelPlacement | null, 
 /**
  * Hide tick labels when the face is too small for them.
  */
