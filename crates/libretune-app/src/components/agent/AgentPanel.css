@@ -545,6 +545,12 @@
 
 /* Proposals staged by external MCP clients */
 
+.staged-proposals {
+  margin-top: 0.75rem;
+  padding-top: 0.6rem;
+  border-top: 1px solid rgba(148, 163, 184, 0.2);
+}
+
 .proposal-staged-hint {
   margin: 0 0 0.35rem;
   font-size: 0.72rem;
