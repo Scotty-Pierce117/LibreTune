@@ -147,6 +147,31 @@ export {
   type TestSignalOptions,
 } from './host/testSignals';
 
+// --- sandbox foundation (Phase 5) ---
+export {
+  MAX_RENDERER_SOURCE_BYTES,
+  MAX_OPS_PER_FRAME,
+  RENDER_TIMEOUT_MS,
+  MAX_CONSECUTIVE_OVERRUNS,
+  RENDERER_API_VERSION,
+} from './sandbox/limits';
+export {
+  validatePainterSource,
+  FORBIDDEN_GLOBALS,
+  FORBIDDEN_MEMBERS,
+  type SandboxDiagnostic,
+  type SandboxValidation,
+} from './sandbox/validate';
+export { PAINTER_API_REFERENCE } from './sandbox/apiReference';
+export type {
+  SandboxRequest,
+  SandboxInitRequest,
+  SandboxRenderRequest,
+  SandboxRenderResponse,
+  SandboxInitResponse,
+  SandboxError,
+} from './sandbox/protocol';
+
 // --- drawing API (the target surface for all renderers) ---
 export type {
   DrawSink,

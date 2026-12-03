@@ -13,6 +13,37 @@ relevant.
 
 ## [Unreleased]
 
+### 2026-12-03 — Gauge engine overhaul, Phase 5 (in progress): sandbox foundation
+
+First slice of the custom-renderer phase: the pieces that must exist
+before any AI-authored or hand-written painter can be stored or run.
+
+#### Added
+- `validatePainterSource` (`packages/gauge-core/src/sandbox/validate.ts`) —
+  acorn AST validation of renderer scripts: classic-script only (no
+  import/export/dynamic import), rejects host/network/storage globals
+  (fetch, eval, Function, WebSocket, localStorage, document, globalThis,
+  timers, message passing, …), rejects reflection escape hatches
+  (`.constructor`, `.__proto__`, `.prototype`), enforces the 64 KB budget
+  and reports every diagnostic with line/column.
+- Sandbox budgets (`limits.ts`): source bytes, ops-per-frame,
+  render timeout, consecutive-overrun limit, API version — mirrored by
+  the Rust model constant.
+- Worker protocol types (`protocol.ts`): init/render requests and
+  rendered/error responses carrying a `DrawOp[]` stream.
+- `PAINTER_API_REFERENCE` — the `ltgauge-draw/1` reference text (Code tab
+  help panel now, AI prompt appendix later).
+- 10 new tests covering the validator (allowed drawing code, forbidden
+  globals with locations, eval/Function, reflection, syntax errors,
+  module syntax, timers, size budget, empty source).
+
+Remaining Phase-5 work: the worker executor itself (globals stripping,
+op budget enforcement, timeout + respawn), `GaugeHost` integration for
+custom renderers, the Code tab editor with live preview, and custom
+source in `GaugeStudio`.
+
+Verified: gauge-core typecheck/lint clean, 168/168 tests.
+
 ### 2026-12-03 — Gauge engine overhaul, Phase 4 (complete): defaults, bundles, layers, undo
 
 Completes the designer phase on top of the inspector/Studio commit.
