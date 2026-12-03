@@ -70,6 +70,15 @@ export class SandboxedRenderer implements SandboxRunner {
     reject: (reason: Error) => void;
     timer: ReturnType<typeof setTimeout>;
   } | null = null;
+  /**
+   * Serialization chain. The protocol allows one frame in flight, and the
+   * host can legitimately ask for a static and a dynamic frame in the same
+   * tick (e.g. right after a resize invalidates the static layer). Queueing
+   * those is correct; rejecting the second one used to fail the renderer
+   * outright and fall back to the built-in readout for the rest of the
+   * session.
+   */
+  private tail: Promise<void> = Promise.resolve();
   private disposed = false;
   private consecutiveOverruns = 0;
 
@@ -102,24 +111,40 @@ export class SandboxedRenderer implements SandboxRunner {
 
   // --- internals ----------------------------------------------------------
 
-  private async request(frame: SandboxFrame, phase: 'static' | 'dynamic'): Promise<DrawOp[]> {
+  private request(frame: SandboxFrame, phase: 'static' | 'dynamic'): Promise<DrawOp[]> {
     if (this.disposed) return Promise.reject(new Error('renderer disposed'));
+    const run = this.tail.then(() => this.execute(frame, phase));
+    // Keep the chain alive after a rejection: a failed frame must not poison
+    // every later frame.
+    this.tail = run.then(
+      () => undefined,
+      () => undefined,
+    );
+    return run;
+  }
+
+  private async execute(frame: SandboxFrame, phase: 'static' | 'dynamic'): Promise<DrawOp[]> {
+    if (this.disposed) throw new Error('renderer disposed');
     await this.ensureReady();
-    if (this.disposed) return Promise.reject(new Error('renderer disposed'));
+    if (this.disposed) throw new Error('renderer disposed');
 
     return new Promise<DrawOp[]>((resolve, reject) => {
       if (this.pending) {
-        // Serialized protocol: one frame in flight at a time.
+        // Unreachable while the chain holds; kept as a loud invariant rather
+        // than a silent lost frame.
         reject(new Error('a frame is already in flight'));
         return;
       }
+      // Static layers are drawn once and may be much heavier than a frame
+      // (a full dial face); dynamic frames keep the strict budget.
+      const budget = phase === 'static' ? this.timeoutMs * 4 : this.timeoutMs;
       const frameId = ++this.frameSeq;
       const timer = setTimeout(() => {
         this.pending = null;
         this.consecutiveOverruns += 1;
         this.killWorker();
-        reject(new Error(`renderer exceeded its ${this.timeoutMs} ms frame budget`));
-      }, this.timeoutMs);
+        reject(new Error(`renderer exceeded its ${budget} ms frame budget`));
+      }, budget);
 
       this.pending = {
         frameId,

@@ -13,6 +13,42 @@ relevant.
 
 ## [Unreleased]
 
+### 2026-12-03 — Gauge engine stability: sandbox serialization, retry, dashboard preview
+
+While building the LibreTech reference dash, two custom-renderer stability
+bugs surfaced and were fixed. A preview mode was added so a dash can be
+designed and reviewed without an ECU connection.
+
+#### Fixed
+- **Custom renderers no longer fall back permanently after a resize.**
+  `SandboxedRenderer` rejected a second frame with "a frame is already in
+  flight"; on a resize the host legitimately asks for a new static layer
+  while the previous dynamic frame is still in flight, so the rejection
+  tripped `failSandbox` and left every custom gauge on the built-in
+  readout until the app was reloaded. Requests are now serialized through
+  a promise chain (one frame in flight, in order) instead of rejected.
+- **Transient sandbox failures retry with backoff.** `GaugeHost` respawns
+  a failed runner after 1.2 s / 10 s / 15 s before latching the built-in
+  fallback, and clears the attempt counter after any successful frame. A
+  genuinely broken painter still settles on the fallback.
+- **Static layers get a larger budget.** `drawStatic` runs once per style
+  and size and can be much heavier than a frame (a full dial face); it now
+  gets 4x the dynamic budget. Dynamic frames keep the strict timeout.
+
+#### Added
+- **Dashboard preview values** — the Preview toggle in the dashboard
+  toolbar (`components/dashboard/previewValues.ts`) feeds each gauge a
+  deterministic, gently wobbling value for known channels (rpm, map,
+  coolant, mat, tps, advance, batteryVoltage, vss1, gear, …). Unknown
+  channels still read live data. This makes a design reviewable with no
+  ECU connected, and reproduced the reference values for the LibreTech
+  dash.
+- Tests: executor serializes a static + dynamic pair (both resolve, in
+  order); host recovers after a transient failure.
+
+Verified: gauge-core 180 tests (incl. new ones), app typecheck, frontend
+464/474 (same 10 pre-existing App.* failures).
+
 ### 2026-12-03 — Gauge engine overhaul, Phase 7: gauge tools over MCP
 
 External MCP clients can now see the gauge library and *stage* gauge or

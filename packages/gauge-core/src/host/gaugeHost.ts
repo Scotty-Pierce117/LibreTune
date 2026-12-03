@@ -66,6 +66,9 @@ export interface GaugeHostOptions {
 
 const DEFAULT_SAMPLE_MS = 100;
 const DEFAULT_HISTORY_LIMIT = 240;
+
+/** Failed sandbox starts are retried this many times before latching. */
+const MAX_SANDBOX_RESTARTS = 3;
 const SLOTS = ['needle', 'value', 'bar', 'zone'] as const;
 type Slot = (typeof SLOTS)[number];
 
@@ -107,6 +110,11 @@ export class GaugeHost {
   private sandboxRunner: SandboxRunner | null = null;
   private sandboxFailed = false;
   private sandboxErrorMessage: string | null = null;
+  /** Consecutive failed starts; a transient one is retried, a broken
+   * painter (or a renderer that keeps overrunning) is left on the built-in
+   * fallback until the gauge changes. */
+  private sandboxAttempts = 0;
+  private sandboxRetryAt = 0;
   private sandboxGeneration = 0;
   private sandboxStaticOps: DrawOp[] | null = null;
   private sandboxStaticOpsKey = '';
@@ -208,6 +216,20 @@ export class GaugeHost {
     const dt = this.lastNow === 0 ? 1000 / 60 : Math.min(nowMs - this.lastNow, 100);
     this.lastNow = nowMs;
 
+    // A sandbox failure is usually transient (a static/dynamic frame pair
+    // racing on resize). Retry a couple of times with backoff before leaving
+    // the gauge on its built-in fallback for good.
+    if (
+      this.sandboxFailed &&
+      this.hasCustomRenderer &&
+      this.sandboxAttempts <= MAX_SANDBOX_RESTARTS &&
+      nowMs >= this.sandboxRetryAt
+    ) {
+      this.sandboxFailed = false;
+      this.sandboxErrorMessage = null;
+      this.resolveLayers();
+    }
+
     const raw = this.readRaw();
     const { min, max } = this.gauge.data.range;
     const span = max - min;
@@ -257,6 +279,11 @@ export class GaugeHost {
   /** True when this gauge renders through the sandbox. */
   get usesSandbox(): boolean {
     return this.sandboxRunner !== null;
+  }
+
+  /** True when the gauge carries its own renderer source. */
+  private get hasCustomRenderer(): boolean {
+    return Boolean(this.gauge.renderer.source);
   }
 
   /** Resolver diagnostics (unknown preset/model, etc.). */
@@ -388,6 +415,7 @@ export class GaugeHost {
             if (generation !== this.sandboxGeneration) return;
             this.sandboxStaticOps = ops;
             this.sandboxStaticOpsKey = key;
+            this.sandboxAttempts = 0;
           })
           .catch((e) => this.failSandbox(e))
           .finally(() => {
@@ -409,6 +437,7 @@ export class GaugeHost {
         .then((ops) => {
           if (generation !== this.sandboxGeneration) return;
           this.sandboxDynamicOps = ops;
+          this.sandboxAttempts = 0;
         })
         .catch((e) => this.failSandbox(e))
         .finally(() => {
@@ -466,6 +495,9 @@ export class GaugeHost {
     this.teardownSandbox();
     this.sandboxFailed = true;
     this.sandboxErrorMessage = message;
+    this.sandboxAttempts += 1;
+    this.sandboxRetryAt =
+      this.lastNow + (this.sandboxAttempts === 1 ? 1200 : 5000 * this.sandboxAttempts);
   }
 
   /** Release sandbox workers and caches (call on unmount). */

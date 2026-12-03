@@ -26,6 +26,7 @@ import GaugeStudio from './GaugeStudio';
 import DefaultsStudio from './DefaultsStudio';
 import ChannelRemapDialog from './ChannelRemapDialog';
 import Inspector from './inspector/Inspector';
+import { previewValue } from './previewValues';
 import {
   buildBundle,
   findChannelMismatches,
@@ -126,6 +127,7 @@ export default function DashboardView({ isConnected = false }: DashboardViewProp
   const [selectedPath, setSelectedPath] = useState('');
   const [pageIndex, setPageIndex] = useState(0);
   const [designerMode, setDesignerMode] = useState(false);
+  const [previewValues, setPreviewValues] = useState(false);
   const [selectedGaugeId, setSelectedGaugeId] = useState<string | null>(null);
   const [selectedInstanceIndex, setSelectedInstanceIndex] = useState<number | null>(null);
   const [instanceEditing, setInstanceEditing] = useState<'gauge' | 'instance'>('gauge');
@@ -238,6 +240,18 @@ export default function DashboardView({ isConnected = false }: DashboardViewProp
     () => new Map((library?.gauges ?? []).map((g) => [g.gauge.id, g.gauge])),
     [library],
   );
+  // Preview providers, memoized by gauge id so the canvases are not rebuilt on
+  // every DashboardView render. Stable identity is what the GaugeHost effect
+  // keys on; a fresh closure per render would respawn the renderers.
+  const previewProviders = useMemo(() => {
+    if (!previewValues || !library) return null;
+    return new Map(
+      library.gauges.map(({ gauge }) => [
+        gauge.id,
+        () => previewValue(gauge.data.channel, performance.now()),
+      ]),
+    );
+  }, [previewValues, library]);
   const selectedGauge = selectedGaugeId ? (gaugesById.get(selectedGaugeId) ?? null) : null;
   const selectedInstance =
     selectedInstanceIndex != null && page ? (page.items[selectedInstanceIndex] ?? null) : null;
@@ -815,6 +829,14 @@ export default function DashboardView({ isConnected = false }: DashboardViewProp
         )}
         <button
           type="button"
+          className={previewValues ? 'dashboard-btn active' : 'dashboard-btn'}
+          onClick={() => setPreviewValues((v) => !v)}
+          title="Feed plausible synthetic values to every gauge (design review without an ECU)"
+        >
+          {previewValues ? 'Preview on' : 'Preview'}
+        </button>
+        <button
+          type="button"
           className={designerMode ? 'dashboard-btn active' : 'dashboard-btn'}
           onClick={() => {
             setDesignerMode((v) => !v);
@@ -891,6 +913,7 @@ export default function DashboardView({ isConnected = false }: DashboardViewProp
                   dashboardDefaults={dash.defaults ?? null}
                   appDefaults={appDefaults}
                   isConnected={isConnected}
+                  valueProvider={previewProviders?.get(gauge.id) ?? null}
                 />
               </div>
             );

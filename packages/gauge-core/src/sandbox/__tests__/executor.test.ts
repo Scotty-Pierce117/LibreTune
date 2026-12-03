@@ -159,21 +159,45 @@ describe('SandboxedRenderer', () => {
     runner.dispose();
   });
 
-  it('rejects a second frame while one is in flight', async () => {
+  it('serializes a static and a dynamic frame instead of rejecting one', async () => {
+    // The host can ask for both in the same tick (a resize invalidates the
+    // static layer while the previous dynamic frame is still in flight).
+    // Queueing them is the difference between a redraw and a dead renderer.
+    const answered: string[] = [];
     const runner = new SandboxedRenderer({
       source: 'x',
       api: 'ltgauge-draw/1',
-      timeoutMs: 50,
+      timeoutMs: 200,
       createWorker: () =>
         new FakeWorker((message, worker) => {
-          if (message.kind === 'init') (worker as FakeWorker).reply({ kind: 'init', ok: true });
-          // Renders hang (no response) so the first stays pending.
+          const self = worker as FakeWorker;
+          if (message.kind === 'init') {
+            self.reply({ kind: 'init', ok: true });
+            return;
+          }
+          const request = message as SandboxRenderRequest;
+          answered.push(request.phase);
+          // Answer on a later macrotask so both requests overlap in time.
+          setTimeout(() => {
+            if (self.terminated) return;
+            self.reply({
+              kind: 'rendered',
+              frameId: request.frameId,
+              ops: [],
+              elapsedMs: 1,
+            });
+          }, 10);
         }),
     });
-    const first = runner.renderDynamic(FRAME);
-    await expect(runner.renderDynamic(FRAME)).rejects.toThrow(/in flight/);
+
+    const [staticOps, dynamicOps] = await Promise.all([
+      runner.renderStatic(FRAME),
+      runner.renderDynamic(FRAME),
+    ]);
+    expect(staticOps).toEqual([]);
+    expect(dynamicOps).toEqual([]);
+    expect(answered).toEqual(['static', 'dynamic']);
     runner.dispose();
-    await expect(first).rejects.toThrow(/disposed/);
   });
 
   it('rejects after dispose', async () => {

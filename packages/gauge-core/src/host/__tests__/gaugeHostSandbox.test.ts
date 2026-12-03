@@ -129,6 +129,43 @@ describe('GaugeHost — custom renderers', () => {
     host.dispose();
   });
 
+  it('retries a transient sandbox failure instead of latching forever', async () => {
+    const main = stubCanvas();
+    let staticCalls = 0;
+    const runner = makeRunner({
+      renderStatic: vi.fn(async () => {
+        staticCalls += 1;
+        if (staticCalls === 1) throw new Error('transient race');
+        return STATIC_OPS;
+      }),
+    });
+    const host = new GaugeHost({
+      canvas: main,
+      gauge: customGauge('function drawStatic(){}function drawDynamic(){}'),
+      createSandboxRunner: () => runner,
+      createStaticCanvas: () => stubCanvas(),
+      valueProvider: () => 4000,
+    });
+    host.resize(100, 100, 1);
+
+    host.render(1000);
+    await flush();
+    host.render(1016);
+    await flush();
+    expect(host.sandboxError).toContain('transient race');
+
+    // Past the first backoff the host respawns the runner and redraws.
+    host.render(2400);
+    await flush();
+    host.render(2416);
+    await flush();
+    host.render(2432);
+
+    expect(host.sandboxError).toBeNull();
+    expect(staticCalls).toBeGreaterThanOrEqual(2);
+    host.dispose();
+  });
+
   it('reports sandbox state and disposes the runner', async () => {
     const main = stubCanvas();
     const runner = makeRunner();
