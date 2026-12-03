@@ -164,6 +164,16 @@ pub fn validate_gauge(g: &GaugeFile) -> ValidationReport {
     validate_style(&mut r, "style", &g.style);
     validate_motion(&mut r, "motion", &g.motion);
     validate_assets(&mut r, &g.assets);
+    if let Some(face) = &g.style.face {
+        if let Some(image) = &face.image {
+            if !g.assets.images.iter().any(|a| &a.id == image) {
+                r.error(
+                    "style.face.image",
+                    format!("asset id \"{image}\" is not in the gauge assets"),
+                );
+            }
+        }
+    }
 
     r
 }
@@ -629,6 +639,31 @@ mod tests {
     #[test]
     fn valid_gauge_passes() {
         let r = validate_gauge(&valid_gauge());
+        assert!(r.is_ok(), "unexpected findings: {:?}", r.errors);
+    }
+
+    #[test]
+    fn face_image_must_exist_in_the_gauge_assets() {
+        let mut g = valid_gauge();
+        g.style.face = Some(crate::dash::v2::model::FaceStyle {
+            image: Some("missing".into()),
+            ..Default::default()
+        });
+        let r = validate_gauge(&g);
+        assert!(
+            r.errors
+                .iter()
+                .any(|f| f.path == "style.face.image" && f.message.contains("missing")),
+            "{:?}",
+            r.errors
+        );
+
+        g.assets.images = vec![crate::dash::v2::model::ImageAsset {
+            id: "missing".into(),
+            kind: crate::dash::v2::model::ImageKind::Svg,
+            data: "PHN2Zy8+".into(),
+        }];
+        let r = validate_gauge(&g);
         assert!(r.is_ok(), "unexpected findings: {:?}", r.errors);
     }
 

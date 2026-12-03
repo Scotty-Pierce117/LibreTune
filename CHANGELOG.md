@@ -13,6 +13,33 @@ relevant.
 
 ## [Unreleased]
 
+### 2026-12-03 — Gauge face artwork (SVG/PNG) + borderless readouts
+
+#### Added
+- **`style.face.image` is now functional.** A gauge can embed artwork in
+  `assets.images` (new `svg` kind, alongside `png` / `gif`) and reference it
+  from its style. `GaugeHost` decodes the data URL once (cached by asset
+  id) and draws it into the largest centred square of the component,
+  beneath whatever the renderer emits — so built-in *and* sandboxed
+  renderers sit on top of it. Built-in dials stop painting their own face
+  when the token is set (`facePaint` returns `transparent`); custom
+  painters can check `ctx.style.face.image` and skip their face layer (the
+  LibreTech dial does).
+- Validation: `style.face.image` must name an asset in the gauge's own
+  `assets.images`; `ImageKind::Svg` added to the model and TS bindings.
+- Tests: host draws the artwork into the centred square, and draws nothing
+  when the token is absent or unresolved; validation rejects a dangling
+  face id.
+
+#### Changed
+- LibreTech readouts are fully plate-less: values, units and captions are
+  printed directly on the dial face with soft shadows. No panel fill, no
+  outline, no accent bar.
+- The LibreTech dial faces are now inline SVG artwork (radial face
+  gradient, 24 machined rings, specular sheen, vignette, inner disc) rather
+  than painter fills. The 1024-unit viewBox is sized so the 500-unit face
+  circle lines up with the painter's 0.488 × short-edge radius.
+
 ### 2026-12-03 — Dial clocking token (+ LibreTech reference pass)
 
 The reference dash exposed a missing piece of style vocabulary: where a

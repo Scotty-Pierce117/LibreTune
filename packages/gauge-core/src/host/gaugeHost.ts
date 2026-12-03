@@ -115,6 +115,11 @@ export class GaugeHost {
    * fallback until the gauge changes. */
   private sandboxAttempts = 0;
   private sandboxRetryAt = 0;
+
+  // Face artwork (`style.face.image`): decoded once and drawn under whatever
+  // the renderer emits, for built-in and custom renderers alike.
+  private faceImage: HTMLImageElement | null = null;
+  private faceImageId: string | null = null;
   private sandboxGeneration = 0;
   private sandboxStaticOps: DrawOp[] | null = null;
   private sandboxStaticOpsKey = '';
@@ -314,6 +319,7 @@ export class GaugeHost {
     this.motion = resolved.motion;
     this.diagnostics = resolved.diagnostics.map((d) => d.message);
     this.renderer = getRenderer(this.gauge.renderer.id) ?? FALLBACK_RENDERER;
+    this.prepareFaceImage();
 
     // Custom renderers execute in the sandbox; built-ins stay in-process.
     this.teardownSandbox();
@@ -364,6 +370,7 @@ export class GaugeHost {
     ctx.clearRect(0, 0, this.cssW, this.cssH);
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
+    this.drawFaceImage();
 
     const frame = this.frame(nowMs);
     if (this.sandboxRunner && !this.sandboxFailed) {
@@ -488,6 +495,43 @@ export class GaugeHost {
     if (this.sandboxDynamicOps.length > 0) {
       replayDrawOps(new CanvasSink(this.ctx), this.sandboxDynamicOps);
     }
+  }
+
+  // --- face artwork ---------------------------------------------------------
+
+  /**
+   * Resolve and decode `style.face.image` from the gauge's own assets.
+   *
+   * The image is drawn into the largest centred square of the component, so a
+   * square face illustration aligns with a circular renderer regardless of the
+   * gauge box's aspect. Renderers that honour `face.image` skip their own face
+   * fill, letting the artwork show through; the host draws it for built-in and
+   * sandboxed renderers alike.
+   */
+  private prepareFaceImage(): void {
+    const id = this.style.face.image;
+    if (id === this.faceImageId) return;
+    this.faceImageId = id;
+    this.faceImage = null;
+    if (!id || typeof Image === 'undefined') return;
+    const asset = this.gauge.assets?.images?.find((a) => a.id === id);
+    if (!asset) return;
+    const mime =
+      asset.kind === 'svg' ? 'image/svg+xml' : asset.kind === 'gif' ? 'image/gif' : 'image/png';
+    const img = new Image();
+    img.onload = () => {
+      if (this.faceImageId !== id) return;
+      this.faceImage = img;
+      this.invalidateStatic();
+    };
+    img.src = `data:${mime};base64,${asset.data}`;
+  }
+
+  private drawFaceImage(): void {
+    const img = this.faceImage;
+    if (!img || !img.complete || img.naturalWidth === 0) return;
+    const side = Math.min(this.cssW, this.cssH);
+    this.ctx.drawImage(img, (this.cssW - side) / 2, (this.cssH - side) / 2, side, side);
   }
 
   private failSandbox(reason: unknown): void {

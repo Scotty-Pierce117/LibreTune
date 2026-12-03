@@ -172,6 +172,9 @@ export function facePaint(
   h: number,
 ): PaintStyle {
   const { face, palette } = style;
+  // Face artwork is drawn by the host beneath whatever the renderer emits;
+  // the renderer must not paint over it.
+  if (face.image) return 'transparent';
   switch (face.material) {
     case 'gradient':
       return sink.createLinearGradient(x, y, x, y + h, [

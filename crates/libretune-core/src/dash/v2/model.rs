@@ -681,6 +681,9 @@ pub struct ImageAsset {
 pub enum ImageKind {
     Png,
     Gif,
+    /// Inline SVG document. Rendered as an image (no scripts, no external
+    /// references), so it scales cleanly at any gauge size.
+    Svg,
 }
 
 // ---------------------------------------------------------------------------
