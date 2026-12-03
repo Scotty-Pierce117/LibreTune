@@ -192,6 +192,35 @@ export default function DashboardView({ isConnected = false }: DashboardViewProp
     };
   }, []);
 
+  // Refresh the library when the post-processing commands write files
+  // (e.g. an applied AI gauge proposal or a bundle import from elsewhere).
+  useEffect(() => {
+    let unlisten: (() => void) | undefined;
+    (async () => {
+      try {
+        const { listen } = await import('@tauri-apps/api/event');
+        unlisten = await listen('gauge:library_changed', () => {
+          void (async () => {
+            try {
+              const lib = await invoke<LtLibrary>('lt_library');
+              setLibrary(lib);
+              setSelectedPath((prev) =>
+                lib.dashboards.some((d) => d.path === prev)
+                  ? prev
+                  : (lib.dashboards[0]?.path ?? ''),
+              );
+            } catch (e) {
+              setError(String(e));
+            }
+          })();
+        });
+      } catch {
+        // Not running under Tauri (tests) — nothing to listen to.
+      }
+    })();
+    return () => unlisten?.();
+  }, []);
+
   useEffect(() => {
     if (!selectedPath || !library) return;
     const name = library.dashboards.find((d) => d.path === selectedPath)?.name;

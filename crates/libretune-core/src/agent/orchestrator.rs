@@ -59,8 +59,11 @@ pub struct Proposal {
     pub reply: String,
     /// Why the turn ended (tool_calls / stop / length / ...).
     pub finish_reason: String,
-    /// Proposed actions, in the order the model emitted them.
+    /// Proposed tune actions, in the order the model emitted them.
     pub proposed: Vec<ProposedAction>,
+    /// Gauge/dashboard proposals (Ui tier), staged alongside tune actions.
+    #[serde(default)]
+    pub gauge_proposed: Vec<crate::agent::gauge::GaugeProposal>,
     /// Whether every proposed action passed validation.
     pub all_valid: bool,
     /// Model-reported token usage (when available).
@@ -161,6 +164,7 @@ pub async fn run_turn_observed(
 
     // Accumulators across rounds.
     let mut proposed: Vec<ProposedAction> = Vec::new();
+    let mut gauge_proposed: Vec<crate::agent::gauge::GaugeProposal> = Vec::new();
     let mut all_valid = true;
     let mut last_usage: Option<crate::llm::types::Usage> = None;
     let mut last_reply = String::new();
@@ -189,8 +193,21 @@ pub async fn run_turn_observed(
             .iter()
             .partition(|tc| tools::is_read_tool(&tc.name));
 
-        // Map propose calls into ProposedActions.
+        // Map propose calls into ProposedActions (tune) or GaugeProposals
+        // (gauge/dashboard, Ui tier).
         for tc in &proposes {
+            if tools::is_ui_tool(&tc.name) {
+                let proposal = crate::agent::gauge::proposal_from_tool(
+                    &tc.name,
+                    &tc.arguments,
+                    inputs.capability_tier,
+                );
+                if matches!(proposal.validation, ValidationResult::Failed { .. }) {
+                    all_valid = false;
+                }
+                gauge_proposed.push(proposal);
+                continue;
+            }
             let mapped = map_tool_call(tc, inputs, authority);
             if matches!(mapped.validation, ValidationResult::Failed { .. }) {
                 all_valid = false;
@@ -248,13 +265,14 @@ pub async fn run_turn_observed(
     }
 
     if let Some(obs) = observer {
-        obs.on_complete(proposed.len());
+        obs.on_complete(proposed.len() + gauge_proposed.len());
     }
 
     Ok(Proposal {
         reply: last_reply,
         finish_reason: finish_reason_str(&last_finish_reason),
         proposed,
+        gauge_proposed,
         all_valid,
         usage: last_usage,
     })

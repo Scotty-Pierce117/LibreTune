@@ -287,6 +287,10 @@ impl ReadToolExecutor for LiveReadExecutor {
                 | tools::tool_names::TUNE_HEALTH
                 | tools::tool_names::REALTIME_SNAPSHOT
                 | tools::tool_names::QUERY_DATALOG
+                | tools::tool_names::LIST_GAUGES
+                | tools::tool_names::READ_GAUGE
+                | tools::tool_names::READ_DASHBOARD
+                | tools::tool_names::DESCRIBE_RENDERER
         )
     }
 
@@ -324,8 +328,150 @@ impl ReadToolExecutor for LiveReadExecutor {
             }
             tools::tool_names::REALTIME_SNAPSHOT => self.exec_realtime_snapshot().await,
             tools::tool_names::QUERY_DATALOG => self.exec_query_datalog(arguments).await,
+            tools::tool_names::LIST_GAUGES => self.exec_list_gauges(),
+            tools::tool_names::READ_GAUGE => self.exec_read_gauge(arguments),
+            tools::tool_names::READ_DASHBOARD => self.exec_read_dashboard(arguments),
+            tools::tool_names::DESCRIBE_RENDERER => self.exec_describe_renderer(arguments),
             _ => json_err(&format!("unhandled read tool '{tool_name}'")),
         }
+    }
+}
+
+impl LiveReadExecutor {
+    // --- gauge/dashboard read tools (Ui tier) ------------------------------
+
+    fn gauges_dir(&self) -> std::path::PathBuf {
+        crate::paths::get_dashboards_dir(&self.app).join("gauges")
+    }
+
+    fn read_gauge_files(&self) -> Vec<libretune_core::dash::v2::model::GaugeFile> {
+        let mut out = Vec::new();
+        let Ok(entries) = std::fs::read_dir(self.gauges_dir()) else {
+            return out;
+        };
+        for entry in entries.flatten() {
+            let path = entry.path();
+            if path.extension().and_then(|e| e.to_str()) != Some("ltgauge") {
+                continue;
+            }
+            if let Ok(gauge) = libretune_core::dash::v2::read_gauge_file(&path) {
+                out.push(gauge);
+            }
+        }
+        out.sort_by(|a, b| a.name.cmp(&b.name));
+        out
+    }
+
+    fn exec_list_gauges(&self) -> String {
+        let gauges = self.read_gauge_files();
+        let entries: Vec<serde_json::Value> = gauges
+            .iter()
+            .map(|g| {
+                serde_json::json!({
+                    "id": g.id,
+                    "name": g.name,
+                    "renderer": g.renderer.id,
+                    "custom": g.renderer.source.is_some(),
+                    "channel": g.data.channel,
+                    "units": g.data.units,
+                    "range": [g.data.range.min, g.data.range.max],
+                })
+            })
+            .collect();
+        serde_json::json!({ "count": entries.len(), "gauges": entries }).to_string()
+    }
+
+    fn exec_read_gauge(&self, arguments: &str) -> String {
+        let id = json_str_field(arguments, "id");
+        let name = json_str_field(arguments, "name");
+        let gauges = self.read_gauge_files();
+        let found = gauges.iter().find(|g| {
+            id.as_deref().map(|i| g.id == i).unwrap_or(false)
+                || name
+                    .as_deref()
+                    .map(|n| g.name.eq_ignore_ascii_case(n))
+                    .unwrap_or(false)
+        });
+        match found {
+            Some(g) => serde_json::to_string(g)
+                .unwrap_or_else(|e| json_err(&format!("could not serialise gauge: {e}"))),
+            None => json_err("no gauge matched the given id/name (call list_gauges first)"),
+        }
+    }
+
+    fn exec_read_dashboard(&self, arguments: &str) -> String {
+        let name = json_str_field(arguments, "name");
+        let dir = crate::paths::get_dashboards_dir(&self.app);
+        let mut dashes = Vec::new();
+        if let Ok(entries) = std::fs::read_dir(&dir) {
+            for entry in entries.flatten() {
+                let path = entry.path();
+                if path.extension().and_then(|e| e.to_str()) != Some("ltdash") {
+                    continue;
+                }
+                if let Ok(dash) = libretune_core::dash::v2::read_dash_file(&path) {
+                    dashes.push((path, dash));
+                }
+            }
+        }
+        dashes.sort_by(|a, b| a.1.name.cmp(&b.1.name));
+
+        match name {
+            Some(n) => match dashes.iter().find(|(_, d)| d.name.eq_ignore_ascii_case(&n)) {
+                Some((_, dash)) => serde_json::to_string(dash)
+                    .unwrap_or_else(|e| json_err(&format!("could not serialise dashboard: {e}"))),
+                None => json_err("no dashboard matched the given name"),
+            },
+            None => {
+                let entries: Vec<serde_json::Value> = dashes
+                    .iter()
+                    .map(|(path, d)| {
+                        serde_json::json!({
+                            "name": d.name,
+                            "pages": d.pages.iter().map(|p| serde_json::json!({
+                                "name": p.name,
+                                "gauges": p.items.len(),
+                            })).collect::<Vec<_>>(),
+                            "gauge_count": d.pages.iter().map(|p| p.items.len()).sum::<usize>(),
+                            "path": path.file_name().and_then(|f| f.to_str()).unwrap_or_default(),
+                        })
+                    })
+                    .collect();
+                serde_json::json!({ "count": entries.len(), "dashboards": entries }).to_string()
+            }
+        }
+    }
+
+    fn exec_describe_renderer(&self, arguments: &str) -> String {
+        const RENDERERS: &[(&str, &str, &str)] = &[
+            ("analog-dial", "circular", "Classic 270° dial: metallic bezel, ticks + labels, gradient needle, value plate. Honours palette, face, bezel, ticks, labels, needle, readout, title, zones, effects."),
+            ("tach", "circular", "Analog dial with a redline band drawn from data.crit. Same tokens as analog-dial."),
+            ("arc-sweep", "circular", "Open 270° arc that fills to the value; value in the centre. Tokens: palette, needle (arc colour/glow), readout, title, labels."),
+            ("round", "circular", "Full 360° ring gauge with a centre readout."),
+            ("fuel-meter", "circular", "Wide 220° arc with E/F end labels; low-side thresholds colour it."),
+            ("h-bar", "bars", "Horizontal track with fill, threshold marks, min/max labels, value text."),
+            ("v-bar", "bars", "Vertical track variant of h-bar."),
+            ("segmented-bar", "bars", "Horizontal bar drawn as discrete LEDs; seg count from ticks.major."),
+            ("digital-readout", "readout", "Large numeric readout with optional plate, units and threshold colouring."),
+            ("trend", "timeseries", "Line chart with area fill and a live dot; uses realtime history."),
+            ("histogram", "timeseries", "Distribution of recent samples with a current-value marker."),
+            ("led", "indicator", "Boolean lamp: on above the range midpoint, with glow and label."),
+        ];
+
+        let id = json_str_field(arguments, "id");
+        let entries: Vec<serde_json::Value> = RENDERERS
+            .iter()
+            .filter(|(rid, _, _)| id.as_deref().map(|i| i == *rid).unwrap_or(true))
+            .map(|(rid, family, description)| {
+                serde_json::json!({
+                    "id": rid,
+                    "family": family,
+                    "description": description,
+                    "note": "Custom renderers may use any id when they carry renderer.source written against ltgauge-draw/1.",
+                })
+            })
+            .collect();
+        serde_json::json!({ "count": entries.len(), "renderers": entries }).to_string()
     }
 }
 
@@ -1502,4 +1648,195 @@ mod tests {
         push_drift_warning(&mut warnings, &z, "veTable1", &[0, 1], &actions);
         assert!(warnings.is_empty());
     }
+}
+
+// ---------------------------------------------------------------------------
+// Gauge/dashboard proposal application
+// ---------------------------------------------------------------------------
+
+/// Result of applying one gauge/dashboard proposal.
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct GaugeApplyResult {
+    pub applied: bool,
+    /// File written (empty on failure).
+    pub path: String,
+    pub error: Option<String>,
+}
+
+/// Apply one staged gauge/dashboard proposal.
+///
+/// Re-validates the document (never trusts the model's own validation),
+/// writes it into the dashboards library — replacing the file with the same
+/// gauge id / dashboard name when one exists — and emits
+/// `gauge:library_changed` so an open designer reloads.
+#[tauri::command]
+pub async fn agent_apply_gauge_proposal(
+    app: tauri::AppHandle,
+    proposal: libretune_core::agent::gauge::GaugeProposal,
+) -> Result<GaugeApplyResult, String> {
+    use libretune_core::agent::gauge::GaugeProposalKind;
+    use libretune_core::dash::v2;
+    use tauri::Emitter;
+
+    let dashboards_dir = crate::paths::get_dashboards_dir(&app);
+    let gauges_dir = dashboards_dir.join("gauges");
+    std::fs::create_dir_all(&gauges_dir).map_err(|e| e.to_string())?;
+
+    let outcome: Result<String, String> = (|| match proposal.kind {
+        GaugeProposalKind::Gauge => {
+            let gauge = proposal
+                .gauge
+                .ok_or_else(|| "proposal carries no gauge document".to_string())?;
+            let report = v2::validate_gauge(&gauge);
+            if !report.is_ok() {
+                return Err(format!(
+                    "validation failed: {}",
+                    report
+                        .errors
+                        .iter()
+                        .map(|f| format!("{}: {}", f.path, f.message))
+                        .collect::<Vec<_>>()
+                        .join("; ")
+                ));
+            }
+            let path = match find_gauge_path(&gauges_dir, &gauge.id) {
+                Some(p) => p,
+                None => unique_file_path(&gauges_dir, &gauge.name, "ltgauge"),
+            };
+            v2::write_gauge_file(&path, &gauge).map_err(|e| e.to_string())?;
+            Ok(path.to_string_lossy().to_string())
+        }
+        GaugeProposalKind::PainterCode => {
+            let gauge_id = proposal
+                .gauge_id
+                .clone()
+                .ok_or_else(|| "proposal carries no gauge_id".to_string())?;
+            let source = proposal
+                .painter_source
+                .clone()
+                .ok_or_else(|| "proposal carries no painter source".to_string())?;
+            let path = find_gauge_path(&gauges_dir, &gauge_id)
+                .ok_or_else(|| format!("gauge '{gauge_id}' is not in the library"))?;
+            let mut gauge = v2::read_gauge_file(&path).map_err(|e| e.to_string())?;
+            gauge.renderer.source = Some(source);
+            gauge.renderer.api = Some(
+                proposal
+                    .painter_api
+                    .clone()
+                    .unwrap_or_else(|| v2::RENDERER_API.to_string()),
+            );
+            let report = v2::validate_gauge(&gauge);
+            if !report.is_ok() {
+                return Err(format!(
+                    "validation failed: {}",
+                    report
+                        .errors
+                        .iter()
+                        .map(|f| format!("{}: {}", f.path, f.message))
+                        .collect::<Vec<_>>()
+                        .join("; ")
+                ));
+            }
+            v2::write_gauge_file(&path, &gauge).map_err(|e| e.to_string())?;
+            Ok(path.to_string_lossy().to_string())
+        }
+        GaugeProposalKind::DashboardLayout => {
+            let dashboard = proposal
+                .dashboard
+                .ok_or_else(|| "proposal carries no dashboard document".to_string())?;
+            let report = v2::validate_dash(&dashboard);
+            if !report.is_ok() {
+                return Err(format!(
+                    "validation failed: {}",
+                    report
+                        .errors
+                        .iter()
+                        .map(|f| format!("{}: {}", f.path, f.message))
+                        .collect::<Vec<_>>()
+                        .join("; ")
+                ));
+            }
+            let path = match find_dash_path(&dashboards_dir, &dashboard.name) {
+                Some(p) => p,
+                None => unique_file_path(&dashboards_dir, &dashboard.name, "ltdash"),
+            };
+            v2::write_dash_file(&path, &dashboard).map_err(|e| e.to_string())?;
+            Ok(path.to_string_lossy().to_string())
+        }
+    })();
+
+    match outcome {
+        Ok(path) => {
+            let _ = app.emit("gauge:library_changed", &path);
+            Ok(GaugeApplyResult {
+                applied: true,
+                path,
+                error: None,
+            })
+        }
+        Err(error) => Ok(GaugeApplyResult {
+            applied: false,
+            path: String::new(),
+            error: Some(error),
+        }),
+    }
+}
+
+/// Find a `.ltgauge` file whose gauge id matches.
+fn find_gauge_path(dir: &std::path::Path, id: &str) -> Option<std::path::PathBuf> {
+    let entries = std::fs::read_dir(dir).ok()?;
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if path.extension().and_then(|e| e.to_str()) != Some("ltgauge") {
+            continue;
+        }
+        if let Ok(gauge) = libretune_core::dash::v2::read_gauge_file(&path) {
+            if gauge.id == id {
+                return Some(path);
+            }
+        }
+    }
+    None
+}
+
+/// Find a `.ltdash` file whose dashboard name matches (case-insensitive).
+fn find_dash_path(dir: &std::path::Path, name: &str) -> Option<std::path::PathBuf> {
+    let entries = std::fs::read_dir(dir).ok()?;
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if path.extension().and_then(|e| e.to_str()) != Some("ltdash") {
+            continue;
+        }
+        if let Ok(dash) = libretune_core::dash::v2::read_dash_file(&path) {
+            if dash.name.eq_ignore_ascii_case(name) {
+                return Some(path);
+            }
+        }
+    }
+    None
+}
+
+/// Collision-free `<slug>.<ext>` inside `dir`.
+fn unique_file_path(dir: &std::path::Path, name: &str, ext: &str) -> std::path::PathBuf {
+    let mut base = String::with_capacity(name.len());
+    for ch in name.chars() {
+        if ch.is_ascii_alphanumeric() {
+            base.push(ch.to_ascii_lowercase());
+        } else if !base.ends_with('-') {
+            base.push('-');
+        }
+    }
+    let slug = base.trim_matches('-').to_string();
+    let slug = if slug.is_empty() {
+        "gauge".to_string()
+    } else {
+        slug
+    };
+    let mut candidate = dir.join(format!("{slug}.{ext}"));
+    let mut n = 2;
+    while candidate.exists() {
+        candidate = dir.join(format!("{slug}-{n}.{ext}"));
+        n += 1;
+    }
+    candidate
 }

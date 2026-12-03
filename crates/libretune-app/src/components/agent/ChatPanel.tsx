@@ -16,6 +16,7 @@ import type {
   LlmUsage,
   Proposal,
   ProposedAction,
+  GaugeProposal,
   SerializedMessage,
 } from '../../types/agent';
 import './AgentPanel.css';
@@ -23,7 +24,7 @@ import './AgentPanel.css';
 export interface ChatPanelProps {
   status: AgentStatus | null;
   /** When the assistant proposes changes, hand them to the review queue. */
-  onProposals: (proposed: ProposedAction[]) => void;
+  onProposals: (proposed: ProposedAction[], gaugeProposed: GaugeProposal[]) => void;
   /** Token usage for each completed turn (cost transparency). */
   onUsage?: (usage: LlmUsage) => void;
   /** System prompt describing current ECU/tune context. */
@@ -158,7 +159,7 @@ export function ChatPanel({
         onUsage?.(proposal.usage);
       }
       if (proposal.proposed.length > 0) {
-        onProposals(proposal.proposed);
+        onProposals(proposal.proposed, proposal.gauge_proposed ?? []);
       }
     } catch (e) {
       const errStr = String(e);

@@ -9,17 +9,22 @@
  */
 import { useState } from 'react';
 import { invoke } from '@tauri-apps/api/core';
+import { validatePainterSource } from '@libretune/gauge-core';
 import { Button } from '../common';
 import type {
   AgentAction,
   ApplyProposalsResponse,
+  GaugeProposal,
+  GaugeApplyResult,
   ProposedAction,
 } from '../../types/agent';
 import './AgentPanel.css';
 
 export interface ProposalQueueProps {
-  /** Proposed actions currently awaiting review. */
+  /** Proposed tune actions currently awaiting review. */
   proposed: ProposedAction[];
+  /** Proposed gauge/dashboard changes (Ui tier). */
+  gaugeProposed?: GaugeProposal[];
   /** Clear the queue (after applying / dismissing). */
   onClear: () => void;
   /** Notified when items are applied (so the parent can refresh views / report). */
@@ -57,7 +62,7 @@ function tierLabel(tier: ProposedAction['safety_tier']): string {
   }
 }
 
-export function ProposalQueue({ proposed, onClear, onApplied }: ProposalQueueProps) {
+export function ProposalQueue({ proposed, gaugeProposed = [], onClear, onApplied }: ProposalQueueProps) {
   // Track per-item accepted/rejected state by index. An item not in the map
   // is still undecided.
   const [decisions, setDecisions] = useState<Record<number, boolean>>({});
@@ -95,16 +100,21 @@ export function ProposalQueue({ proposed, onClear, onApplied }: ProposalQueuePro
     }
   };
 
-  if (proposed.length === 0) {
+  if (proposed.length === 0 && gaugeProposed.length === 0) {
     return (
       <div className="proposal-queue-empty">
-        No proposed changes. Ask the assistant to tune or configure something.
+        No proposed changes. Ask the assistant to tune, configure, or design a gauge.
       </div>
     );
   }
 
   return (
     <div className="proposal-queue">
+      {gaugeProposed.length > 0 && (
+        <GaugeProposalList items={gaugeProposed} onApplied={() => onClear()} />
+      )}
+      {proposed.length > 0 && (
+        <>
       <div className="proposal-queue-header">
         <span className="proposal-queue-title">
           Proposed changes ({proposed.length})
@@ -209,6 +219,142 @@ export function ProposalQueue({ proposed, onClear, onApplied }: ProposalQueuePro
             : `Stage ${acceptCount} accepted change${acceptCount === 1 ? '' : 's'} (does not burn)`}
         </Button>
       </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Gauge/dashboard proposals (Ui capability tier).
+ *
+ * Applied individually through `agent_apply_gauge_proposal`, which
+ * re-validates the document and writes it into the dashboards library.
+ * Custom painter source is statically validated again here (the app's
+ * validator) before the button enables.
+ */
+function GaugeProposalList({
+  items,
+  onApplied,
+}: {
+  items: GaugeProposal[];
+  onApplied?: (message: string) => void;
+}) {
+  const [applied, setApplied] = useState<Record<number, string>>({});
+  const [errors, setErrors] = useState<Record<number, string>>({});
+  const [busy, setBusy] = useState<number | null>(null);
+
+  const apply = async (index: number) => {
+    setBusy(index);
+    setErrors((prev) => ({ ...prev, [index]: '' }));
+    try {
+      const result = await invoke<GaugeApplyResult>('agent_apply_gauge_proposal', {
+        proposal: items[index],
+      });
+      if (result.applied) {
+        setApplied((prev) => ({ ...prev, [index]: result.path }));
+        onApplied?.(`Applied "${items[index].title}"`);
+      } else {
+        setErrors((prev) => ({ ...prev, [index]: result.error ?? 'apply failed' }));
+      }
+    } catch (e) {
+      setErrors((prev) => ({ ...prev, [index]: String(e) }));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const sourceCheck = (p: GaugeProposal): string | null => {
+    if (p.kind !== 'painter_code' || !p.painter_source) return null;
+    const result = validatePainterSource(p.painter_source);
+    if (result.ok) return null;
+    return result.diagnostics
+      .map((d) => `${d.line != null ? `L${d.line}:${d.column ?? 0} ` : ''}${d.message}`)
+      .join('; ');
+  };
+
+  return (
+    <div className="gauge-proposals">
+      <div className="gauge-proposals-title">
+        Gauge &amp; dashboard changes ({items.length})
+      </div>
+      <ul className="proposal-list">
+        {items.map((p, i) => {
+          const failed = p.validation.status === 'failed';
+          const sourceError = sourceCheck(p);
+          const done = applied[i];
+          return (
+            <li key={i} className={`proposal-item${done ? ' accepted' : ''}`}>
+              <div className="proposal-item-main">
+                <span className="proposal-kind-badge">
+                  {p.kind === 'gauge'
+                    ? 'Gauge'
+                    : p.kind === 'painter_code'
+                      ? 'Renderer code'
+                      : 'Dashboard'}
+                </span>
+                <span className="proposal-item-label">{p.title}</span>
+              </div>
+
+              {p.reason && <div className="proposal-item-reason">{p.reason}</div>}
+
+              {failed ? (
+                <div className="proposal-item-errors">
+                  {p.validation.status === 'failed' &&
+                    p.validation.errors.map((e, j) => <div key={j}>• {e}</div>)}
+                </div>
+              ) : (
+                p.validation.status === 'ok' &&
+                p.validation.warnings.length > 0 && (
+                  <div className="proposal-item-warnings">
+                    {p.validation.warnings.map((w, j) => (
+                      <div key={j}>• {w}</div>
+                    ))}
+                  </div>
+                )
+              )}
+
+              {p.painter_source && (
+                <details className="gauge-proposal-code">
+                  <summary>Renderer source ({p.painter_source.length} bytes)</summary>
+                  <pre>{p.painter_source}</pre>
+                </details>
+              )}
+              {p.dashboard != null && (
+                <details className="gauge-proposal-code">
+                  <summary>Dashboard JSON</summary>
+                  <pre>{JSON.stringify(p.dashboard, null, 2)}</pre>
+                </details>
+              )}
+              {p.gauge != null && (
+                <details className="gauge-proposal-code">
+                  <summary>Gauge JSON</summary>
+                  <pre>{JSON.stringify(p.gauge, null, 2)}</pre>
+                </details>
+              )}
+
+              {sourceError && (
+                <div className="proposal-item-errors">
+                  <div>• static validation failed: {sourceError}</div>
+                </div>
+              )}
+              {errors[i] && <div className="proposal-item-errors">• {errors[i]}</div>}
+              {done && <div className="proposal-item-warnings">• Written to {done}</div>}
+
+              <div className="proposal-item-buttons">
+                <Button
+                  variant="primary"
+                  size="sm"
+                  disabled={!!done || failed || busy === i || !!sourceError}
+                  onClick={() => void apply(i)}
+                >
+                  {done ? 'Applied' : busy === i ? 'Applying…' : 'Apply'}
+                </Button>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
     </div>
   );
 }

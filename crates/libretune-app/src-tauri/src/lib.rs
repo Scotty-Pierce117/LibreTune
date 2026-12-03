@@ -46,8 +46,8 @@ use commands::afr_delay_test::{
     abort_afr_delay_test, clear_afr_delay_samples, get_afr_delay_table, run_afr_delay_test,
 };
 use commands::agent::{
-    agent_apply_proposals, agent_delete_chat, agent_list_chats, agent_load_chat, agent_save_chat,
-    agent_send_message, agent_status, agent_stop,
+    agent_apply_gauge_proposal, agent_apply_proposals, agent_delete_chat, agent_list_chats,
+    agent_load_chat, agent_save_chat, agent_send_message, agent_status, agent_stop,
 };
 use commands::annotations::{
     delete_annotation, get_all_annotations, get_annotation, get_table_annotations, set_annotation,
@@ -492,6 +492,7 @@ pub fn run() {
             commands::chatgpt::chatgpt_models,
             agent_send_message,
             agent_apply_proposals,
+            agent_apply_gauge_proposal,
             agent_stop,
             agent_list_chats,
             agent_load_chat,

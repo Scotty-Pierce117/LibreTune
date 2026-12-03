@@ -23,6 +23,7 @@
 
 pub mod apply;
 pub mod context;
+pub mod gauge;
 pub mod orchestrator;
 pub mod safety;
 pub mod summarize;

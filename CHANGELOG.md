@@ -13,6 +13,57 @@ relevant.
 
 ## [Unreleased]
 
+### 2026-12-03 — Gauge engine overhaul, Phase 6: AI gauge/dashboard design + Ui tier
+
+The assistant can now inspect and design gauges and dashboards, alongside
+(but independently of) tune editing.
+
+#### Added
+- **`Ui` capability tier** — sibling of `Tune` under `Read`
+  (`Read ⊂ {Ui, Tune} ⊂ Config`). `ui` grants the gauge/dashboard
+  read + propose tools and *not* table/constant proposals; `config`
+  grants everything. Tier parsing is case/whitespace-normalised; unknown
+  values still collapse to `Read`. Settings gains a "Gauges" option.
+- **Read tools** implemented against the dashboards library:
+  `list_gauges`, `read_gauge` (full `.ltgauge` by id/name),
+  `read_dashboard` (list or one `.ltdash`), `describe_renderer` (the 12
+  built-ins with family + token notes).
+- **Propose tools**: `propose_gauge` (full `.ltgauge`, typed parse +
+  semantic validation with field paths), `propose_painter_code`
+  (`gauge_id` + source, budget/API checks; the app re-validates the AST
+  before applying), `propose_dashboard_layout` (full `.ltdash`,
+  validated). Gauge proposals travel beside tune proposals in the same
+  `Proposal` payload (`gauge_proposed`), each with kind/title/validation/
+  warnings/reason.
+- **Apply path**: `agent_apply_gauge_proposal` re-validates server-side,
+  writes the gauge/dashboard into the library (replacing by gauge id or
+  dashboard name, else a collision-free file), and emits
+  `gauge:library_changed` so an open designer reloads.
+- **Review queue UI** renders gauge/dashboard proposals with JSON/code
+  previews, warning + error lists, per-item Apply, and a second static
+  AST validation of painter source before the button enables.
+- **System prompt appendix** (built in the frontend, sent with every
+  turn): the gauge JSON shape, style/motion token vocabulary, preset and
+  renderer names, and the full `ltgauge-draw/1` API reference — models
+  are handed the exact schema the validator enforces.
+- Tests: tier/catalogue matrix updates (Ui grants gauge tools, not tune;
+  Tune grants no gauge tools; Config unfiltered), gauge-proposal
+  validation (ranges, unknown renderers, painter budget/API, dashboard
+  layouts), tier gate rejection below Ui.
+
+#### Notes
+- MCP exposure of the new read/propose tools remains Phase 7 (read tools
+  can be published immediately; proposes need the backend proposal
+  store).
+- Applying a proposal overwrites the in-memory library with the on-disk
+  state (the `gauge:library_changed` reload); unsaved designer edits in
+  another tab are not merged.
+
+Verified: core 50 agent tests + full suite green except the pre-existing
+`calibration_protocol` failure; app typecheck/lint clean, 458/468 (same
+10 pre-existing failures), production build succeeds; Rust clippy/fmt
+clean.
+
 ### 2026-12-03 — Gauge engine overhaul, Phase 5 (complete): sandboxed custom renderers + Code tab
 
 Custom renderers now actually run — validated, sandboxed, budgeted, and

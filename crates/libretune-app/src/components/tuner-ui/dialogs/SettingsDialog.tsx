@@ -108,7 +108,7 @@ export function SettingsDialog({ isOpen, onClose, theme, onThemeChange, onSettin
   const [aiBaseUrl, setAiBaseUrl] = useState('');
   const [aiApiKey, setAiApiKey] = useState('');
   const [aiModel, setAiModel] = useState('');
-  const [aiCapabilityTier, setAiCapabilityTier] = useState<'read' | 'tune' | 'config'>('read');
+  const [aiCapabilityTier, setAiCapabilityTier] = useState<'read' | 'ui' | 'tune' | 'config'>('read');
   // Auto-reconnect setting: whether to automatically sync & reconnect after controller commands
   const [autoReconnectAfterControllerCommand, setAutoReconnectAfterControllerCommand] = useState<boolean>(true);
   const [autoReconnectAfterFirmware, setAutoReconnectAfterFirmware] = useState<boolean>(true);
@@ -1239,11 +1239,12 @@ export function SettingsDialog({ isOpen, onClose, theme, onThemeChange, onSettin
               <select
                 id={id}
                 value={aiCapabilityTier}
-                onChange={(e) => setAiCapabilityTier(e.target.value as 'read' | 'tune' | 'config')}
+                onChange={(e) => setAiCapabilityTier(e.target.value as 'read' | 'ui' | 'tune' | 'config')}
               >
                 <option value="read">Read — inspect and diagnose only</option>
+                <option value="ui">Gauges — read + propose gauge/dashboard design (no tune edits)</option>
                 <option value="tune">Tune — read + propose table edits</option>
-                <option value="config">Config — tune + propose constant changes</option>
+                <option value="config">Config — everything (gauges + tune + constants)</option>
               </select>
             )}
           </FormField>

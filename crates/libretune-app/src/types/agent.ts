@@ -68,8 +68,33 @@ export interface Proposal {
   reply: string;
   finish_reason: string;
   proposed: ProposedAction[];
+  /** Gauge/dashboard proposals (Ui capability tier). */
+  gauge_proposed?: GaugeProposal[];
   all_valid: boolean;
   usage: LlmUsage | null;
+}
+
+/** Gauge/dashboard proposal kinds (mirrors Rust `GaugeProposalKind`). */
+export type GaugeProposalKind = 'gauge' | 'painter_code' | 'dashboard_layout';
+
+/** One staged gauge/dashboard change (mirrors Rust `GaugeProposal`). */
+export interface GaugeProposal {
+  kind: GaugeProposalKind;
+  title: string;
+  gauge: unknown | null;
+  dashboard: unknown | null;
+  gauge_id: string | null;
+  painter_source: string | null;
+  painter_api: string | null;
+  validation: ValidationResult;
+  reason: string | null;
+}
+
+/** Result of applying one gauge/dashboard proposal. */
+export interface GaugeApplyResult {
+  applied: boolean;
+  path: string;
+  error: string | null;
 }
 
 /** Serialized chat message for the conversation history. */
