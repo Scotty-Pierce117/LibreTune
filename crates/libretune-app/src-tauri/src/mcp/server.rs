@@ -14,9 +14,10 @@
 //!   forms explicitly rather than inherited from the library default.
 //! - rmcp's Origin check is turned on explicitly: its default
 //!   `allowed_origins` is an *empty* list, which means "skip Origin
-//!   validation entirely". The entries are deliberately portless — rmcp
-//!   only compares the port when the allow-list entry names one, and the
-//!   bound port is unpredictable when the configured port is `0`.
+//!   validation entirely". The entries use the `:*` wildcard port form —
+//!   an entry without a port currently matches any port but is deprecated
+//!   (a future rmcp matches only the scheme default), and the bound port is
+//!   unpredictable when the configured port is `0`.
 //! - The token is never logged: no error path here names it.
 
 use std::net::SocketAddr;
@@ -96,7 +97,7 @@ pub(crate) fn build_router(
         Arc::new(LocalSessionManager::default()),
         StreamableHttpServerConfig::default()
             .with_allowed_hosts(["localhost", "127.0.0.1", "::1"])
-            .with_allowed_origins(["http://localhost", "http://127.0.0.1", "http://[::1]"]),
+            .with_allowed_origins(["http://localhost:*", "http://127.0.0.1:*", "http://[::1]:*"]),
     );
 
     Router::new()

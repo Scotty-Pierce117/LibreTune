@@ -74,6 +74,10 @@ MCP layer itself.
 - Tune `propose_*` tools stay withheld from `tools/list` and refused by
   name: they need the in-app apply pipeline's restore point and git
   traceability before they are safe to expose.
+- The Origin allow-list switched to rmcp's `:*` wildcard port form
+  (`http://localhost:*`, …). Portless entries still match any port today
+  but are deprecated, and the server may bind an ephemeral port, so the
+  wildcard is both quieter (no startup warning) and future-proof.
 - Docs: `docs/src/features/mcp-server.md` rewritten to cover the 12 read
   tools, the gauge read/propose split, the staging flow, and the
   troubleshooting entry for proposals that "never appear".
