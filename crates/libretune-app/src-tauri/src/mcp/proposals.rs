@@ -83,13 +83,6 @@ impl StagedProposalStore {
         inner.items.iter().find(|p| p.id == id).cloned()
     }
 
-    /// Remove and return one proposal (the apply path).
-    pub fn take(&self, id: u64) -> Option<StagedProposal> {
-        let mut inner = self.inner.lock().ok()?;
-        let index = inner.items.iter().position(|p| p.id == id)?;
-        Some(inner.items.remove(index))
-    }
-
     /// Drop one proposal without applying it.
     pub fn remove(&self, id: u64) -> bool {
         let Ok(mut inner) = self.inner.lock() else {
@@ -157,16 +150,6 @@ mod tests {
         assert_eq!(store.get(id).expect("present").id, id);
         assert_eq!(store.len(), 1, "get must not consume the proposal");
         assert!(store.get(id + 1).is_none());
-    }
-
-    #[test]
-    fn take_removes_and_returns_the_item() {
-        let store = StagedProposalStore::new();
-        let id = store.stage(sample(), "mcp").unwrap();
-        let taken = store.take(id).expect("present");
-        assert_eq!(taken.id, id);
-        assert!(store.list().is_empty());
-        assert!(store.take(id).is_none());
     }
 
     #[test]

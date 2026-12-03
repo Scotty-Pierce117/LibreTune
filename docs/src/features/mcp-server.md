@@ -75,7 +75,10 @@ be worse than useless to something doing arithmetic on it.
 
 Three additional tools let an outside agent *sketch* UI: `propose_gauge`,
 `propose_painter_code`, and `propose_dashboard_layout`. They are advertised
-alongside the read tools because they cannot change anything on their own:
+alongside the read tools only when the AI Assistant **capability tier** permits
+gauge design (`Gauges` or `Full control`; `Read` and `Tune` hide them — gauge
+design is a sibling authority, not a lesser one), and they cannot change
+anything on their own:
 
 - The proposal is validated first (schema, channel existence, painter source
   AST, budget caps). A proposal that fails validation is refused with the

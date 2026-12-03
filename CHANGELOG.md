@@ -26,9 +26,11 @@ MCP layer itself.
   dispatch through the same `LiveReadExecutor` the in-app assistant uses.
 - **Conditional propose tools** — `propose_gauge`, `propose_painter_code`,
   and `propose_dashboard_layout` are advertised only when a
-  `ProposalSink` is wired. A call runs the core validator
-  (`proposal_from_tool`, `CapabilityTier::Ui`); a proposal that fails is
-  refused with its reasons and never stored.
+  `ProposalSink` is wired, and the sink is wired only when the AI
+  capability tier permits gauge design (`ui` / `config`). A call runs the
+  core validator (`proposal_from_tool`, `CapabilityTier::Ui`); a proposal
+  that fails is refused with its reasons and never stored. The tier is
+  re-checked at stage time, so lowering it mid-session stops staging.
 - **Staged proposal store** (`mcp/proposals.rs`) — in-memory FIFO of
   un-reviewed proposals (id, timestamp, source, `GaugeProposal`), capped
   at 32 with oldest-first eviction. Deliberately not persisted: an

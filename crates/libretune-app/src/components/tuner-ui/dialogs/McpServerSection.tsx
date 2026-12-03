@@ -50,6 +50,7 @@ function asStatus(value: unknown): McpStatus {
 export function McpServerSection() {
   const [status, setStatus] = useState<McpStatus>(STOPPED);
   const [port, setPort] = useState(8765);
+  const [tier, setTier] = useState('');
   const [token, setToken] = useState('');
   const [tokenVisible, setTokenVisible] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -66,6 +67,7 @@ export function McpServerSection() {
         if (cancelled) return;
         setStatus(asStatus(current));
         if (typeof settings?.mcp_port === 'number') setPort(settings.mcp_port);
+        if (typeof settings?.ai_capability_tier === 'string') setTier(settings.ai_capability_tier);
       } catch (e) {
         if (!cancelled) setError(String(e));
       }
@@ -113,6 +115,10 @@ export function McpServerSection() {
   const connectCommand = `claude mcp add --transport http libretune http://127.0.0.1:${
     status.running ? status.port : port
   }/mcp --header "Authorization: Bearer ${tokenVisible && token ? token : '<TOKEN>'}"`;
+
+  // Gauge design proposals follow the AI capability tier (the same rule the
+  // in-app assistant obeys): only `ui` and `config` permit them.
+  const tierAllowsUi = ['ui', 'config'].includes(tier.trim().toLowerCase());
 
   return (
     <>
@@ -203,6 +209,14 @@ export function McpServerSection() {
           page in the manual.
         </span>
       </div>
+
+      {status.running && !tierAllowsUi && (
+        <span className="dialog-form-note">
+          Gauge design tools are hidden: the AI Assistant capability tier is set to{' '}
+          <strong>{tier || 'read'}</strong>. Choose <strong>Gauges</strong> (or{' '}
+          <strong>Full control</strong>) there to let external agents stage gauge proposals.
+        </span>
+      )}
 
       {(status.pending_proposals ?? 0) > 0 && (
         <span className="dialog-form-note">

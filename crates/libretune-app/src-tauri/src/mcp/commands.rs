@@ -45,6 +45,17 @@ fn executor_factory(app: &tauri::AppHandle) -> ExecutorFactory {
     })
 }
 
+/// Whether the AI capability tier permits gauge/dashboard proposals.
+///
+/// The MCP surface mirrors the in-app tier: `ui` and `config` allow gauge
+/// proposes, `read` and `tune` do not. `tune` intentionally does not — gauge
+/// design is a sibling authority, not a lesser one.
+fn ui_tier_enabled(app: &tauri::AppHandle) -> bool {
+    use libretune_core::agent::tools::{tool_names, CapabilityTier};
+    let tier = CapabilityTier::parse(&crate::load_settings(app).ai_capability_tier);
+    tier.allows(tool_names::PROPOSE_GAUGE)
+}
+
 /// Staging sink: MCP gauge/dashboard proposals land in the app's review
 /// queue instead of being applied. The event lets an open queue refresh
 /// immediately.
@@ -55,6 +66,15 @@ struct AppProposalSink {
 impl ProposalSink for AppProposalSink {
     fn stage(&self, proposal: libretune_core::agent::gauge::GaugeProposal) -> Result<u64, String> {
         use tauri::{Emitter, Manager};
+        // Re-checked per call: a session that started while the tier allowed
+        // gauges must stop staging if the user lowers it mid-session.
+        if !ui_tier_enabled(&self.app) {
+            return Err(
+                "gauge proposals are disabled: set AI Assistant → Capability to \
+                 'Gauges' (or 'Full control') to allow them"
+                    .to_string(),
+            );
+        }
         let store = &self.app.state::<AppState>().staged_proposals;
         let id = store.stage(proposal, "mcp")?;
         let _ = self.app.emit("gauge:proposals_staged", id);
@@ -63,6 +83,9 @@ impl ProposalSink for AppProposalSink {
 }
 
 fn proposal_sink(app: &tauri::AppHandle) -> Option<Arc<dyn ProposalSink>> {
+    if !ui_tier_enabled(app) {
+        return None;
+    }
     Some(Arc::new(AppProposalSink { app: app.clone() }))
 }
 
