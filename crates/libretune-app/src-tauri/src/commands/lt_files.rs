@@ -73,6 +73,31 @@ pub async fn lt_delete_file(path: String) -> Result<(), String> {
     std::fs::remove_file(&p).map_err(|e| e.to_string())
 }
 
+/// Write an exported bundle / single gauge to a user-chosen path. The
+/// extension guard keeps this from becoming a general-purpose file write
+/// from the webview.
+#[tauri::command]
+pub async fn lt_write_text_file(path: String, contents: String) -> Result<(), String> {
+    let p = std::path::PathBuf::from(&path);
+    let ext = p
+        .extension()
+        .and_then(|e| e.to_str())
+        .unwrap_or("")
+        .to_lowercase();
+    if !matches!(ext.as_str(), "ltgauge" | "ltdash" | "ltdashbundle" | "json") {
+        return Err(format!(
+            "refusing to write \"{path}\" — expected .ltgauge/.ltdash/.ltdashbundle/.json"
+        ));
+    }
+    std::fs::write(&p, contents).map_err(|e| e.to_string())
+}
+
+/// Read an imported bundle / gauge file (any extension; read-only).
+#[tauri::command]
+pub async fn lt_read_text_file(path: String) -> Result<String, String> {
+    std::fs::read_to_string(&path).map_err(|e| e.to_string())
+}
+
 /// Aggregate payload for [`lt_defaults`].
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct LtDefaults {

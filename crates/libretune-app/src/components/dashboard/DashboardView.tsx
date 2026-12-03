@@ -3,26 +3,40 @@
  *
  * Loads the whole gauge/dashboard library from the backend (`lt_library`),
  * renders pages of gauge instances, and provides the design workflow:
- * gauge library management, the tabbed inspector, drag-to-move, the
- * per-instance Layout tab, and Gauge Studio for a big live preview.
- *
- * Gauges are shared: editing a gauge file updates every dashboard that
- * references it. Edits stay in memory (dirty indicators) until Save writes
- * the changed `.ltgauge`/`.ltdash` files.
+ * gauge library + drag-to-place, the tabbed inspector (gauge file or
+ * per-placement overrides), layers/z-order, undo/redo, Gauge Studio, the
+ * app-wide Defaults Studio, and bundle import/export with channel remap.
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { invoke } from '@tauri-apps/api/core';
+import { open, save as saveDialog } from '@tauri-apps/plugin-dialog';
 import type {
   DashFile,
   GaugeFile,
   GaugeInstance,
+  LayerDefaults,
   LayoutRect,
+  MotionSpec,
   Page,
+  StyleTokens,
 } from '@libretune/gauge-core';
 import GaugeCanvas from './GaugeCanvas';
 import GaugeStudio from './GaugeStudio';
+import DefaultsStudio from './DefaultsStudio';
+import ChannelRemapDialog from './ChannelRemapDialog';
 import Inspector from './inspector/Inspector';
+import {
+  buildBundle,
+  findChannelMismatches,
+  parseBundle,
+  parseGaugeFile,
+  serializeBundle,
+  slug,
+  uniquePath,
+  type ChannelMismatch,
+  type DashBundle,
+} from './dashboardIO';
 import './dashboard.css';
 
 interface LtGaugeEntry {
@@ -43,8 +57,13 @@ interface LtLibrary {
   dashboards_dir: string;
 }
 
-interface DashboardViewProps {
-  isConnected?: boolean;
+interface ChannelInfo {
+  name: string;
+}
+
+interface PendingImport {
+  bundle: DashBundle;
+  mismatches: ChannelMismatch[];
 }
 
 interface DragState {
@@ -70,29 +89,12 @@ function rectStyle(layout: LayoutRect): React.CSSProperties {
   };
 }
 
-function slug(name: string): string {
-  const out = name
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '');
-  return out || 'gauge';
+function clone<T>(value: T): T {
+  return JSON.parse(JSON.stringify(value)) as T;
 }
 
-function dirSeparator(dir: string): string {
-  return dir.includes('\\') ? '\\' : '/';
-}
-
-function uniqueGaugePath(dir: string, name: string, existing: readonly string[]): string {
-  const sep = dirSeparator(dir);
-  const base = slug(name);
-  const lower = existing.map((p) => p.toLowerCase());
-  let candidate = `${dir}${sep}${base}.ltgauge`;
-  let n = 2;
-  while (lower.includes(candidate.toLowerCase())) {
-    candidate = `${dir}${sep}${base}-${n}.ltgauge`;
-    n += 1;
-  }
-  return candidate;
+function isEmptyTokens(value: unknown): boolean {
+  return !value || JSON.stringify(value) === '{}';
 }
 
 /** Default data binding per renderer family for a brand-new gauge. */
@@ -119,17 +121,26 @@ function templateData(rendererId: string): GaugeFile['data'] {
 
 export default function DashboardView({ isConnected = false }: DashboardViewProps) {
   const [library, setLibrary] = useState<LtLibrary | null>(null);
+  const [appDefaults, setAppDefaults] = useState<LayerDefaults>({});
   const [error, setError] = useState<string | null>(null);
   const [selectedPath, setSelectedPath] = useState('');
   const [pageIndex, setPageIndex] = useState(0);
   const [designerMode, setDesignerMode] = useState(false);
   const [selectedGaugeId, setSelectedGaugeId] = useState<string | null>(null);
   const [selectedInstanceIndex, setSelectedInstanceIndex] = useState<number | null>(null);
+  const [instanceEditing, setInstanceEditing] = useState<'gauge' | 'instance'>('gauge');
   const [studioOpen, setStudioOpen] = useState(false);
+  const [defaultsOpen, setDefaultsOpen] = useState(false);
   const [dirtyGauges, setDirtyGauges] = useState<ReadonlySet<string>>(new Set());
   const [dirtyDashes, setDirtyDashes] = useState<ReadonlySet<string>>(new Set());
   const [newRenderer, setNewRenderer] = useState('analog-dial');
   const [busy, setBusy] = useState(false);
+  const [availableChannels, setAvailableChannels] = useState<string[]>([]);
+  const [pendingImport, setPendingImport] = useState<PendingImport | null>(null);
+
+  // Undo/redo: whole-library snapshots (small JSON documents).
+  const [history, setHistory] = useState<LtLibrary[]>([]);
+  const [future, setFuture] = useState<LtLibrary[]>([]);
 
   const containerRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<DragState | null>(null);
@@ -144,19 +155,34 @@ export default function DashboardView({ isConnected = false }: DashboardViewProp
         if (cancelled) return;
         setLibrary(lib);
 
-        let path = '';
         try {
-          const settings = await invoke<{ selected_dashboard?: string }>('get_settings');
+          const settings = await invoke<{
+            selected_dashboard?: string;
+            gauge_defaults?: string;
+          }>('get_settings');
           const saved = settings.selected_dashboard;
           if (saved) {
             const match = lib.dashboards.find((d) => d.name === saved || d.path.endsWith(saved));
-            if (match) path = match.path;
+            if (match) setSelectedPath(match.path);
+          }
+          if (settings.gauge_defaults) {
+            try {
+              setAppDefaults(JSON.parse(settings.gauge_defaults) as LayerDefaults);
+            } catch {
+              setAppDefaults({});
+            }
           }
         } catch {
-          // Settings unavailable — fall through to the first dashboard.
+          // Settings unavailable — fall through.
         }
-        if (!path) path = lib.dashboards[0]?.path ?? '';
-        setSelectedPath(path);
+        setSelectedPath((prev) => prev || lib.dashboards[0]?.path || '');
+
+        try {
+          const channels = await invoke<ChannelInfo[]>('get_available_channels');
+          setAvailableChannels(channels.map((c) => c.name));
+        } catch {
+          setAvailableChannels([]);
+        }
       } catch (e) {
         if (!cancelled) setError(String(e));
       }
@@ -188,16 +214,44 @@ export default function DashboardView({ isConnected = false }: DashboardViewProp
     selectedInstanceIndex != null && page ? (page.items[selectedInstanceIndex] ?? null) : null;
   const dirty = dirtyGauges.size > 0 || dirtyDashes.size > 0;
 
-  const markGaugeDirty = (id: string) =>
-    setDirtyGauges((prev) => new Set(prev).add(id));
-  const markDashDirty = (path: string) =>
-    setDirtyDashes((prev) => new Set(prev).add(path));
+  const markGaugeDirty = (id: string) => setDirtyGauges((prev) => new Set(prev).add(id));
+  const markDashDirty = (path: string) => setDirtyDashes((prev) => new Set(prev).add(path));
+
+  const snapshot = useCallback(() => {
+    if (!library) return;
+    setHistory((prev) => {
+      const next = [...prev, clone(library)];
+      return next.length > 50 ? next.slice(next.length - 50) : next;
+    });
+    setFuture([]);
+  }, [library]);
+
+  const undo = useCallback(() => {
+    setHistory((prev) => {
+      if (prev.length === 0 || !library) return prev;
+      const previous = prev[prev.length - 1];
+      setFuture((f) => [...f, clone(library)]);
+      setLibrary(previous);
+      return prev.slice(0, -1);
+    });
+  }, [library]);
+
+  const redo = useCallback(() => {
+    setFuture((prev) => {
+      if (prev.length === 0 || !library) return prev;
+      const next = prev[prev.length - 1];
+      setHistory((h) => [...h, clone(library)]);
+      setLibrary(next);
+      return prev.slice(0, -1);
+    });
+  }, [library]);
 
   // --- mutations ----------------------------------------------------------
 
   const updateDash = useCallback(
-    (next: DashFile) => {
+    (next: DashFile, record = true) => {
       if (!library || !entry) return;
+      if (record) snapshot();
       setLibrary({
         ...library,
         dashboards: library.dashboards.map((d) =>
@@ -206,32 +260,36 @@ export default function DashboardView({ isConnected = false }: DashboardViewProp
       });
       markDashDirty(entry.path);
     },
-    [library, entry],
+    [library, entry, snapshot],
   );
 
   const updateGauge = useCallback(
-    (id: string, next: GaugeFile) => {
+    (id: string, next: GaugeFile, record = true) => {
       if (!library) return;
+      if (record) snapshot();
       setLibrary({
         ...library,
         gauges: library.gauges.map((g) => (g.gauge.id === id ? { ...g, gauge: next } : g)),
       });
       markGaugeDirty(id);
     },
-    [library],
+    [library, snapshot],
   );
 
   const updateInstance = useCallback(
-    (index: number, next: GaugeInstance) => {
+    (index: number, next: GaugeInstance, record = true) => {
       if (!dash || !page) return;
-      updateDash({
-        ...dash,
-        pages: dash.pages.map((p, i) =>
-          i === safePageIndex
-            ? { ...p, items: p.items.map((it, ii) => (ii === index ? next : it)) }
-            : p,
-        ),
-      });
+      updateDash(
+        {
+          ...dash,
+          pages: dash.pages.map((p, i) =>
+            i === safePageIndex
+              ? { ...p, items: p.items.map((it, ii) => (ii === index ? next : it)) }
+              : p,
+          ),
+        },
+        record,
+      );
     },
     [dash, page, safePageIndex, updateDash],
   );
@@ -266,11 +324,13 @@ export default function DashboardView({ isConnected = false }: DashboardViewProp
   const createGauge = useCallback(async () => {
     if (!library) return;
     try {
+      snapshot();
       const id = await invoke<string>('lt_new_id');
       const name = `${newRenderer} gauge`;
-      const path = uniqueGaugePath(
+      const path = uniquePath(
         library.gauges_dir,
         name,
+        'ltgauge',
         library.gauges.map((g) => g.path),
       );
       const gauge: GaugeFile = {
@@ -287,39 +347,45 @@ export default function DashboardView({ isConnected = false }: DashboardViewProp
     } catch (e) {
       setError(String(e));
     }
-  }, [library, newRenderer]);
+  }, [library, newRenderer, snapshot]);
 
   const duplicateGauge = useCallback(async () => {
     if (!library || !selectedGauge) return;
     try {
+      snapshot();
       const id = await invoke<string>('lt_new_id');
       const name = `${selectedGauge.name} copy`;
-      const path = uniqueGaugePath(
+      const path = uniquePath(
         library.gauges_dir,
         name,
+        'ltgauge',
         library.gauges.map((g) => g.path),
       );
-      const clone = JSON.parse(JSON.stringify(selectedGauge)) as GaugeFile;
-      clone.id = id;
-      clone.name = name;
-      setLibrary({ ...library, gauges: [...library.gauges, { path, gauge: clone }] });
+      const copy = clone(selectedGauge);
+      copy.id = id;
+      copy.name = name;
+      setLibrary({ ...library, gauges: [...library.gauges, { path, gauge: copy }] });
       markGaugeDirty(id);
       setSelectedGaugeId(id);
     } catch (e) {
       setError(String(e));
     }
-  }, [library, selectedGauge]);
+  }, [library, selectedGauge, snapshot]);
 
   const deleteGauge = useCallback(async () => {
     if (!library || !selectedGauge) return;
     const referenced = library.dashboards.some((d) =>
       d.dash.pages.some((p) => p.items.some((it) => it.gauge_ref === selectedGauge.id)),
     );
-    if (referenced && !window.confirm(`"${selectedGauge.name}" is used by a dashboard. Delete it anyway?`)) {
+    if (
+      referenced &&
+      !window.confirm(`"${selectedGauge.name}" is used by a dashboard. Delete it anyway?`)
+    ) {
       return;
     }
     const gaugeEntry = library.gauges.find((g) => g.gauge.id === selectedGauge.id);
     try {
+      snapshot();
       if (gaugeEntry) await invoke('lt_delete_file', { path: gaugeEntry.path });
       setLibrary({
         ...library,
@@ -335,26 +401,204 @@ export default function DashboardView({ isConnected = false }: DashboardViewProp
     } catch (e) {
       setError(String(e));
     }
-  }, [library, selectedGauge]);
+  }, [library, selectedGauge, snapshot]);
+
+  const addInstance = useCallback(
+    (gaugeId: string, layout: LayoutRect) => {
+      if (!dash || !page) return;
+      const instance: GaugeInstance = {
+        gauge_ref: gaugeId,
+        layout,
+        anchor: null,
+        z: page.items.length,
+      };
+      updateDash({
+        ...dash,
+        pages: dash.pages.map((p, i) =>
+          i === safePageIndex ? { ...p, items: [...p.items, instance] } : p,
+        ),
+      });
+      setSelectedInstanceIndex(page.items.length);
+    },
+    [dash, page, safePageIndex, updateDash],
+  );
 
   const addSelectedToPage = useCallback(() => {
-    if (!dash || !page || !selectedGauge) return;
-    const instance: GaugeInstance = {
-      gauge_ref: selectedGauge.id,
-      layout: { x: 0.08, y: 0.08, w: 0.26, h: 0.26 },
-      anchor: null,
-      z: 0,
-    };
-    updateDash({
-      ...dash,
-      pages: dash.pages.map((p, i) =>
-        i === safePageIndex ? { ...p, items: [...p.items, instance] } : p,
-      ),
-    });
-    setSelectedInstanceIndex(page.items.length);
-  }, [dash, page, selectedGauge, safePageIndex, updateDash]);
+    if (!selectedGauge) return;
+    addInstance(selectedGauge.id, { x: 0.08, y: 0.08, w: 0.26, h: 0.26 });
+  }, [selectedGauge, addInstance]);
 
-  // --- designer drag ------------------------------------------------------
+  // --- import / export ----------------------------------------------------
+
+  const exportGauge = useCallback(async () => {
+    if (!selectedGauge) return;
+    try {
+      const path = await saveDialog({
+        defaultPath: `${slug(selectedGauge.name)}.ltgauge`,
+        filters: [{ name: 'LibreTune gauge', extensions: ['ltgauge'] }],
+      });
+      if (!path) return;
+      await invoke('lt_write_text_file', {
+        path,
+        contents: JSON.stringify(selectedGauge, null, 2),
+      });
+    } catch (e) {
+      setError(String(e));
+    }
+  }, [selectedGauge]);
+
+  const exportDashboard = useCallback(async () => {
+    if (!dash) return;
+    try {
+      const path = await saveDialog({
+        defaultPath: `${slug(dash.name)}.ltdashbundle`,
+        filters: [{ name: 'LibreTune dashboard bundle', extensions: ['ltdashbundle'] }],
+      });
+      if (!path) return;
+      const referenced = new Set<string>();
+      for (const p of dash.pages) for (const item of p.items) referenced.add(item.gauge_ref);
+      const gauges = (library?.gauges ?? [])
+        .filter((g) => referenced.has(g.gauge.id))
+        .map((g) => g.gauge);
+      await invoke('lt_write_text_file', {
+        path,
+        contents: serializeBundle(buildBundle(dash, gauges)),
+      });
+    } catch (e) {
+      setError(String(e));
+    }
+  }, [dash, library]);
+
+  const finalizeImport = useCallback(
+    async (bundle: DashBundle, mapping: Record<string, string | null>) => {
+      if (!library) return;
+      snapshot();
+      const idMap = new Map<string, string>();
+      const existingIds = new Set(library.gauges.map((g) => g.gauge.id));
+      const newGauges: LtGaugeEntry[] = [];
+      const allPaths = library.gauges.map((g) => g.path);
+
+      for (const gauge of bundle.gauges) {
+        let id = gauge.id;
+        if (existingIds.has(id)) {
+          id = await invoke<string>('lt_new_id');
+        }
+        existingIds.add(id);
+        idMap.set(gauge.id, id);
+
+        const mappedChannel = mapping[gauge.id];
+        const imported: GaugeFile = {
+          ...clone(gauge),
+          id,
+          data: mappedChannel ? { ...gauge.data, channel: mappedChannel } : gauge.data,
+        };
+        const path = uniquePath(library.gauges_dir, imported.name, 'ltgauge', allPaths);
+        allPaths.push(path);
+        await invoke('ltgauge_write', { path, gauge: imported });
+        newGauges.push({ path, gauge: imported });
+      }
+
+      const importedDash: DashFile = {
+        ...clone(bundle.dash),
+        pages: bundle.dash.pages.map((p) => ({
+          ...p,
+          items: p.items.map((item) => ({
+            ...item,
+            gauge_ref: idMap.get(item.gauge_ref) ?? item.gauge_ref,
+          })),
+        })),
+      };
+      const dashPath = uniquePath(
+        library.dashboards_dir,
+        importedDash.name,
+        'ltdash',
+        library.dashboards.map((d) => d.path),
+      );
+      await invoke('ltdash_write', { path: dashPath, dash: importedDash });
+
+      setLibrary({
+        ...library,
+        gauges: [...library.gauges, ...newGauges],
+        dashboards: [
+          ...library.dashboards,
+          { name: importedDash.name, path: dashPath, dash: importedDash },
+        ],
+      });
+      setSelectedPath(dashPath);
+      setPageIndex(0);
+      setPendingImport(null);
+    },
+    [library, snapshot],
+  );
+
+  const importDashboard = useCallback(async () => {
+    try {
+      const picked = await open({
+        multiple: false,
+        filters: [{ name: 'LibreTune dashboard bundle', extensions: ['ltdashbundle', 'json'] }],
+      });
+      if (!picked || Array.isArray(picked)) return;
+      const text = await invoke<string>('lt_read_text_file', { path: picked });
+      const bundle = parseBundle(text);
+      const mismatches = findChannelMismatches(bundle.gauges, availableChannels);
+      if (mismatches.length > 0) {
+        setPendingImport({ bundle, mismatches });
+        return;
+      }
+      await finalizeImport(bundle, {});
+    } catch (e) {
+      setError(String(e));
+    }
+  }, [availableChannels, finalizeImport]);
+
+  const importGauge = useCallback(async () => {
+    if (!library) return;
+    try {
+      const picked = await open({
+        multiple: false,
+        filters: [{ name: 'LibreTune gauge', extensions: ['ltgauge', 'json'] }],
+      });
+      if (!picked || Array.isArray(picked)) return;
+      const text = await invoke<string>('lt_read_text_file', { path: picked });
+      const incoming = parseGaugeFile(text);
+      const mismatches = findChannelMismatches([incoming], availableChannels);
+      if (mismatches.length > 0) {
+        // Reuse the remap dialog with a one-gauge bundle.
+        setPendingImport({
+          bundle: {
+            kind: 'ltdashbundle',
+            schema_version: 2,
+            dash: {
+              schema_version: 2,
+              name: 'Imported gauge',
+              pages: [{ id: 'import', name: 'Import', items: [] }],
+            },
+            gauges: [incoming],
+          },
+          mismatches,
+        });
+        return;
+      }
+      snapshot();
+      const id = library.gauges.some((g) => g.gauge.id === incoming.id)
+        ? await invoke<string>('lt_new_id')
+        : incoming.id;
+      const gauge: GaugeFile = { ...incoming, id };
+      const path = uniquePath(
+        library.gauges_dir,
+        gauge.name,
+        'ltgauge',
+        library.gauges.map((g) => g.path),
+      );
+      await invoke('ltgauge_write', { path, gauge });
+      setLibrary({ ...library, gauges: [...library.gauges, { path, gauge }] });
+      setSelectedGaugeId(gauge.id);
+    } catch (e) {
+      setError(String(e));
+    }
+  }, [library, availableChannels, snapshot]);
+
+  // --- designer interactions ---------------------------------------------
 
   const onGaugePointerDown = useCallback(
     (e: React.PointerEvent, index: number) => {
@@ -391,14 +635,15 @@ export default function DashboardView({ isConnected = false }: DashboardViewProp
       const x = clamp(snap(drag.origX + (e.clientX - drag.startX) / drag.width), 0, 1 - item.layout.w);
       const y = clamp(snap(drag.origY + (e.clientY - drag.startY) / drag.height), 0, 1 - item.layout.h);
       if (x === item.layout.x && y === item.layout.y) return;
-      updateInstance(drag.index, { ...item, layout: { ...item.layout, x, y } });
+      updateInstance(drag.index, { ...item, layout: { ...item.layout, x, y } }, false);
     },
     [dash, page, updateInstance],
   );
 
   const endDrag = useCallback(() => {
+    if (dragRef.current) snapshot();
     dragRef.current = null;
-  }, []);
+  }, [snapshot]);
 
   const removeSelectedInstance = useCallback(() => {
     if (!dash || !page || selectedInstanceIndex == null) return;
@@ -413,32 +658,63 @@ export default function DashboardView({ isConnected = false }: DashboardViewProp
     setSelectedInstanceIndex(null);
   }, [dash, page, selectedInstanceIndex, safePageIndex, updateDash]);
 
-  // Delete key removes the selected placement.
-  useEffect(() => {
-    if (!designerMode) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Delete' && e.key !== 'Backspace') return;
-      if (selectedInstanceIndex == null) return;
-      const target = e.target as HTMLElement | null;
-      if (target && /^(INPUT|SELECT|TEXTAREA)$/.test(target.tagName)) return;
-      e.preventDefault();
-      removeSelectedInstance();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [designerMode, selectedInstanceIndex, removeSelectedInstance]);
+  const raiseInstance = useCallback(
+    (index: number, delta: number) => {
+      if (!page) return;
+      const item = page.items[index];
+      if (!item) return;
+      updateInstance(index, { ...item, z: clamp((item.z ?? 0) + delta, 0, 999) });
+    },
+    [page, updateInstance],
+  );
 
-  // Ctrl+S saves.
+  const onCanvasDrop = useCallback(
+    (e: React.DragEvent) => {
+      if (!designerMode) return;
+      e.preventDefault();
+      const gaugeId = e.dataTransfer.getData('application/x-lt-gauge');
+      if (!gaugeId) return;
+      const rect = containerRef.current?.getBoundingClientRect();
+      if (!rect || rect.width === 0 || rect.height === 0) return;
+      const w = 0.26;
+      const h = 0.26;
+      const x = clamp((e.clientX - rect.left) / rect.width - w / 2, 0, 1 - w);
+      const y = clamp((e.clientY - rect.top) / rect.height - h / 2, 0, 1 - h);
+      addInstance(gaugeId, { x: Math.round(x * 100) / 100, y: Math.round(y * 100) / 100, w, h });
+    },
+    [designerMode, addInstance],
+  );
+
+  // Keyboard: delete placement, undo/redo, save.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const typing = !!target && /^(INPUT|SELECT|TEXTAREA)$/.test(target.tagName);
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
         e.preventDefault();
         void save();
+        return;
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !typing) {
+        e.preventDefault();
+        if (e.shiftKey) redo();
+        else undo();
+        return;
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y' && !typing) {
+        e.preventDefault();
+        redo();
+        return;
+      }
+      if (designerMode && (e.key === 'Delete' || e.key === 'Backspace') && !typing) {
+        if (selectedInstanceIndex == null) return;
+        e.preventDefault();
+        removeSelectedInstance();
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [save]);
+  }, [designerMode, selectedInstanceIndex, removeSelectedInstance, save, undo, redo]);
 
   // --- render -------------------------------------------------------------
 
@@ -458,6 +734,15 @@ export default function DashboardView({ isConnected = false }: DashboardViewProp
     return <div className="dashboard-view dashboard-loading">Loading dashboard…</div>;
   }
 
+  const overrideCarrier: GaugeFile | null =
+    selectedGauge && selectedInstance && instanceEditing === 'instance'
+      ? {
+          ...selectedGauge,
+          style: selectedInstance.style_overrides ?? {},
+          motion: selectedInstance.motion_overrides ?? {},
+        }
+      : null;
+
   return (
     <div className="dashboard-view">
       <div className="dashboard-toolbar">
@@ -470,7 +755,6 @@ export default function DashboardView({ isConnected = false }: DashboardViewProp
             setPageIndex(0);
             setSelectedInstanceIndex(null);
             setSelectedGaugeId(null);
-            setSelectedInstanceIndex(null);
           }}
         >
           {library.dashboards.map((d) => (
@@ -480,6 +764,21 @@ export default function DashboardView({ isConnected = false }: DashboardViewProp
           ))}
         </select>
         <div className="dashboard-toolbar-spacer" />
+        <button type="button" className="dashboard-btn" onClick={undo} disabled={history.length === 0} title="Undo (Ctrl+Z)">
+          Undo
+        </button>
+        <button type="button" className="dashboard-btn" onClick={redo} disabled={future.length === 0} title="Redo (Ctrl+Shift+Z)">
+          Redo
+        </button>
+        <button type="button" className="dashboard-btn" onClick={() => void exportDashboard()}>
+          Export…
+        </button>
+        <button type="button" className="dashboard-btn" onClick={() => void importDashboard()}>
+          Import…
+        </button>
+        <button type="button" className="dashboard-btn" onClick={() => setDefaultsOpen(true)}>
+          Defaults…
+        </button>
         {dirty && (
           <span className="dashboard-dirty" title="Unsaved changes">
             ●
@@ -523,6 +822,10 @@ export default function DashboardView({ isConnected = false }: DashboardViewProp
           onPointerMove={onPointerMove}
           onPointerUp={endDrag}
           onPointerLeave={endDrag}
+          onDragOver={(e) => {
+            if (designerMode) e.preventDefault();
+          }}
+          onDrop={onCanvasDrop}
         >
           {page?.items.map((item, i) => {
             const gauge = gaugesById.get(item.gauge_ref);
@@ -544,7 +847,7 @@ export default function DashboardView({ isConnected = false }: DashboardViewProp
                       ? 'dashboard-gauge designer'
                       : 'dashboard-gauge'
                 }
-                style={rectStyle(item.layout)}
+                style={{ ...rectStyle(item.layout), zIndex: item.z ?? 0 }}
                 onPointerDown={(e) => onGaugePointerDown(e, i)}
                 onDoubleClick={() => {
                   if (!designerMode) return;
@@ -557,13 +860,16 @@ export default function DashboardView({ isConnected = false }: DashboardViewProp
                   gauge={gauge}
                   instance={item}
                   dashboardDefaults={dash.defaults ?? null}
+                  appDefaults={appDefaults}
                   isConnected={isConnected}
                 />
               </div>
             );
           })}
           {page && page.items.length === 0 && (
-            <div className="dashboard-empty">This page has no gauges yet.</div>
+            <div className="dashboard-empty">
+              This page has no gauges yet.{designerMode ? ' Drag a gauge from the library.' : ''}
+            </div>
           )}
         </div>
 
@@ -576,10 +882,16 @@ export default function DashboardView({ isConnected = false }: DashboardViewProp
                   <button
                     key={g.gauge.id}
                     type="button"
+                    draggable
+                    onDragStart={(e) => {
+                      e.dataTransfer.setData('application/x-lt-gauge', g.gauge.id);
+                      e.dataTransfer.effectAllowed = 'copy';
+                    }}
                     className={selectedGaugeId === g.gauge.id ? 'gauge-list-item active' : 'gauge-list-item'}
                     onClick={() => {
                       setSelectedGaugeId(g.gauge.id);
                       setSelectedInstanceIndex(null);
+                      setInstanceEditing('gauge');
                     }}
                   >
                     <span>{g.gauge.name}</span>
@@ -647,29 +959,116 @@ export default function DashboardView({ isConnected = false }: DashboardViewProp
                   onClick={() => setStudioOpen(true)}
                   disabled={!selectedGauge}
                 >
-                  Open Studio
+                  Studio
+                </button>
+                <button
+                  type="button"
+                  className="dashboard-btn"
+                  onClick={() => void exportGauge()}
+                  disabled={!selectedGauge}
+                >
+                  Export gauge…
+                </button>
+                <button type="button" className="dashboard-btn" onClick={() => void importGauge()}>
+                  Import gauge…
                 </button>
               </div>
-              {selectedInstanceIndex != null && (
-                <button type="button" className="dashboard-btn danger" onClick={removeSelectedInstance}>
-                  Remove from page
-                </button>
-              )}
             </section>
 
-            {selectedGauge ? (
-              <section className="sidebar-section inspector-section">
-                <Inspector
-                  gauge={selectedGauge}
-                  onChange={(next) => updateGauge(selectedGauge.id, next)}
-                  instance={selectedInstance}
-                  onInstanceChange={(next) => {
-                    if (selectedInstanceIndex != null) updateInstance(selectedInstanceIndex, next);
-                  }}
-                />
+            {page && page.items.length > 0 && (
+              <section className="sidebar-section">
+                <h4>Layers</h4>
+                <div className="layer-list">
+                  {[...page.items]
+                    .map((item, index) => ({ item, index }))
+                    .sort((a, b) => (b.item.z ?? 0) - (a.item.z ?? 0))
+                    .map(({ item, index }) => (
+                      <div
+                        key={`${item.gauge_ref}-${index}`}
+                        className={selectedInstanceIndex === index ? 'layer-row active' : 'layer-row'}
+                      >
+                        <button
+                          type="button"
+                          className="layer-name"
+                          onClick={() => {
+                            setSelectedInstanceIndex(index);
+                            setSelectedGaugeId(item.gauge_ref);
+                          }}
+                        >
+                          {gaugesById.get(item.gauge_ref)?.name ?? 'Missing'}
+                        </button>
+                        <span className="layer-z">z {item.z ?? 0}</span>
+                        <button type="button" className="insp-link" onClick={() => raiseInstance(index, 1)} title="Raise">
+                          ↑
+                        </button>
+                        <button type="button" className="insp-link" onClick={() => raiseInstance(index, -1)} title="Lower">
+                          ↓
+                        </button>
+                      </div>
+                    ))}
+                </div>
+                {selectedInstanceIndex != null && (
+                  <button type="button" className="dashboard-btn danger" onClick={removeSelectedInstance}>
+                    Remove from page
+                  </button>
+                )}
               </section>
-            ) : (
-              <p className="sidebar-hint">Select a gauge to edit it, or a placement on the canvas for its layout.</p>
+            )}
+
+            {selectedGauge && (
+              <section className="sidebar-section inspector-section">
+                {selectedInstance && (
+                  <div className="editing-toggle">
+                    <span>Editing:</span>
+                    <button
+                      type="button"
+                      className={instanceEditing === 'gauge' ? 'insp-preset active' : 'insp-preset'}
+                      onClick={() => setInstanceEditing('gauge')}
+                    >
+                      Gauge
+                    </button>
+                    <button
+                      type="button"
+                      className={instanceEditing === 'instance' ? 'insp-preset active' : 'insp-preset'}
+                      onClick={() => setInstanceEditing('instance')}
+                    >
+                      This placement
+                    </button>
+                  </div>
+                )}
+                {instanceEditing === 'instance' && overrideCarrier ? (
+                  <Inspector
+                    mode="override"
+                    gauge={overrideCarrier}
+                    onChange={(next) => {
+                      if (selectedInstanceIndex == null) return;
+                      const styleOverrides = isEmptyTokens(next.style) ? null : (next.style as StyleTokens);
+                      const motionOverrides = isEmptyTokens(next.motion) ? null : (next.motion as MotionSpec);
+                      updateInstance(selectedInstanceIndex, {
+                        ...selectedInstance!,
+                        style_overrides: styleOverrides,
+                        motion_overrides: motionOverrides,
+                      });
+                    }}
+                  />
+                ) : (
+                  <Inspector
+                    gauge={selectedGauge}
+                    onChange={(next) => updateGauge(selectedGauge.id, next)}
+                    instance={selectedInstance}
+                    onInstanceChange={(next) => {
+                      if (selectedInstanceIndex == null) return;
+                      updateInstance(selectedInstanceIndex, next);
+                    }}
+                  />
+                )}
+              </section>
+            )}
+
+            {!selectedGauge && (
+              <p className="sidebar-hint">
+                Select a gauge to edit it, or drag one onto the canvas.
+              </p>
             )}
           </aside>
         )}
@@ -679,10 +1078,67 @@ export default function DashboardView({ isConnected = false }: DashboardViewProp
         <GaugeStudio
           gauge={selectedGauge}
           dashboardDefaults={dash.defaults ?? null}
+          appDefaults={appDefaults}
           onChange={(next) => updateGauge(selectedGauge.id, next)}
           onClose={() => setStudioOpen(false)}
         />
       )}
+
+      {defaultsOpen && (
+        <DefaultsStudio
+          initial={appDefaults}
+          onSaved={(next) => setAppDefaults(next)}
+          onClose={() => setDefaultsOpen(false)}
+        />
+      )}
+
+      {pendingImport && (
+        <ChannelRemapDialog
+          mismatches={pendingImport.mismatches}
+          availableChannels={availableChannels}
+          onCancel={() => setPendingImport(null)}
+          onConfirm={(mapping) => {
+            const pending = pendingImport;
+            setPendingImport(null);
+            if (pending.bundle.dash.pages[0]?.id === 'import' && pending.bundle.dash.pages[0]?.items.length === 0) {
+              // Single-gauge import path: write just the gauge.
+              void (async () => {
+                if (!library) return;
+                try {
+                  snapshot();
+                  const incoming = pending.bundle.gauges[0];
+                  if (!incoming) return;
+                  const mapped = mapping[incoming.id];
+                  const gauge: GaugeFile = {
+                    ...incoming,
+                    id: library.gauges.some((g) => g.gauge.id === incoming.id)
+                      ? await invoke<string>('lt_new_id')
+                      : incoming.id,
+                    data: mapped ? { ...incoming.data, channel: mapped } : incoming.data,
+                  };
+                  const path = uniquePath(
+                    library.gauges_dir,
+                    gauge.name,
+                    'ltgauge',
+                    library.gauges.map((g) => g.path),
+                  );
+                  await invoke('ltgauge_write', { path, gauge });
+                  setLibrary({ ...library, gauges: [...library.gauges, { path, gauge }] });
+                  setSelectedGaugeId(gauge.id);
+                } catch (e) {
+                  setError(String(e));
+                }
+              })();
+            } else {
+              void finalizeImport(pending.bundle, mapping);
+            }
+          }}
+        />
+      )}
     </div>
   );
+}
+
+interface DashboardViewProps {
+  isConnected?: boolean;
 }

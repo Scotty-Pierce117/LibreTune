@@ -14,6 +14,7 @@ import {
   type DashDefaults,
   type GaugeFile,
   type GaugeInstance,
+  type LayerDefaults,
   type TestSignalKind,
 } from '@libretune/gauge-core';
 import GaugeCanvas from './GaugeCanvas';
@@ -22,6 +23,7 @@ import Inspector from './inspector/Inspector';
 interface GaugeStudioProps {
   gauge: GaugeFile;
   dashboardDefaults?: DashDefaults | null;
+  appDefaults?: LayerDefaults | null;
   onChange: (next: GaugeFile) => void;
   onClose: () => void;
 }
@@ -29,6 +31,7 @@ interface GaugeStudioProps {
 export default function GaugeStudio({
   gauge,
   dashboardDefaults = null,
+  appDefaults = null,
   onChange,
   onClose,
 }: GaugeStudioProps) {
@@ -72,6 +75,7 @@ export default function GaugeStudio({
                 gauge={gauge}
                 instance={previewInstance}
                 dashboardDefaults={dashboardDefaults}
+                appDefaults={appDefaults}
                 valueProvider={valueProvider}
               />
             </div>

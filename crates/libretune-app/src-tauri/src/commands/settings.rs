@@ -149,6 +149,14 @@ fn apply_setting(settings: &mut Settings, key: &str, value: &str) -> Result<(), 
                 Some(value.to_string())
             }
         }
+        "gauge_defaults" => {
+            // JSON blob (style/motion partials); parsed by the frontend.
+            settings.gauge_defaults = if value.is_empty() {
+                None
+            } else {
+                Some(value.to_string())
+            }
+        }
         "open_tabs" => {
             // Store the JSON blob as-is; the frontend parses it.
             settings.open_tabs = if value.is_empty() {

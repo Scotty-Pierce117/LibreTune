@@ -42,6 +42,11 @@ interface InspectorProps {
   onInstanceChange?: (next: GaugeInstance) => void;
   /** Hide the Layout tab when editing unplaced gauges (Studio). */
   showLayout?: boolean;
+  /**
+   * `gauge` edits the shared gauge file (Data/Look/Motion/Layout);
+   * `override` edits a placement's style/motion overrides (Look/Motion).
+   */
+  mode?: 'gauge' | 'override';
 }
 
 type SectionKey = keyof StyleTokens;
@@ -104,9 +109,16 @@ export default function Inspector({
   instance = null,
   onInstanceChange,
   showLayout = true,
+  mode = 'gauge',
 }: InspectorProps) {
   const [tab, setTab] = useState<Tab>('data');
   const data = gauge.data;
+
+  const tabs: Tab[] =
+    mode === 'override'
+      ? ['look', 'motion']
+      : (['data', 'look', 'motion', ...(showLayout ? (['layout'] as const) : [])] as Tab[]);
+  const activeTab: Tab = tabs.includes(tab) ? tab : tabs[0];
 
   const setData = (patch: Record<string, unknown>) =>
     onChange({ ...gauge, data: { ...data, ...patch } as GaugeFile['data'] });
@@ -116,22 +128,20 @@ export default function Inspector({
   return (
     <div className="inspector">
       <div className="inspector-tabs">
-        {(['data', 'look', 'motion', ...(showLayout ? (['layout'] as const) : [])] as Tab[]).map(
-          (t) => (
-            <button
-              key={t}
-              type="button"
-              className={tab === t ? 'inspector-tab active' : 'inspector-tab'}
-              onClick={() => setTab(t)}
-            >
-              {t === 'data' ? 'Data' : t === 'look' ? 'Look' : t === 'motion' ? 'Motion' : 'Layout'}
-            </button>
-          ),
-        )}
+        {tabs.map((t) => (
+          <button
+            key={t}
+            type="button"
+            className={activeTab === t ? 'inspector-tab active' : 'inspector-tab'}
+            onClick={() => setTab(t)}
+          >
+            {t === 'data' ? 'Data' : t === 'look' ? 'Look' : t === 'motion' ? 'Motion' : 'Layout'}
+          </button>
+        ))}
       </div>
 
       <div className="inspector-body">
-        {tab === 'data' && (
+        {activeTab === 'data' && (
           <>
             <Section title="Identity">
               <TextField
@@ -193,7 +203,7 @@ export default function Inspector({
           </>
         )}
 
-        {tab === 'look' && (
+        {activeTab === 'look' && (
           <>
             <Section title="Palette">
               <div className="insp-grid-2">
@@ -386,11 +396,11 @@ export default function Inspector({
           </>
         )}
 
-        {tab === 'motion' && (
+        {activeTab === 'motion' && (
           <MotionTab gauge={gauge} onChange={onChange} />
         )}
 
-        {tab === 'layout' && instance && onInstanceChange && (
+        {activeTab === 'layout' && instance && onInstanceChange && (
           <>
             <Section title="Placement">
               <div className="insp-row">

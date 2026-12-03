@@ -86,6 +86,10 @@ pub(crate) struct Settings {
     /// The selected dashboard file name (e.g. "Telemetry Live.ltdash.xml").
     #[serde(default)]
     pub(crate) selected_dashboard: Option<String>,
+    /// App-level gauge style/motion defaults (JSON blob; parsed by the
+    /// frontend into the cascade layer above dashboards).
+    #[serde(default)]
+    pub(crate) gauge_defaults: Option<String>,
     /// Serialized open tabs (id, title, icon, type, data) for session restore.
     #[serde(default)]
     pub(crate) open_tabs: Option<String>,
@@ -401,6 +405,7 @@ fn default_settings() -> Settings {
         agent_panel_visible: false,
         sidebar_expanded_ids: None,
         selected_dashboard: None,
+        gauge_defaults: None,
         open_tabs: None,
         table_y_axis_bottom: false,
         table_cursor_color: String::new(),

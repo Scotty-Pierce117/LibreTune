@@ -13,6 +13,43 @@ relevant.
 
 ## [Unreleased]
 
+### 2026-12-03 — Gauge engine overhaul, Phase 4 (complete): defaults, bundles, layers, undo
+
+Completes the designer phase on top of the inspector/Studio commit.
+
+#### Added
+- **App-wide defaults workspace** — Gauge Studio → Defaults edits the
+  cascade layer above dashboards and below gauges (style + motion
+  partials), persisted as `gauge_defaults` in app settings; the preview
+  shows exactly that layer against a test signal.
+- **Dashboard/gauge import & export** — `.ltdashbundle` (dashboard + every
+  referenced gauge, self-contained) and single `.ltgauge` files, written
+  through `lt_write_text_file`/`lt_read_text_file` (extension-guarded).
+  Import reassigns colliding gauge ids, rewrites dashboard references,
+  writes files into the library, and runs the **channel-remap dialog** for
+  gauges whose channels the current tune lacks (closest-name suggestion
+  preselected; "keep as-is" allowed).
+- **Drag-to-place** — drag a gauge from the library onto the canvas to
+  create a placement at the drop point (the Add-to-page button remains).
+- **Layers panel** — per-page z-order list with select / raise / lower /
+  remove.
+- **Undo/redo** — whole-library snapshots (50 deep), Ctrl+Z /
+  Ctrl+Shift+Z / Ctrl+Y, toolbar buttons; layout drags commit one history
+  entry per drag.
+- **Per-placement overrides** — the inspector can edit "This placement"
+  instead of the shared gauge: style/motion overrides land in the
+  instance's `style_overrides`/`motion_overrides` (empty → cleared), so
+  one dashboard can recolour a shared gauge without forking it.
+
+#### Changed
+- `GaugeStudio` and dashboard canvases now receive the app-defaults layer.
+- `lt_library` gauges remain `{ path, gauge }`; new text-file commands
+  round out the import/export surface.
+
+Verified: gauge-core 158/158; app typecheck/lint clean, 458/468 tests
+(same pre-existing App-boot/serial failures), production build succeeds;
+Rust build + `clippy --workspace -D warnings` + fmt clean.
+
 ### 2026-12-03 — Gauge engine overhaul, Phase 4: the designer rebuild (part 1)
 
 The dashboard is editable again — this time against the v2 model, with
