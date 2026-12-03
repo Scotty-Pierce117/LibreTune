@@ -343,8 +343,22 @@ export class GaugeHost {
       if (v !== undefined) return v;
     }
     if (!this.channelSource) return undefined;
-    const channel = this.instance?.channel_override || this.gauge.data.channel;
-    return this.channelSource.getValue(channel);
+    // An explicit per-instance override is authoritative: no fallbacks, so a
+    // mis-typed override shows as unbound instead of silently reading another
+    // channel.
+    const override = this.instance?.channel_override;
+    if (override) return this.channelSource.getValue(override);
+
+    const primary = this.gauge.data.channel;
+    const value = this.channelSource.getValue(primary);
+    if (value !== undefined) return value;
+    // `data.fallbacks` — alternate names the same quantity is published under
+    // by other ECU definitions (e.g. `clt` vs `coolant`). First hit wins.
+    for (const alternate of this.gauge.data.fallbacks ?? []) {
+      const fallback = this.channelSource.getValue(alternate);
+      if (fallback !== undefined) return fallback;
+    }
+    return undefined;
   }
 
   private frame(nowMs: number): RenderFrame {

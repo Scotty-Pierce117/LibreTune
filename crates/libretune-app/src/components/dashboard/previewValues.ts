@@ -43,6 +43,7 @@ const NOMINAL: Readonly<Record<string, number>> = {
   afr: 14.2,
   lambda: 0.97,
   fuelflow: 56.9,
+  fuellevel: 0.6,
 };
 
 /** How strongly each channel wobbles, as a fraction of its nominal value. */

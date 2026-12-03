@@ -355,6 +355,30 @@ Based on analysis of common ECU tuning software patterns:
 Detailed session-by-session history has moved to [CHANGELOG.md](CHANGELOG.md).
 What follows is a high-level pointer to the most recent cleanup pass.
 
+### Libre Integrale cluster fixture & channel fallbacks (Dec 2026)
+
+- **Example dashboards are fixtures, not defaults.** The first high-fidelity
+  reference cluster lives in
+  `packages/gauge-core/fixtures/dashboards/libre-integrale/` (one `.ltdash`,
+  seven sandboxed painters, a spec README). It is *not* seeded into the user
+  library — copy it into `<app_data>/dashboards/` to use it. New reference
+  clusters belong there, one directory each, with `<fixture>/gauges/`.
+- **Two gates keep fixtures honest.** `crates/libretune-core/tests/dashboard_fixtures.rs`
+  parses/validates every fixture document (errors *and* warnings) and resolves
+  each `gauge_ref`; `packages/gauge-core/src/fixtures/__tests__/dashboardFixtures.test.ts`
+  compiles each painter through the sandbox gate, executes both phases against
+  `RecordingSink`, asserts the op budget and checks the needle angle at scale
+  start / centre / end. A painter that throws, exceeds 2000 ops or sweeps
+  backwards fails CI.
+- **`GaugeData.fallbacks` binds.** `GaugeHost.readRaw` tries the primary
+  channel then each fallback in order; an instance `channel_override` stays
+  authoritative. Authored gauges should list the names other ECU definitions
+  publish the same quantity under (`coolant` → `clt`, `batteryVolt` → `batt`),
+  not treat the field as documentation.
+- **Reference photos stay out of the tree.** `reference/` is git-ignored
+  (`/reference/` in `.gitignore`); fixture READMEs cite the path, and shipped
+  JSON/painters carry no OEM wordmarks, logos or traced artwork.
+
 ### AutoTune second-table picker & table trace line (Aug 2026)
 
 - **Numbered-sibling role inference** — `EcuDefinition::infer_table_roles`

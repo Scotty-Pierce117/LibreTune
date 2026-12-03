@@ -13,6 +13,43 @@ relevant.
 
 ## [Unreleased]
 
+### 2026-12-03 — "Libre Integrale" cluster fixture + channel fallbacks
+
+#### Added
+- **Libre Integrale** — a hand-authored recreation of a 1980s rally-hatch
+  instrument cluster, shipped as an example under
+  `packages/gauge-core/fixtures/dashboards/libre-integrale/` (one `.ltdash`
+  plus seven `.ltgauge` files and a spec README):
+  - full-page moulded panel with dial cut-outs, a 12-lamp warning field
+    (tinted unlit glass, flat lit lenses) and turn-signal arrow cut-outs;
+  - 0–240 speedometer with a beaded amber band, machined hash ring, thin
+    double hairline scale, odometer window and seven-segment gear row;
+  - 10–90 ×100 tachometer with a 0 rest mark at 3 o'clock and a red end band;
+  - boost / volts / fuel / coolant auxiliaries with the backlit amber band
+    scale, black graduation dashes, pale major ticks and red end caps;
+  - amber tapered needles with counterweight tails and slotted hubs.
+  All seven renderers are sandboxed `ltgauge-draw/1` painters; the fixture
+  carries no OEM wordmarks, logos or artwork.
+- Fixture gates:
+  - `crates/libretune-core/tests/dashboard_fixtures.rs` parses and validates
+    every document under `packages/gauge-core/fixtures/dashboards/` (errors
+    **and** warnings) and checks that each `gauge_ref` resolves to a sibling
+    gauge;
+  - `packages/gauge-core/src/fixtures/__tests__/dashboardFixtures.test.ts`
+    validates each painter source, compiles it the way the sandbox worker
+    does, executes both phases against `RecordingSink`, asserts the op budget
+    and that the needle tip lands on the printed scale at start / centre / end
+    (a reversed needle fails the test).
+
+#### Fixed
+- **`GaugeData.fallbacks` now binds.** `GaugeHost.readRaw` tries the primary
+  channel and then each fallback in declaration order; an instance
+  `channel_override` stays authoritative (no fallbacks). The field was parsed
+  and validated but never read, so gauges authored against one ECU vocabulary
+  never bound on another. Covered by `host/__tests__/gaugeHostFallbacks.test.ts`.
+- Designer Preview synthesises `fuelLevel`, so the fuel gauge moves in Preview
+  mode instead of sitting at its minimum.
+
 ### 2026-12-03 — Gauge face artwork (SVG/PNG) + borderless readouts
 
 #### Added
