@@ -125,6 +125,15 @@ export interface ResolvedStyle {
     opacity: number;
     roundedCaps: boolean;
   };
+  /**
+   * Dial clocking, in degrees clockwise from 12 o'clock. `null` means "the
+   * renderer decides" — a gauge that never set the token keeps the built-in
+   * geometry it had before the token existed.
+   */
+  dial: {
+    startDeg: number | null;
+    sweepDeg: number | null;
+  };
   effects: {
     /** Outer drop shadow strength (0 = off). */
     outerShadow: number;

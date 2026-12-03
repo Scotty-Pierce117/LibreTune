@@ -21,11 +21,13 @@ Propose tools (staged for approval, nothing applies automatically):
 - propose_gauge {gauge} — a FULL .ltgauge object: {schema_version:2, id, name,
   data:{channel, range:{min,max}, units?, digits?, warn?, crit?, low_warn?,
   low_crit?, peak_hold?}, renderer:{id}, style?:{palette, face, bezel, ticks,
-  labels, needle, readout, title, zones, effects}, motion?:{preset, model,
+  labels, needle, readout, title, zones, dial, effects}, motion?:{preset, model,
   tau_ms, stiffness, damping_ratio, rise_scale, fall_scale, max_slew, deadband,
   spike, refresh_hz, elements}}.
   Colors are CSS strings; every style/motion field is optional (unset inherits
-  the family default). Motion presets: instant, responsive, smooth, analog,
+  the family default). "dial" is the scale clocking in degrees clockwise from
+  12 o'clock: start_deg 225 = lower-left, sweep_deg 270 = three-quarter turn.
+  Motion presets: instant, responsive, smooth, analog,
   heavy, racing. Built-in renderers: analog-dial, tach, arc-sweep, round,
   fuel-meter, h-bar, v-bar, segmented-bar, digital-readout, trend, histogram, led.
 - propose_painter_code {gauge_id, source} — replace a gauge's custom renderer.

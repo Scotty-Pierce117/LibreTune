@@ -44,6 +44,25 @@ interface DialLayout {
   titleSize: number;
 }
 
+/**
+ * The gauge's arc with its `style.dial` tokens applied.
+ *
+ * Token angles are degrees clockwise from 12 o'clock (225 = lower-left);
+ * `ArcSpec` uses canvas degrees (0 = 3 o'clock), hence the -90 shift. An
+ * unset token leaves the renderer's own geometry untouched, so gauges
+ * authored before the token existed do not move.
+ */
+function dialArc(style: RenderFrame['style'], base: ArcSpec): ArcSpec {
+  const { startDeg, sweepDeg } = style.dial;
+  if (startDeg == null && sweepDeg == null) return base;
+  const shifted = startDeg == null ? base.startDeg : (((startDeg - 90) % 360) + 360) % 360;
+  return {
+    ...base,
+    startDeg: shifted,
+    sweepDeg: sweepDeg ?? base.sweepDeg,
+  };
+}
+
 function layout(frame: RenderFrame, arc: ArcSpec): DialLayout {
   const size = Math.min(frame.width, frame.height);
   const cx = frame.width / 2;
@@ -75,8 +94,9 @@ function layout(frame: RenderFrame, arc: ArcSpec): DialLayout {
 
 function drawStatic(frame: RenderFrame, sink: DrawSink, opts: DialRendererOptions): void {
   const { style, data } = frame;
-  const geo = resolveArc(opts.arc);
-  const l = layout(frame, opts.arc);
+  const arc = dialArc(style, opts.arc);
+  const geo = resolveArc(arc);
+  const l = layout(frame, arc);
 
   // Face.
   traceFace(sink, l.cx, l.cy, l.radius, geo);
@@ -198,8 +218,9 @@ function drawStatic(frame: RenderFrame, sink: DrawSink, opts: DialRendererOption
 
 function drawDynamic(frame: RenderFrame, sink: DrawSink, opts: DialRendererOptions): void {
   const { style, data } = frame;
-  const geo = resolveArc(opts.arc);
-  const l = layout(frame, opts.arc);
+  const arc = dialArc(style, opts.arc);
+  const geo = resolveArc(arc);
+  const l = layout(frame, arc);
 
   const pct = rangePct(frame.values.needle, data);
   const needleAngle = angleAtPct(geo, pct);

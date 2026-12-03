@@ -73,6 +73,64 @@ const SIZES: Record<string, [number, number]> = {
   led: [140, 140],
 };
 
+describe('dial clocking tokens', () => {
+  /** Needle tip angle (canvas degrees) for the analog dial at `value`. */
+  function needleAngles(startDeg: number | null, sweepDeg: number | null): number[] {
+    const gauge: GaugeFile = {
+      schema_version: 2,
+      id: TEST_ID,
+      name: 'RPM',
+      data: makeData({ warn: null, crit: null, peak_hold: false }),
+      renderer: { id: 'analog-dial' },
+      ...(startDeg == null && sweepDeg == null
+        ? {}
+        : { style: { dial: { start_deg: startDeg, sweep_deg: sweepDeg } } }),
+    };
+    const { style } = resolveGauge({ gauge });
+    const angles: number[] = [];
+    for (const value of [0, 4000]) {
+      const frame: RenderFrame = {
+        width: 220,
+        height: 220,
+        style,
+        data: gauge.data,
+        name: gauge.name,
+        values: { needle: value, value, bar: value, zone: value },
+        peakValue: null,
+        history: [],
+        zone: 'normal',
+        spikeActive: false,
+      };
+      const sink = new RecordingSink();
+      RENDERERS['analog-dial'].drawDynamic(frame, sink);
+      // The needle is drawn after a rotate transform; its `rad` is the
+      // needle angle (the first rotate in the dynamic stream).
+      const rotate = sink.getOps().find((o) => o.op === 'rotate') as
+        | { rad: number }
+        | undefined;
+      if (!rotate) throw new Error('no needle rotation');
+      const deg = (rotate.rad * 180) / Math.PI;
+      angles.push(Math.round(((deg % 360) + 360) % 360));
+    }
+    return angles;
+  }
+
+  it('keeps the renderer geometry when the token is unset', () => {
+    // The classic dial starts at 225° canvas and sweeps 270°.
+    expect(needleAngles(null, null)).toEqual([225, 0]);
+  });
+
+  it('applies clock-degrees tokens on top of the renderer geometry', () => {
+    // 225 clock = lower-left = 135° canvas; 4000 rpm sits at the top (270°).
+    expect(needleAngles(225, 270)).toEqual([135, 270]);
+  });
+
+  it('honours a sweep-only override', () => {
+    // 180° sweep from the classic 225° canvas start: 4000 rpm lands at 315°.
+    expect(needleAngles(null, 180)).toEqual([225, 315]);
+  });
+});
+
 describe('built-in renderers', () => {
   it('registers exactly the twelve curated ids', () => {
     expect(Object.keys(RENDERERS).sort()).toEqual(

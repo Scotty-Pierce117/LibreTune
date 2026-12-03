@@ -32,6 +32,32 @@ describe('family mapping', () => {
   });
 });
 
+describe('dial clocking cascade', () => {
+  it('stays renderer-owned when no layer sets it', () => {
+    const { style, provenance } = resolveStyle({ gauge: gauge() });
+    expect(style.dial).toEqual({ startDeg: null, sweepDeg: null });
+    expect(provenance['dial.start_deg']).toBeUndefined();
+  });
+
+  it('takes the gauge values and records provenance', () => {
+    const { style, provenance } = resolveStyle({
+      gauge: gauge({ style: { dial: { start_deg: 210, sweep_deg: 300 } } }),
+    });
+    expect(style.dial).toEqual({ startDeg: 210, sweepDeg: 300 });
+    expect(provenance['dial.start_deg']).toBe('gauge');
+    expect(provenance['dial.sweep_deg']).toBe('gauge');
+  });
+
+  it('fills a missing field from the layer below, not the renderer', () => {
+    const { style, provenance } = resolveStyle({
+      gauge: gauge({ style: { dial: { start_deg: 200 } } }),
+      dashboardDefaults: { style: { dial: { sweep_deg: 240 } } },
+    });
+    expect(style.dial).toEqual({ startDeg: 200, sweepDeg: 240 });
+    expect(provenance['dial.sweep_deg']).toBe('dashboard');
+  });
+});
+
 describe('motion cascade', () => {
   it('uses the circular family default when the gauge specifies nothing', () => {
     const { motion: m, provenance } = resolveMotion({ gauge: gauge() });

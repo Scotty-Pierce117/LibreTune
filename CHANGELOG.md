@@ -13,6 +13,35 @@ relevant.
 
 ## [Unreleased]
 
+### 2026-12-03 — Dial clocking token (+ LibreTech reference pass)
+
+The reference dash exposed a missing piece of style vocabulary: where a
+dial's scale starts and how far it sweeps. That is now a first-class
+token, and the LibreTech dials use it.
+
+#### Added
+- **`style.dial`** — `{ start_deg?, sweep_deg? }`, in degrees clockwise
+  from 12 o'clock (225 = lower-left, 270 = three-quarter turn). It
+  resolves through the normal cascade with per-field provenance, and both
+  the built-in circular renderers and sandboxed custom painters honour it:
+  - built-ins shift the clock angle to canvas space (`-90°`) and derive
+    ticks, labels, zones and the needle from the resulting arc;
+  - custom painters read `ctx.style.dial.startDeg/sweepDeg` (the LibreTech
+    painter falls back to 225/270 when unset).
+  Unset fields keep the renderer's own geometry, so existing gauges do not
+  move.
+- Validation: `start_deg` 0..360, `sweep_deg` 30..360, sum ≤ 720.
+- Tests: cascade/provenance, plus needle-angle checks for unset, both
+  tokens, and a sweep-only override (186 gauge-core tests green).
+- The dial token is documented in the AI system-prompt appendix.
+
+#### Changed
+- LibreTech dials are clocked **6 o'clock → 3 o'clock** (0 at the bottom,
+  8/240 at 3 o'clock) instead of 7:30 → 4:30, so 4500 rpm reads at ~11
+  o'clock like the reference. The RPM/Fuel and Speed/Gear readouts moved
+  into the dials' lower-right quadrant (the arc gap), leave the 0/8/240
+  labels clear, and now read as inlaid panels.
+
 ### 2026-12-03 — Gauge engine stability: sandbox serialization, retry, dashboard preview
 
 While building the LibreTech reference dash, two custom-renderer stability

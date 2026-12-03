@@ -86,6 +86,7 @@ export const FAMILY_STYLE_DEFAULTS: Readonly<Record<GaugeFamily, ResolvedStyle>>
     readout: { font: monoFont, size: 0.16, tabular: true, plate: true, plateRadius: 0.2, unitInline: true, align: 'center' },
     title: { font: sansFont, size: 0.13, transform: 'upper', position: 'auto' },
     zones: { width: 0.06, inset: 0.04, opacity: 1, roundedCaps: false },
+    dial: { startDeg: null, sweepDeg: null },
     effects: { outerShadow: 0.5, reflection: false, vignette: false, textShadow: true, textOutline: false },
   },
   bars: {
@@ -98,6 +99,7 @@ export const FAMILY_STYLE_DEFAULTS: Readonly<Record<GaugeFamily, ResolvedStyle>>
     readout: { font: monoFont, size: 0.24, tabular: true, plate: false, plateRadius: 0.15, unitInline: true, align: 'center' },
     title: { font: sansFont, size: 0.14, transform: 'upper', position: 'auto' },
     zones: { width: 0.15, inset: 0.02, opacity: 1, roundedCaps: true },
+    dial: { startDeg: null, sweepDeg: null },
     effects: { outerShadow: 0.35, reflection: false, vignette: false, textShadow: false, textOutline: false },
   },
   readout: {
@@ -110,6 +112,7 @@ export const FAMILY_STYLE_DEFAULTS: Readonly<Record<GaugeFamily, ResolvedStyle>>
     readout: { font: monoFont, size: 0.42, tabular: true, plate: true, plateRadius: 0.15, unitInline: true, align: 'center' },
     title: { font: sansFont, size: 0.12, transform: 'upper', position: 'top' },
     zones: { width: 0, inset: 0, opacity: 1, roundedCaps: false },
+    dial: { startDeg: null, sweepDeg: null },
     effects: { outerShadow: 0.4, reflection: false, vignette: false, textShadow: true, textOutline: false },
   },
   timeseries: {
@@ -122,6 +125,7 @@ export const FAMILY_STYLE_DEFAULTS: Readonly<Record<GaugeFamily, ResolvedStyle>>
     readout: { font: monoFont, size: 0.14, tabular: true, plate: false, plateRadius: 0.1, unitInline: true, align: 'right' },
     title: { font: sansFont, size: 0.12, transform: 'upper', position: 'top' },
     zones: { width: 0, inset: 0, opacity: 0.25, roundedCaps: true },
+    dial: { startDeg: null, sweepDeg: null },
     effects: { outerShadow: 0.3, reflection: false, vignette: false, textShadow: false, textOutline: false },
   },
   indicator: {
@@ -134,6 +138,7 @@ export const FAMILY_STYLE_DEFAULTS: Readonly<Record<GaugeFamily, ResolvedStyle>>
     readout: { font: sansFont, size: 0.3, tabular: false, plate: false, plateRadius: 0, unitInline: true, align: 'center' },
     title: { font: sansFont, size: 0.12, transform: 'upper', position: 'auto' },
     zones: { width: 0, inset: 0, opacity: 1, roundedCaps: false },
+    dial: { startDeg: null, sweepDeg: null },
     effects: { outerShadow: 0.4, reflection: false, vignette: false, textShadow: false, textOutline: false },
   },
 };

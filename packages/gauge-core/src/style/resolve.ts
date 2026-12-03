@@ -314,6 +314,7 @@ export function resolveStyle(input: CascadeInput): ResolvedStyleResult {
   const readout = section(merged, 'readout');
   const title = section(merged, 'title');
   const zones = section(merged, 'zones');
+  const dial = section(merged, 'dial');
   const effects = section(merged, 'effects');
 
   const style: ResolvedStyle = {
@@ -384,6 +385,12 @@ export function resolveStyle(input: CascadeInput): ResolvedStyleResult {
       inset: num(zones.inset, fallback.zones.inset),
       opacity: num(zones.opacity, fallback.zones.opacity),
       roundedCaps: bool(zones.rounded_caps, fallback.zones.roundedCaps),
+    },
+    dial: {
+      // Structural, not cosmetic: keep null when no layer set it so the
+      // renderer's own geometry stays authoritative.
+      startDeg: optNum(dial.start_deg, fallback.dial.startDeg),
+      sweepDeg: optNum(dial.sweep_deg, fallback.dial.sweepDeg),
     },
     effects: {
       outerShadow: num(effects.outer_shadow, fallback.effects.outerShadow),

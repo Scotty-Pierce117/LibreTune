@@ -181,6 +181,10 @@ pub struct StyleTokens {
     pub title: Option<TitleStyle>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub zones: Option<ZoneStyle>,
+    /// Dial clocking — where the scale starts and how far it sweeps.
+    /// Circular renderers only; unset keeps the renderer's own geometry.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub dial: Option<DialStyle>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub effects: Option<EffectStyle>,
 }
@@ -460,6 +464,22 @@ pub struct ZoneStyle {
     /// Rounded zone ends.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub rounded_caps: Option<bool>,
+}
+
+/// Dial clocking. Angles are **degrees clockwise from 12 o'clock**, so 225
+/// is the lower-left (the classic 0 position) and 270 is three quarters of a
+/// turn. Leaving a field unset keeps the renderer's own geometry, which is
+/// what a gauge authored before this token existed expects.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, JsonSchema, TS)]
+#[serde(deny_unknown_fields, rename_all = "snake_case")]
+#[ts(export, export_to = "../../../packages/gauge-core/src/generated/")]
+pub struct DialStyle {
+    /// Scale start, 0..360 (225 = lower-left).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub start_deg: Option<f64>,
+    /// Total sweep, 30..360 (270 = three quarters of a turn).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sweep_deg: Option<f64>,
 }
 
 /// Whole-gauge visual effects. Strengths are 0..1.

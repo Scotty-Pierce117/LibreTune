@@ -335,6 +335,32 @@ fn validate_style(r: &mut ValidationReport, base: &str, tokens: &StyleTokens) {
             }
         }
     }
+    if let Some(dial) = &tokens.dial {
+        if let Some(start) = dial.start_deg {
+            if !(0.0..360.0).contains(&start) {
+                r.error(
+                    &format!("{base}.dial.start_deg"),
+                    format!("{start} must be within 0..360 (degrees clockwise from 12 o'clock)"),
+                );
+            }
+        }
+        if let Some(sweep) = dial.sweep_deg {
+            if !(30.0..=360.0).contains(&sweep) {
+                r.error(
+                    &format!("{base}.dial.sweep_deg"),
+                    format!("{sweep} must be within 30..360 degrees"),
+                );
+            }
+        }
+        if let (Some(start), Some(sweep)) = (dial.start_deg, dial.sweep_deg) {
+            if start + sweep > 720.0 {
+                r.error(
+                    &format!("{base}.dial"),
+                    "start_deg + sweep_deg must not exceed 720 (two full turns)",
+                );
+            }
+        }
+    }
 }
 
 fn validate_motion(r: &mut ValidationReport, base: &str, spec: &MotionSpec) {
