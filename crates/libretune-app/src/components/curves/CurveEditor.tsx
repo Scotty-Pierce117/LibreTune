@@ -9,7 +9,6 @@ import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import { invoke } from '@tauri-apps/api/core';
 import { ArrowLeft, Save, Flame, Undo2, Redo2, AlertTriangle } from 'lucide-react';
 import { GaugeLiveReadout } from '../gauges/GaugeLiveReadout';
-import { TsGaugeConfig } from '../dashboards/dashTypes';
 import { valueToHeatmapColor, textColorForBackground } from '../../utils/heatmapColors';
 import { askNumber } from '../../utils/askNumber';
 import { useChannelValue } from '../../stores/realtimeStore';
@@ -29,69 +28,6 @@ export interface SimpleGaugeInfo {
   low_danger: number;
   high_danger: number;
   digits: number;
-}
-
-/** Convert SimpleGaugeInfo to TsGaugeConfig for embedded dialog/curve gauges */
-export function toTsGaugeConfig(gauge: SimpleGaugeInfo): TsGaugeConfig {
-  return {
-    id: gauge.name,
-    gauge_painter: 'AnalogGauge',
-    gauge_style: '',
-    output_channel: gauge.channel,
-    title: gauge.title,
-    units: gauge.units,
-    value: 0,
-    min: gauge.lo,
-    max: gauge.hi,
-    min_vp: null,
-    max_vp: null,
-    default_min: null,
-    default_max: null,
-    peg_limits: false,
-    low_warning: gauge.low_warning,
-    high_warning: gauge.high_warning,
-    low_critical: gauge.low_danger,
-    high_critical: gauge.high_danger,
-    low_warning_vp: null,
-    high_warning_vp: null,
-    low_critical_vp: null,
-    high_critical_vp: null,
-    back_color: { alpha: 255, red: 40, green: 40, blue: 40 },
-    font_color: { alpha: 255, red: 255, green: 255, blue: 255 },
-    trim_color: { alpha: 255, red: 192, green: 192, blue: 192 },
-    warn_color: { alpha: 255, red: 255, green: 200, blue: 0 },
-    critical_color: { alpha: 255, red: 255, green: 0, blue: 0 },
-    needle_color: { alpha: 255, red: 255, green: 0, blue: 0 },
-    value_digits: gauge.digits,
-    label_digits: 0,
-    font_family: 'sans-serif',
-    font_size_adjustment: 0,
-    italic_font: false,
-    start_angle: 225,
-    sweep_angle: 270,
-    face_angle: 0,
-    sweep_begin_degree: 0,
-    counter_clockwise: false,
-    major_ticks: 10,
-    minor_ticks: 5,
-    relative_x: 0,
-    relative_y: 0,
-    relative_width: 1,
-    relative_height: 1,
-    border_width: 0,
-    shortest_size: 100,
-    shape_locked_to_aspect: true,
-    antialiasing_on: true,
-    background_image_file_name: null,
-    needle_image_file_name: null,
-    peak_hold: false,
-    history_value: 0,
-    history_delay: 0,
-    needle_smoothing: 0,
-    short_click_action: null,
-    long_click_action: null,
-    display_value_at_180: false,
-  };
 }
 
 /** Extended curve data from backend */
@@ -123,9 +59,7 @@ interface CurveEditorProps {
   data: CurveData;
   /** Whether this is embedded in a dialog (compact mode) */
   embedded?: boolean;
-  /** Full TsGaugeConfig for embedded display (optional) */
-  gaugeConfig?: TsGaugeConfig | null;
-  /** Simple gauge info from INI (alternative to gaugeConfig) */
+  /** Simple gauge info from INI (drives the live readout) */
   simpleGaugeInfo?: SimpleGaugeInfo | null;
   /** Callback when X or Y bin values are modified */
   onValuesChange?: (values: CurveBinValues) => void;
@@ -138,7 +72,6 @@ interface CurveEditorProps {
 export default function CurveEditor({
   data: rawData,
   embedded = false,
-  gaugeConfig,
   simpleGaugeInfo,
   onValuesChange,
   onBack,
@@ -1161,11 +1094,10 @@ Suggestion: {errorInfo.suggestion}
             <tbody>{renderCurveTableBody()}</tbody>
           </table>
         </div>
-            {(gaugeConfig || simpleGaugeInfo) && (
+            {simpleGaugeInfo && (
               <GaugeLiveReadout
                 className="curve-live-readout"
                 gaugeInfo={simpleGaugeInfo}
-                gaugeConfig={gaugeConfig}
                 value={gaugeValue}
               />
             )}

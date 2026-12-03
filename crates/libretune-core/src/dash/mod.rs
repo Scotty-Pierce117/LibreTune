@@ -1,20 +1,8 @@
-//! TS-compatible dashboard and gauge file format support.
+//! Gauge/dashboard formats.
 //!
-//! This module implements parsing and writing of TS `.dash` and `.gauge`
-//! XML file formats. The runtime types in `types.rs` (`DashFile`,
-//! `GaugeConfig`, `IndicatorConfig`, ...) are LibreTune's single canonical
-//! dashboard model — the same structures are used for in-memory state,
-//! Tauri command payloads, and TS XML round-trip.
+//! `v2` is LibreTune's own JSON gauge/dashboard format (`.ltgauge` /
+//! `.ltdash`, `schema_version: 2`) — the only supported format. The legacy
+//! TunerStudio-derived XML model was removed with the gauge-overhaul
+//! frontend swap; old `.ltdash.xml` files are intentionally not read.
 
-mod parser;
-mod templates;
-mod types;
 pub mod v2;
-mod validation;
-mod writer;
-
-pub use parser::*;
-pub use templates::*;
-pub use types::*;
-pub use validation::*;
-pub use writer::*;

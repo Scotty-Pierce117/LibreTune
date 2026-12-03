@@ -38,6 +38,11 @@ low_crit?: number | null,
  */
 digits?: number, 
 /**
+ * Draw a peak-hold marker at the highest value seen (the old
+ * `ShowHistory` behaviour).
+ */
+peak_hold?: boolean | null, 
+/**
  * Optional INI boolean expression; gauge hidden when false.
  */
 enabled_condition?: string | null, };

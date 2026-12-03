@@ -586,6 +586,7 @@ mod tests {
                 low_warn: None,
                 low_crit: None,
                 digits: 0,
+                peak_hold: None,
                 enabled_condition: None,
             },
             renderer: RendererRef {

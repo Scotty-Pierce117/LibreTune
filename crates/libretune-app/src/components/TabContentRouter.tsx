@@ -7,7 +7,7 @@ import {
   DatalogViewer,
   type TableData as TunerTableData,
 } from "./tuner-ui";
-import TsDashboard from "./dashboards/TsDashboard";
+import DashboardView from "./dashboard/DashboardView";
 import { ToothLoggerView, CompositeLoggerView, TriggerScopeView, OutputChannelStatus } from "./diagnostics";
 import { EcuConsole } from "./console/EcuConsole";
 import { LuaConsole } from "./console/LuaConsole";
@@ -125,7 +125,7 @@ export function TabContentRouter(props: TabContentRouterProps) {
 
   switch (content.type) {
     case "dashboard":
-      return <TsDashboard isConnected={status.state === "Connected"} />;
+      return <DashboardView isConnected={status.state === "Connected"} />;
     case "table":
       return (
         <TableEditor

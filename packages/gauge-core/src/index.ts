@@ -121,6 +121,25 @@ export type {
 } from './style/resolve';
 export type { ResolvedFont, ResolvedPalette, ResolvedStyle } from './style/types';
 
+// --- built-in renderers + host (Phase 3) ---
+export {
+  RENDERERS,
+  getRenderer,
+  FALLBACK_RENDERER,
+} from './render';
+export type {
+  GaugeRenderer,
+  GaugeValues,
+  RenderFrame,
+  ZoneLevel,
+} from './render/types';
+export { GaugeHost } from './host/gaugeHost';
+export type {
+  GaugeCanvasLike,
+  ChannelSource,
+  GaugeHostOptions,
+} from './host/gaugeHost';
+
 // --- drawing API (the target surface for all renderers) ---
 export type {
   DrawSink,

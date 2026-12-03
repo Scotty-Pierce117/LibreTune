@@ -1,0 +1,1 @@
+[{"op":"fillStyle","style":"#050910"},{"op":"roundRect","x":0,"y":0,"w":140,"h":140,"r":35},{"op":"fill"},{"op":"fillText","spec":{"text":"RPM","x":70,"y":123.2,"font":"500 16.8px \"IBM Plex Sans\", \"IBM Plex Sans\", sans-serif","color":"#cbd5e1","align":"center","baseline":"middle","maxWidth":131.6,"fit":"truncate"}}]

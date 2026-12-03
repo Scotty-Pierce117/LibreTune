@@ -20,7 +20,7 @@ import {
   DataLogView,
 } from './components/tuner-ui';
 import CurveEditor, { CurveData, SimpleGaugeInfo } from './components/curves/CurveEditor';
-import TsDashboard from './components/dashboards/TsDashboard';
+import DashboardView from './components/dashboard/DashboardView';
 import DialogRenderer, {
   DialogDefinition as RendererDialogDef,
 } from './components/dialogs/DialogRenderer';
@@ -652,7 +652,7 @@ export default function PopOutWindow() {
 
     switch (activeTab.type) {
       case 'dashboard':
-        return <TsDashboard isConnected={isConnected} />;
+        return <DashboardView isConnected={isConnected} />;
 
       case 'table':
         if (!activeTab.data) {

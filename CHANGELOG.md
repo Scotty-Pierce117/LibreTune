@@ -13,6 +13,79 @@ relevant.
 
 ## [Unreleased]
 
+### 2026-12-02 — Gauge engine overhaul, Phase 3: renderers, host, frontend swap
+
+The app now renders dashboards from the v2 format. The legacy
+TunerStudio-derived dashboard pipeline is gone: XML parsing/writing, the
+TS-shaped gauge model, the 20 old painters, the old dashboard UI and its
+designer are all deleted.
+
+#### Added
+- **Twelve built-in renderers** (`packages/gauge-core/src/render/`),
+  two-phase `drawStatic` / `drawDynamic` through `DrawSink`, reading only
+  `ResolvedStyle`/`ResolvedMotion`: `analog-dial`, `tach`, `arc-sweep`,
+  `round`, `fuel-meter`, `h-bar`, `v-bar`, `segmented-bar`,
+  `digital-readout`, `trend`, `histogram`, `led`. Shared primitives:
+  sink-based paint helpers, arc geometry (clamped, no TS heuristics),
+  ticks/labels/zone arcs, needle shapes + peak marker.
+- **`GaugeHost`** — one gauge's lifecycle: cascade resolution, the four
+  per-element integrators, peak-hold, transient-spike flash, a sample
+  history ring buffer for time-series renderers, and the **static-layer
+  cache** (static ops rendered once into an offscreen bitmap keyed by a
+  hash of size/style/data/name/renderer; frames blit + draw dynamic
+  only).
+- **`DashboardView` + `GaugeCanvas`** — the v2 dashboard surface: pages
+  as tabs, normalized layouts, per-instance overrides, a dashboard
+  selector, Ctrl+S save, and a minimal layout designer (select, drag with
+  snapping, Delete, save). `GaugeCanvas` owns the rAF loop, the
+  ResizeObserver, the refresh-rate cap and 10 Hz idle polling; channel
+  data flows through the `ChannelSource` seam (no React re-render per
+  sample).
+- **`lt_library`** backend command: creates the default gauge library and
+  dashboards on first run (idempotent — existing files win), then returns
+  every `.ltgauge`/`.ltdash` file.
+- `GaugeData.peak_hold` in the v2 model (the old `ShowHistory`), so
+  peak-hold markers survive the migration.
+- 46 new engine tests: renderer static/dynamic op-stream snapshots (24
+  files), renderer registry contract, host static-cache reuse/invalidation,
+  motion settling, peak tracking, channel override, value-provider
+  precedence, resolver diagnostics, unknown-renderer fallback.
+
+#### Changed
+- `TsDashboard` → `DashboardView` in `TabContentRouter` and
+  `PopOutWindow`; `GaugeLiveReadout` is now a plain live numeric readout
+  (no TS gauge config); `CurveEditor` lost its `gaugeConfig` path.
+- `libretune_core::dash` is now `pub mod v2` only.
+
+#### Removed
+- **Rust:** `dash::{parser, writer, types, templates, validation}` and the
+  `dash_parsing` / `stock_ts_dash_corpus` tests; `commands/dash_files.rs`
+  and `commands/dash_layout.rs` (including `get_gauge_categories`); the
+  old dashboard commands are gone from the invoke manifest.
+- **Frontend:** the entire `components/dashboards/` tree (TsDashboard,
+  DashboardDesigner, GaugeContextMenu, palette, property editor, CRUD /
+  validation / compatibility hooks, old tests), `TsGauge`, `TsIndicator`,
+  `GaugeLiveReadout`'s TS-config path, `useGaugeRenderer`, `assetCache`,
+  and `ImportDashboardDialog`.
+- Old `.ltdash.xml` files on disk are intentionally left untouched but no
+  longer read or listed; the v2 defaults are generated into the same
+  `dashboards/` directory.
+
+#### Known gaps (Phase 4 scope)
+- Property editing, the gauge library browser, preset picker, ColorField/
+  FontField, Gauge Studio and the Motion tab UI are not rebuilt yet — the
+  designer is layout-only for now.
+- Gauge sweep/demo animations and the old compatibility bar/validation
+  panel were deleted with their pipeline; the test-signal bench replaces
+  them in Phase 4.
+
+Verified: gauge-core typecheck/lint clean and 151/151 tests (second run
+against committed snapshots); app typecheck/lint clean, 458/468 tests
+(the 10 failures are the pre-existing App-boot/serial-port ones), full
+production build succeeds; Rust workspace tests green except the
+pre-existing `calibration_protocol` failure; `cargo clippy --workspace
+-D warnings` and `cargo fmt --check` clean.
+
 ### 2026-12-02 — Gauge engine overhaul, Phase 2: cascade resolution, motion integrators, feel presets
 
 Third slice: the engine can now turn a partial gauge file into concrete

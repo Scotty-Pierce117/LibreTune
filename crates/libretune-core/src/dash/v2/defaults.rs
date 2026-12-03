@@ -126,6 +126,7 @@ fn gauge(seed: GaugeSeed, motion: MotionSpec) -> GaugeFile {
             low_warn: None,
             low_crit: None,
             digits: seed.digits,
+            peak_hold: None,
             enabled_condition: None,
         },
         renderer: RendererRef {
@@ -269,6 +270,7 @@ pub fn default_gauges() -> Vec<GaugeFile> {
         let rpm = by_tag(&mut gauges, "RPM");
         rpm.data.warn = Some(6500.0);
         rpm.data.crit = Some(7400.0);
+        rpm.data.peak_hold = Some(true);
         rpm.style.palette = Some(default_palette("#ff2d55"));
         rpm.style.face = Some(super::model::FaceStyle {
             material: Some(FaceMaterial::Gradient),

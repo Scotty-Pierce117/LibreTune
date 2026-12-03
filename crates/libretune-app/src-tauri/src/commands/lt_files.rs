@@ -78,3 +78,111 @@ pub async fn lt_defaults() -> Result<LtDefaults, String> {
         dashboards: v2::default_dashboards(),
     })
 }
+
+/// One dashboard file as returned by [`lt_library`].
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct LtDashEntry {
+    pub name: String,
+    pub path: String,
+    pub dash: v2::model::DashFile,
+}
+
+/// The whole v2 gauge/dashboard library.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct LtLibrary {
+    pub gauges: Vec<v2::model::GaugeFile>,
+    pub dashboards: Vec<LtDashEntry>,
+    pub gauges_dir: String,
+    pub dashboards_dir: String,
+}
+
+/// Ensure the v2 library exists (writing the defaults on first run),
+/// then return every gauge and dashboard. Idempotent: existing files are
+/// read back untouched, so user edits always win.
+#[tauri::command]
+pub async fn lt_library(app: tauri::AppHandle) -> Result<LtLibrary, String> {
+    use std::fs;
+
+    let dashboards_dir = crate::paths::get_dashboards_dir(&app);
+    let gauges_dir = dashboards_dir.join("gauges");
+    fs::create_dir_all(&gauges_dir).map_err(|e| e.to_string())?;
+
+    let mut gauge_paths = list_files_with_ext(&gauges_dir, "ltgauge")?;
+    if gauge_paths.is_empty() {
+        for gauge in v2::default_gauges() {
+            let path = gauges_dir.join(format!("{}.ltgauge", slug(&gauge.name)));
+            v2::write_gauge_file(&path, &gauge).map_err(|e| e.to_string())?;
+        }
+        gauge_paths = list_files_with_ext(&gauges_dir, "ltgauge")?;
+    }
+
+    let mut dash_paths = list_files_with_ext(&dashboards_dir, "ltdash")?;
+    if dash_paths.is_empty() {
+        for dash in v2::default_dashboards() {
+            let path = dashboards_dir.join(format!("{}.ltdash", slug(&dash.name)));
+            v2::write_dash_file(&path, &dash).map_err(|e| e.to_string())?;
+        }
+        dash_paths = list_files_with_ext(&dashboards_dir, "ltdash")?;
+    }
+
+    let mut gauges = Vec::with_capacity(gauge_paths.len());
+    for path in &gauge_paths {
+        match v2::read_gauge_file(path) {
+            Ok(g) => gauges.push(g),
+            Err(e) => eprintln!("[lt_library] skipping {}: {e}", path.display()),
+        }
+    }
+
+    let mut dashboards = Vec::with_capacity(dash_paths.len());
+    for path in &dash_paths {
+        match v2::read_dash_file(path) {
+            Ok(dash) => dashboards.push(LtDashEntry {
+                name: dash.name.clone(),
+                path: path.to_string_lossy().to_string(),
+                dash,
+            }),
+            Err(e) => eprintln!("[lt_library] skipping {}: {e}", path.display()),
+        }
+    }
+    dashboards.sort_by(|a, b| a.name.cmp(&b.name));
+
+    Ok(LtLibrary {
+        gauges,
+        dashboards,
+        gauges_dir: gauges_dir.to_string_lossy().to_string(),
+        dashboards_dir: dashboards_dir.to_string_lossy().to_string(),
+    })
+}
+
+fn list_files_with_ext(
+    dir: &std::path::Path,
+    ext: &str,
+) -> Result<Vec<std::path::PathBuf>, String> {
+    let mut out = Vec::new();
+    for entry in std::fs::read_dir(dir).map_err(|e| e.to_string())? {
+        let path = entry.map_err(|e| e.to_string())?.path();
+        if path.extension().and_then(|e| e.to_str()) == Some(ext) {
+            out.push(path);
+        }
+    }
+    out.sort();
+    Ok(out)
+}
+
+/// Filesystem-safe lowercase slug for default file names.
+fn slug(name: &str) -> String {
+    let mut out = String::with_capacity(name.len());
+    for ch in name.chars() {
+        if ch.is_ascii_alphanumeric() {
+            out.push(ch.to_ascii_lowercase());
+        } else if !out.ends_with('-') {
+            out.push('-');
+        }
+    }
+    let trimmed = out.trim_matches('-').to_string();
+    if trimmed.is_empty() {
+        "dashboard".to_string()
+    } else {
+        trimmed
+    }
+}

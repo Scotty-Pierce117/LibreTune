@@ -61,41 +61,42 @@ The project aims to provide professional ECU tuning workflow and functionality w
   - Keyboard shortcuts and best practices
   - Multi-location documentation: docs/src and public/manual (kept in sync)
 
-### 3. Dashboard System (TunerStudio-Compatible)
-- **NEW**: `crates/libretune-app/src/components/dashboards/TsDashboard.tsx` - Main dashboard component
-- **NEW**: `crates/libretune-app/src/components/dashboards/dashTypes.ts` - TypeScript types for TunerStudio format
-- **NEW**: `crates/libretune-app/src/components/dashboards/GaugeContextMenu.tsx` - Right-click context menu
-- **NEW**: `crates/libretune-app/src/components/gauges/TsGauge.tsx` - Canvas-based gauge renderer
-- **NEW**: `crates/libretune-app/src/components/gauges/TsIndicator.tsx` - Boolean indicator renderer
-- Backend: `crates/libretune-core/src/dash/{mod.rs,types.rs,parser.rs,writer.rs}`
-- Features: Native .ltdash.xml format, TunerStudio .dash import, right-click context menu, designer mode, gauge demo, dashboard selector
-- Dashboard Storage: `<app_data>/dashboards/` with auto-generated defaults (Basic, Tuning, Racing)
+### 3. Dashboard System (v2 format, gauge overhaul)
+- Frontend: `crates/libretune-app/src/components/dashboard/` —
+  `DashboardView.tsx` (pages/tabs, dashboard selector, save, minimal
+  layout designer: select/drag/delete) and `GaugeCanvas.tsx` (rAF loop,
+  ResizeObserver, refresh cap, `ChannelSource` store adapter).
+- Engine: `packages/gauge-core/src/host/gaugeHost.ts` — cascade
+  resolution, per-element motion, peak hold, spike flash, history, and
+  the static-layer cache (24-gauge budget).
+- Backend: `crates/libretune-core/src/dash/v2/` (JSON `.ltgauge` /
+  `.ltdash`, `schema_version: 2`) and the `lt_*` commands in
+  `commands/lt_files.rs`; `lt_library` materializes the defaults on first
+  run and returns every file.
+- Storage: `<app_data>/dashboards/*.ltdash` + `dashboards/gauges/*.ltgauge`.
+- The old TunerStudio-derived XML dashboard model and its UI were deleted;
+  `.ltdash.xml` files are intentionally not read.
 
-### 4. Gauge Rendering (TunerStudio-Compatible)
-- Location: `crates/libretune-app/src/components/gauges/TsGauge.tsx`
-- **Enhanced in Jan 2026**: All gauge types now feature metallic bezels, shadows, gradients, and 3D effects
-- Gauge Types Implemented (13 of 13 - ALL COMPLETE):
-  - BasicReadout - LCD-style digital numeric display with metallic frame and inset shadows
-  - HorizontalBarGauge - Horizontal progress bar with rounded corners and gradient fills
-  - VerticalBarGauge - Vertical progress bar with tick marks and 3D gradient effects
-  - AnalogGauge - Classic circular dial with metallic bezel, minor ticks, gradient needle, center cap
-  - AsymmetricSweepGauge - Curved sweep gauge with glowing tip, warning zones, gradient fills
-  - HorizontalLineGauge - Horizontal line indicator with position dot and glow effect
-  - VerticalDashedBar - Segmented vertical bar with per-segment zone coloring
-  - Histogram - Bar chart distribution visualization centered on current value
-  - LineGraph - Time-series line chart with filled gradient area and current value dot
-  - RoundGauge - Circular gauge with 270° arc and tick marks
-  - RoundDashedGauge - Circular gauge with segmented arc
-  - FuelMeter - Specialized fuel level gauge
-  - Tachometer - RPM-specific gauge with redline zone
+### 4. Gauge Rendering (v2, every gauge is code)
+- Built-in renderers: `packages/gauge-core/src/render/` — the curated
+  twelve (`analog-dial`, `tach`, `arc-sweep`, `round`, `fuel-meter`,
+  `h-bar`, `v-bar`, `segmented-bar`, `digital-readout`, `trend`,
+  `histogram`, `led`), each two-phase (`drawStatic`/`drawDynamic`)
+  through `DrawSink` and reading only `ResolvedStyle`/`ResolvedMotion`.
+- Golden op-stream snapshots: `packages/gauge-core/src/render/__tests__/`
+  (`vitest run -u` to regenerate deliberately).
+- `GaugeLiveReadout` (`components/gauges/`) is the small text readout used
+  by INI dialogs and the curve editor — not a renderer.
 
-### 5. Professional Default Dashboards
-- Location: `crates/libretune-app/src-tauri/src/lib.rs` (create_*_dashboard functions)
-- Three professionally designed dashboards:
-  - **Basic**: Large analog RPM + digital AFR + vertical CLT/IAT bars + horizontal MAP bar + battery/advance/VE/PW readouts
-  - **Racing**: Giant center RPM analog + oil pressure/water temp vertical bars + speed/AFR/boost/fuel digital readouts
-  - **Tuning**: Mixed layout with sweep gauge, analog gauge, vertical bars, horizontal bars, lambda line graph, EGT/duty dashed bars, correction factor readouts
-- All dashboards use consistent dark color scheme with accent colors matching gauge purposes
+### 5. Default Dashboards & Gauge Library
+- Location: `crates/libretune-core/src/dash/v2/defaults.rs` (v2 source of
+  truth; `lt_library` writes them on first run)
+- Eight default gauges (RPM dial, AFR/battery/advance readouts, MAP bar,
+  coolant/intake bars, lambda trend) with deterministic ULIDs so
+  regeneration is idempotent.
+- Three dashboards: **Basic** (glanceable cluster), **Tuning**
+  (monitoring-heavy), **Racing** (one giant tach) — dark palette, warning/
+  critical zones, per-family motion defaults.
 
 ### 6. Dialog System
 - Location: `crates/libretune-app/src/components/dialogs/`

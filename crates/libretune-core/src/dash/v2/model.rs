@@ -116,6 +116,10 @@ pub struct GaugeData {
     /// Decimal digits in the value readout.
     #[serde(default, skip_serializing_if = "is_zero_u32")]
     pub digits: u32,
+    /// Draw a peak-hold marker at the highest value seen (the old
+    /// `ShowHistory` behaviour).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub peak_hold: Option<bool>,
     /// Optional INI boolean expression; gauge hidden when false.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub enabled_condition: Option<String>,

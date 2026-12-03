@@ -9,7 +9,9 @@ This file tracks app-crate specifics.
 - `src/` — React + Vite frontend (TypeScript)
   - `components/` — UI: `common/` (shared Dialog/Button/FormField/EmptyState
     primitives), `dialogs/` (INI-driven `DialogRenderer` + per-feature
-    dialogs), `dashboards/`, `gauges/`, `tables/`, `curves/`, `tuner-ui/`
+    dialogs), `dashboard/` (v2 dashboard surface: `DashboardView`,
+    `GaugeCanvas`), `gauges/` (`GaugeLiveReadout` text readout +
+    `renderSettings`), `tables/`, `curves/`, `tuner-ui/`
     (layout chrome), `hardware/` (port editor), `agent/` (AI panel)
   - `contexts/` — cross-cutting providers (loading, toast, unit prefs)
   - `hooks/`, `stores/` (Zustand realtime store), `services/`, `menus/`,

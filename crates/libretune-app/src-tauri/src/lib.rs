@@ -74,14 +74,6 @@ use commands::constant_values::get_all_constant_values;
 use commands::constants_read::{get_constant, get_constant_string_value, get_constant_value};
 use commands::csv_io::{export_tune_as_csv, import_tune_from_csv, reset_tune_to_defaults};
 use commands::curve_ops::{get_curve_data, update_curve_data};
-use commands::dash_files::{
-    create_new_dashboard, delete_dashboard, duplicate_dashboard, export_dashboard, get_dash_file,
-    rename_dashboard, save_dash_file, validate_dashboard,
-};
-use commands::dash_layout::{
-    check_dash_conflict, get_dashboard_templates, import_dash_file, list_available_dashes,
-    reset_dashboards_to_defaults,
-};
 use commands::data_logging::{
     clear_log, get_log_entries, get_logging_status, load_log_file, read_text_file, save_log,
     start_logging, stop_logging, write_text_file,
@@ -121,7 +113,7 @@ use commands::load_ini::load_ini;
 use commands::load_pages::load_all_pages;
 use commands::load_tune::load_tune;
 use commands::lt_files::{
-    lt_defaults, lt_new_id, ltdash_read, ltdash_validate, ltdash_write, ltgauge_read,
+    lt_defaults, lt_library, lt_new_id, ltdash_read, ltdash_validate, ltdash_write, ltgauge_read,
     ltgauge_validate, ltgauge_write,
 };
 use commands::lua::run_lua_script;
@@ -365,15 +357,7 @@ pub fn run() {
             fill_region,
             scale_cells,
             set_cells_equal,
-            get_dashboard_templates,
-            get_dash_file,
-            validate_dashboard,
-            save_dash_file,
-            list_available_dashes,
-            reset_dashboards_to_defaults,
-            check_dash_conflict,
-            import_dash_file,
-            // v2 gauge/dashboard JSON format (gauge overhaul, Phase 1)
+            // v2 gauge/dashboard JSON format (gauge overhaul)
             ltgauge_read,
             ltgauge_write,
             ltgauge_validate,
@@ -382,11 +366,7 @@ pub fn run() {
             ltdash_validate,
             lt_new_id,
             lt_defaults,
-            create_new_dashboard,
-            rename_dashboard,
-            duplicate_dashboard,
-            export_dashboard,
-            delete_dashboard,
+            lt_library,
             // Tune file commands
             get_tune_info,
             new_tune,

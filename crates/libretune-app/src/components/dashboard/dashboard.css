@@ -1,0 +1,175 @@
+/* v2 dashboard surface — layout chrome only; gauge pixels come from the
+   engine's GaugeHost (canvas). */
+
+.dashboard-view {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  background: var(--color-bg, #0b0e13);
+  color: var(--color-text, #e2e8f0);
+}
+
+.dashboard-loading,
+.dashboard-error {
+  align-items: center;
+  justify-content: center;
+  padding: 2rem;
+  text-align: center;
+}
+
+.dashboard-error h3 {
+  margin-bottom: 0.5rem;
+}
+
+.dashboard-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+  background: rgba(20, 24, 31, 0.85);
+  flex: 0 0 auto;
+}
+
+.dashboard-title {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.dashboard-select {
+  background: rgba(11, 14, 19, 0.9);
+  color: inherit;
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  border-radius: 6px;
+  padding: 0.25rem 0.5rem;
+  font-size: 0.85rem;
+}
+
+.dashboard-toolbar-spacer {
+  flex: 1 1 auto;
+}
+
+.dashboard-dirty {
+  color: #eab308;
+  font-size: 0.9rem;
+}
+
+.dashboard-btn {
+  background: rgba(148, 163, 184, 0.12);
+  color: inherit;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  border-radius: 6px;
+  padding: 0.28rem 0.7rem;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+.dashboard-btn:hover:not(:disabled) {
+  background: rgba(148, 163, 184, 0.22);
+}
+
+.dashboard-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.dashboard-btn.active {
+  background: rgba(56, 189, 248, 0.22);
+  border-color: rgba(56, 189, 248, 0.55);
+}
+
+.dashboard-pages {
+  display: flex;
+  gap: 0.4rem;
+  padding: 0.4rem 0.75rem 0;
+  flex: 0 0 auto;
+}
+
+.dashboard-page {
+  background: transparent;
+  color: rgba(203, 213, 225, 0.75);
+  border: 1px solid transparent;
+  border-bottom: 2px solid transparent;
+  padding: 0.25rem 0.6rem;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+.dashboard-page.active {
+  color: #e2e8f0;
+  border-bottom-color: #38bdf8;
+}
+
+.dashboard-canvas {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0.5rem 0.75rem 0.75rem;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  touch-action: none;
+}
+
+.dashboard-canvas.designer {
+  outline: 1px dashed rgba(56, 189, 248, 0.35);
+  outline-offset: -4px;
+}
+
+.dashboard-gauge {
+  position: absolute;
+  overflow: hidden;
+}
+
+.dashboard-canvas.designer .dashboard-gauge {
+  cursor: grab;
+  outline: 1px dashed rgba(148, 163, 184, 0.25);
+  outline-offset: -1px;
+}
+
+.dashboard-canvas.designer .dashboard-gauge:hover {
+  outline-color: rgba(56, 189, 248, 0.6);
+}
+
+.dashboard-canvas.designer .dashboard-gauge.selected {
+  outline: 2px solid rgba(56, 189, 248, 0.9);
+  outline-offset: -2px;
+  background: rgba(56, 189, 248, 0.06);
+}
+
+.dashboard-gauge.missing {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2rem;
+  border: 1px dashed rgba(239, 68, 68, 0.5);
+  border-radius: 8px;
+  color: rgba(239, 68, 68, 0.9);
+  font-size: 0.75rem;
+}
+
+.dashboard-gauge.missing code {
+  font-size: 0.68rem;
+  opacity: 0.8;
+}
+
+.dashboard-empty {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: rgba(148, 163, 184, 0.7);
+  font-size: 0.9rem;
+}
+
+.gauge-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
