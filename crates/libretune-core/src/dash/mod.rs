@@ -9,6 +9,7 @@
 mod parser;
 mod templates;
 mod types;
+pub mod v2;
 mod validation;
 mod writer;
 

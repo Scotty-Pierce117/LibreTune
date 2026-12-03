@@ -21,6 +21,54 @@ export {
   SUPPORTED_GAUGE_PAINTERS,
 } from './model/gauge';
 
+// --- v2 gauge/dashboard model (generated from the Rust source of truth
+//     via ts-rs; regenerate with `cargo test -p libretune-core
+//     dash::v2::model::export_bindings`) ---
+export type {
+  GaugeFile,
+  GaugeData,
+  Range,
+  RendererRef,
+  StyleTokens,
+  Palette,
+  FaceStyle,
+  FaceMaterial,
+  BezelStyle,
+  BezelKind,
+  TickStyle,
+  TickLabelPlacement,
+  LabelStyle,
+  NeedleStyle,
+  NeedleShape,
+  ReadoutStyle,
+  TitleStyle,
+  TitleTransform,
+  TitlePosition,
+  ZoneStyle,
+  EffectStyle,
+  FontRef,
+  MotionSpec,
+  MotionModel,
+  MotionElements,
+  SpikeSpec,
+  Assets,
+  FontAsset,
+  ImageAsset,
+  ImageKind,
+  DashFile,
+  DashDefaults,
+  Page,
+  Background,
+  GaugeInstance,
+  LayoutRect,
+  Anchor,
+} from './generated';
+export {
+  BUILTIN_RENDERERS,
+  RENDERER_API,
+  SCHEMA_VERSION,
+} from './generated/constants';
+
 // --- motion ---
 export {
   emaStep,

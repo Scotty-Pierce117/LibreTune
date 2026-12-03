@@ -47,6 +47,14 @@ jobs:
       - name: Test
         run: cargo test --workspace
 
+      # The v2 gauge model generates TypeScript bindings into
+      # packages/gauge-core (ts-rs export tests). Regenerate, then fail if
+      # the committed files drifted from the Rust source of truth.
+      - name: Check generated gauge-core bindings are in sync
+        run: |
+          cargo test -p libretune-core dash::v2::model::export_bindings
+          git diff --exit-code -- packages/gauge-core/src/generated
+
       - name: Clippy
         run: cargo clippy --workspace -- -D warnings
 

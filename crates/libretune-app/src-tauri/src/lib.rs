@@ -120,6 +120,10 @@ use commands::ini_repository::{
 use commands::load_ini::load_ini;
 use commands::load_pages::load_all_pages;
 use commands::load_tune::load_tune;
+use commands::lt_files::{
+    lt_defaults, lt_new_id, ltdash_read, ltdash_validate, ltdash_write, ltgauge_read,
+    ltgauge_validate, ltgauge_write,
+};
 use commands::lua::run_lua_script;
 use commands::math_channels::{
     check_math_expression, delete_math_channel, get_math_channels, preview_math_expression,
@@ -369,6 +373,15 @@ pub fn run() {
             reset_dashboards_to_defaults,
             check_dash_conflict,
             import_dash_file,
+            // v2 gauge/dashboard JSON format (gauge overhaul, Phase 1)
+            ltgauge_read,
+            ltgauge_write,
+            ltgauge_validate,
+            ltdash_read,
+            ltdash_write,
+            ltdash_validate,
+            lt_new_id,
+            lt_defaults,
             create_new_dashboard,
             rename_dashboard,
             duplicate_dashboard,

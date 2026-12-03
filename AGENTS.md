@@ -225,6 +225,14 @@ npm run lint       # ESLint (incl. the React/Tauri import boundary)
 # npx vitest run -u
 ```
 
+The v2 gauge/dashboard model (`GaugeFile`, `DashFile`, style + motion
+tokens) is **defined in Rust** (`crates/libretune-core/src/dash/v2/`).
+TypeScript bindings in `packages/gauge-core/src/generated/` are generated
+from it — after changing the Rust model, run
+`cargo test -p libretune-core dash::v2::model::export_bindings` and commit
+the regenerated files (CI fails the diff otherwise). The constants file is
+hand-mirrored and gated by the `generated_constants_ts_in_sync` test.
+
 ## INI File Format
 LibreTune uses standard ECU INI definition files. Structure:
 - `[MegaTune]` - Version info, signature, query command

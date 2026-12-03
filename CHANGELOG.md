@@ -13,6 +13,64 @@ relevant.
 
 ## [Unreleased]
 
+### 2026-12-02 — Gauge engine overhaul, Phase 1: v2 model, JSON format, schema + bindings
+
+Second slice of the gauge/dashboard overhaul: the new format's source of
+truth lands in Rust. Purely additive — the old TS-shaped dash model still
+compiles alongside until the Phase-3 frontend swap deletes it, and
+nothing user-facing changes yet.
+
+#### Added
+- **`dash::v2` module** (`crates/libretune-core/src/dash/v2/`) — the
+  `.ltgauge` / `.ltdash` JSON format (`schema_version: 2`):
+  - `model.rs` — `GaugeFile` (data binding, renderer ref with optional
+    inline source, `StyleTokens`, `MotionSpec` incl. per-element overrides,
+    embedded fonts/images), `DashFile` (pages of gauge instances with
+    normalized layouts + anchors + per-instance overrides, dashboard-level
+    cascade defaults). Every struct derives Serialize/Deserialize
+    (`deny_unknown_fields` — unknown keys are errors), `JsonSchema`, and
+    `TS`. ULID ids; CSS-string colors centralized in `Palette`.
+  - `io.rs` — two-phase parse (version gate via `migrate.rs`, then typed
+    deserialization behind `serde_path_to_error` so bad fields report as
+    `data.range: …`), pretty + atomic writes.
+  - `validate.rs` — semantic checks serde can't see (threshold ordering,
+    ULID well-formedness, color syntax, motion bounds, renderer budget,
+    one-level element motion), reported as `Finding { path, message }`
+    with errors vs. warnings.
+  - `schema.rs` — schemars JSON Schema for the AI tool surface, hardened
+    with `additionalProperties: false` on every object schema.
+  - `defaults.rs` — v2 replacement for the TS-shaped dashboard
+    templates: 8-gauge default library + Basic/Tuning/Racing dashboards
+    with deterministic ULIDs, all validated in tests.
+- **Generated TypeScript bindings** — `packages/gauge-core/src/generated/`
+  (38 files via ts-rs `export_bindings` tests + a hand-mirrored constants
+  file). One Rust struct definition now feeds the file format, the
+  engine's TS types, and the AI schemas. A Rust test fails if the
+  constants mirror drifts; CI regenerates bindings and fails the diff if
+  the generated files drift.
+- **Tauri commands** (`commands/lt_files.rs`, registered in `lib.rs`):
+  `ltgauge_read/write/validate`, `ltdash_read/write/validate`,
+  `lt_new_id`, `lt_defaults` — the backend surface the Phase-3 frontend
+  swap and Phase-6 AI tools call (backend-first per repo convention).
+
+#### Changed
+- `packages/gauge-core` re-exports the generated v2 types from its public
+  index; `DrawSink`'s `TextAlign` now comes from the generated model so
+  the drawing API and the file format share one vocabulary.
+- `libretune-core` gains `schemars`, `ts-rs`, `ulid`,
+  `serde_path_to_error`; `tempfile` promoted from dev-dependency
+  (atomic writes).
+- CI: the Rust (Linux) job now regenerates the gauge-core bindings and
+  gates the diff, so Rust-first model changes can never silently leave
+  the engine package behind.
+
+Verified: 66 `dash::v2` tests (round-trips, validation paths, hardened
+schema conformance, defaults, bindings export); `cargo clippy --workspace
+-D warnings` clean; `cargo fmt` clean; full workspace test suite green
+except one pre-existing serial-protocol failure (`a_page_read_of_the_
+wrong_length_is_an_error`) proven to fail identically on the Phase-0
+commit baseline.
+
 ### 2026-12-02 — Gauge engine overhaul, Phase 0: `@libretune/gauge-core` extraction
 
 First slice of the gauge/dashboard overhaul (JSON gauge files, style +

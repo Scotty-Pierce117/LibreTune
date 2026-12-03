@@ -74,10 +74,20 @@ wasmtime = { workspace = true }
 # Text encoding detection (Windows-1252 fallback for legacy ECU INI files)
 encoding_rs = "0.8"
 
+# JSON Schema generation for the v2 gauge/dashboard model (AI tool schemas)
+schemars = "1.2.3"
+# TypeScript binding generation for the v2 model (consumed by packages/gauge-core)
+ts-rs = "12.0.1"
+# ULID generation for stable gauge ids across renames
+ulid = "3.0.0"
+# Field-path-annotated deserialization errors for v2 JSON files
+serde_path_to_error = "0.1.20"
+# Atomic file writes for v2 gauge/dashboard JSON IO
+tempfile = "3.24.0"
+
 [dev-dependencies]
 pretty_assertions = { workspace = true }
 serial_test = "3.2.0"
-tempfile = "3.24.0"
 tokio = { workspace = true, features = ["test-util", "macros"] }
 tracing-subscriber = { workspace = true }
 # WAT text-format assembler, used to build tiny hand-written WASM modules for

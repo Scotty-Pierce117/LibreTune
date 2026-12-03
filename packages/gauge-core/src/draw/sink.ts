@@ -48,7 +48,12 @@ export interface ShadowSpec {
   offsetY?: number;
 }
 
-export type TextAlign = 'left' | 'right' | 'center';
+// TextAlign lives in the generated v2 model (`generated/TextAlign`,
+// "left" | "center" | "right") — the sink and the file format share one
+// vocabulary instead of drifting.
+import type { TextAlign } from '../generated/TextAlign';
+export type { TextAlign };
+
 export type TextBaseline = 'top' | 'middle' | 'bottom' | 'alphabetic';
 
 export interface TextSpec {
