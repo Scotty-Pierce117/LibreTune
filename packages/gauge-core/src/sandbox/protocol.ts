@@ -40,6 +40,9 @@ export interface SandboxRenderRequest {
 
 export type SandboxRequest = SandboxInitRequest | SandboxRenderRequest;
 
+/** Frame inputs without the protocol envelope (what runners receive). */
+export type SandboxFrame = Omit<SandboxRenderRequest, 'kind' | 'frameId' | 'phase'>;
+
 export interface SandboxError {
   message: string;
   line?: number;

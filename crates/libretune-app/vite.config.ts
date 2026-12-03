@@ -11,23 +11,17 @@ export default defineConfig(async () => ({
   // @libretune/gauge-core is a workspace sibling consumed as TypeScript
   // source (npm `file:` dependency → symlink outside this crate). Keep it
   // out of Vite's dependency pre-bundling so its source flows through the
-  // normal transform pipeline, and let the dev server read from the repo
-  // root where the symlink points.
+  // normal transform pipeline.
   optimizeDeps: {
     exclude: ['@libretune/gauge-core'],
-  },
-  server: {
-    fs: {
-      allow: ['..', '../..'],
-    },
   },
 
   // Vite options tailored for Tauri development and only applied in `tauri dev` or `tauri build`
   //
   // 1. prevent Vite from obscuring rust errors
   clearScreen: false,
-  // 2. tauri expects a fixed port, fail if that port is not available
   server: {
+    // 2. tauri expects a fixed port, fail if that port is not available
     port: 1420,
     strictPort: true,
     host: host || false,
@@ -38,8 +32,13 @@ export default defineConfig(async () => ({
           port: 1421,
         }
       : undefined,
+    // 3. let the dev server read from the repo root where the
+    //    @libretune/gauge-core symlink points
+    fs: {
+      allow: ['..', '../..'],
+    },
     watch: {
-      // 3. tell Vite to ignore watching `src-tauri`
+      // 4. tell Vite to ignore watching `src-tauri`
       ignored: ["**/src-tauri/**"],
     },
   },

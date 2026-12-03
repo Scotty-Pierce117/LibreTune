@@ -170,7 +170,14 @@ export type {
   SandboxRenderResponse,
   SandboxInitResponse,
   SandboxError,
+  SandboxFrame,
 } from './sandbox/protocol';
+export {
+  SandboxedRenderer,
+  type SandboxRunner,
+  type SandboxWorker,
+  type SandboxedRendererOptions,
+} from './sandbox/executor';
 
 // --- drawing API (the target surface for all renderers) ---
 export type {

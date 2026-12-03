@@ -15,8 +15,11 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   BUILTIN_RENDERERS,
   FEEL_PRESETS,
+  PAINTER_API_REFERENCE,
+  RENDERER_API_VERSION,
   resolveGauge,
   simulateMotion,
+  validatePainterSource,
   type GaugeFile,
   type GaugeInstance,
   type MotionSpec,
@@ -32,7 +35,7 @@ import {
   ToggleField,
 } from './fields';
 
-type Tab = 'data' | 'look' | 'motion' | 'layout';
+type Tab = 'data' | 'look' | 'motion' | 'code' | 'layout';
 
 interface InspectorProps {
   gauge: GaugeFile;
@@ -117,7 +120,7 @@ export default function Inspector({
   const tabs: Tab[] =
     mode === 'override'
       ? ['look', 'motion']
-      : (['data', 'look', 'motion', ...(showLayout ? (['layout'] as const) : [])] as Tab[]);
+      : (['data', 'look', 'motion', 'code', ...(showLayout ? (['layout'] as const) : [])] as Tab[]);
   const activeTab: Tab = tabs.includes(tab) ? tab : tabs[0];
 
   const setData = (patch: Record<string, unknown>) =>
@@ -135,7 +138,7 @@ export default function Inspector({
             className={activeTab === t ? 'inspector-tab active' : 'inspector-tab'}
             onClick={() => setTab(t)}
           >
-            {t === 'data' ? 'Data' : t === 'look' ? 'Look' : t === 'motion' ? 'Motion' : 'Layout'}
+            {t === 'data' ? 'Data' : t === 'look' ? 'Look' : t === 'motion' ? 'Motion' : t === 'code' ? 'Code' : 'Layout'}
           </button>
         ))}
       </div>
@@ -400,6 +403,8 @@ export default function Inspector({
           <MotionTab gauge={gauge} onChange={onChange} />
         )}
 
+        {activeTab === 'code' && <CodeTab gauge={gauge} onChange={onChange} />}
+
         {activeTab === 'layout' && instance && onInstanceChange && (
           <>
             <Section title="Placement">
@@ -658,4 +663,160 @@ function MotionBench({
   }, [motion, gauge.data.range.min, span]);
 
   return <canvas ref={canvasRef} className="insp-bench" />;
+}
+
+/** Starter renderer for "Add custom code" — valid, readable, and small. */
+const CUSTOM_TEMPLATE = `function drawStatic(ctx) {
+  const s = ctx.sink;
+  s.setFillStyle(ctx.style.palette.face);
+  s.roundRect(0, 0, ctx.width, ctx.height, 10);
+  s.fill();
+}
+
+function drawDynamic(ctx) {
+  const s = ctx.sink;
+  const { min, max } = ctx.data.range;
+  const span = max - min || 1;
+  const pct = Math.max(0, Math.min(1, (ctx.values.bar - min) / span));
+  const pad = 12;
+  const w = ctx.width - pad * 2;
+  const h = ctx.height * 0.32;
+  const y = ctx.height / 2 - h / 2;
+  s.setFillStyle('rgba(148, 163, 184, 0.22)');
+  s.roundRect(pad, y, w, h, h / 2);
+  s.fill();
+  s.setFillStyle(ctx.style.palette.needle);
+  s.roundRect(pad, y, Math.max(h, w * pct), h, h / 2);
+  s.fill();
+  s.fillText({
+    text: String(Math.round(ctx.values.value)),
+    x: ctx.width / 2,
+    y: y - 8,
+    font: '13px sans-serif',
+    color: ctx.style.palette.value,
+    align: 'center',
+    baseline: 'bottom',
+  });
+}
+`;
+
+/**
+ * Code tab — author a custom renderer in `ltgauge-draw/1`.
+ *
+ * The source is validated statically here; execution happens in the
+ * sandbox worker (see the engine's `SandboxedRenderer`). Saving writes
+ * `renderer.source` + `renderer.api`; clearing them returns the gauge to
+ * its built-in renderer id.
+ */
+function CodeTab({ gauge, onChange }: { gauge: GaugeFile; onChange: (next: GaugeFile) => void }) {
+  const savedSource = gauge.renderer.source ?? null;
+  const [draft, setDraft] = useState<string>(savedSource ?? '');
+
+  // Reset the editor when a different gauge becomes selected.
+  useEffect(() => {
+    setDraft(gauge.renderer.source ?? '');
+  }, [gauge.id, gauge.renderer.source]);
+
+  const validation = useMemo(
+    () => (draft.trim() ? validatePainterSource(draft) : { ok: false, diagnostics: [] }),
+    [draft],
+  );
+  const dirty = draft !== (savedSource ?? '');
+
+  return (
+    <>
+      <Section title="Custom renderer">
+        {!savedSource && !draft.trim() && (
+          <>
+            <p className="insp-hint">
+              This gauge uses the built-in <code>{gauge.renderer.id}</code> renderer.
+              Custom code replaces it with a script that draws through the same
+              drawing API, sandboxed in a worker.
+            </p>
+            <button
+              type="button"
+              className="dashboard-btn"
+              onClick={() => setDraft(CUSTOM_TEMPLATE)}
+            >
+              Start from template
+            </button>
+          </>
+        )}
+
+        {(savedSource || draft.trim()) && (
+          <>
+            <textarea
+              className="insp-code"
+              spellCheck={false}
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              rows={16}
+            />
+            <div className={validation.ok ? 'insp-code-status ok' : 'insp-code-status bad'}>
+              {validation.ok
+                ? `Valid · ${draft.length} bytes`
+                : validation.diagnostics.length === 0
+                  ? 'Empty — nothing to validate'
+                  : validation.diagnostics
+                      .map(
+                        (d) =>
+                          `${d.line != null ? `L${d.line}:${d.column ?? 0} ` : ''}${d.message}`,
+                      )
+                      .join('\n')}
+            </div>
+            <div className="gauge-list-actions">
+              <button
+                type="button"
+                className="dashboard-btn"
+                disabled={!validation.ok || !dirty}
+                onClick={() =>
+                  onChange({
+                    ...gauge,
+                    renderer: {
+                      ...gauge.renderer,
+                      source: draft,
+                      api: RENDERER_API_VERSION,
+                    },
+                  })
+                }
+              >
+                Save code
+              </button>
+              <button
+                type="button"
+                className="dashboard-btn"
+                disabled={!dirty}
+                onClick={() => setDraft(savedSource ?? '')}
+              >
+                Revert
+              </button>
+              <button
+                type="button"
+                className="dashboard-btn danger"
+                onClick={() => {
+                  setDraft('');
+                  onChange({
+                    ...gauge,
+                    renderer: { ...gauge.renderer, source: null, api: null },
+                  });
+                }}
+              >
+                Remove code
+              </button>
+            </div>
+            <p className="insp-hint">
+              Custom renderers run in a sandbox worker: forbidden globals are
+              rejected at save time, frames are capped and time-limited, and a
+              failing renderer falls back to the digital readout.
+            </p>
+          </>
+        )}
+
+        <details className="insp-api-doc">
+          <summary>API reference (ltgauge-draw/1)</summary>
+          <pre>{PAINTER_API_REFERENCE}</pre>
+        </details>
+      </Section>
+    </>
+  );
 }

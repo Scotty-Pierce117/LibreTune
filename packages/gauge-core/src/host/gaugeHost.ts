@@ -16,6 +16,9 @@
  */
 
 import { CanvasSink } from '../draw/canvas';
+import { replayDrawOps, type DrawOp } from '../draw/record';
+import { SandboxedRenderer, type SandboxRunner } from '../sandbox/executor';
+import type { SandboxFrame } from '../sandbox/protocol';
 import type { GaugeFile } from '../generated/GaugeFile';
 import type { GaugeInstance } from '../generated/GaugeInstance';
 import type { DashDefaults } from '../generated/DashDefaults';
@@ -53,6 +56,8 @@ export interface GaugeHostOptions {
   valueProvider?: (() => number | undefined) | null;
   /** Static-layer canvas factory; defaults to OffscreenCanvas. */
   createStaticCanvas?: (w: number, h: number) => GaugeCanvasLike;
+  /** Custom-renderer runner factory (tests inject a stub; default spawns a worker). */
+  createSandboxRunner?: (source: string, api: string) => SandboxRunner;
   /** Sample interval for the time-series history buffer. */
   sampleIntervalMs?: number;
   /** History buffer capacity (samples). */
@@ -68,6 +73,7 @@ export class GaugeHost {
   private readonly canvas: GaugeCanvasLike;
   private readonly ctx: CanvasRenderingContext2D;
   private readonly createStaticCanvas?: (w: number, h: number) => GaugeCanvasLike;
+  private readonly createSandboxRunner?: (source: string, api: string) => SandboxRunner;
   private readonly sampleIntervalMs: number;
   private readonly historyLimit: number;
 
@@ -97,12 +103,25 @@ export class GaugeHost {
   private cssH = 0;
   private dpr = 1;
 
+  // Custom-renderer sandbox state.
+  private sandboxRunner: SandboxRunner | null = null;
+  private sandboxFailed = false;
+  private sandboxErrorMessage: string | null = null;
+  private sandboxGeneration = 0;
+  private sandboxStaticOps: DrawOp[] | null = null;
+  private sandboxStaticOpsKey = '';
+  private sandboxStaticBitmapKey = '';
+  private sandboxDynamicOps: DrawOp[] = [];
+  private sandboxPendingStatic = false;
+  private sandboxPendingDynamic = false;
+
   constructor(opts: GaugeHostOptions) {
     this.canvas = opts.canvas;
     const ctx = opts.canvas.getContext('2d');
     if (!ctx) throw new Error('GaugeHost: canvas has no 2D context');
     this.ctx = ctx;
     this.createStaticCanvas = opts.createStaticCanvas;
+    this.createSandboxRunner = opts.createSandboxRunner;
     this.sampleIntervalMs = opts.sampleIntervalMs ?? DEFAULT_SAMPLE_MS;
     this.historyLimit = opts.historyLimit ?? DEFAULT_HISTORY_LIMIT;
 
@@ -219,12 +238,25 @@ export class GaugeHost {
 
     this.draw(nowMs);
 
+    // Custom renderers are asynchronous: keep the frame loop alive while a
+    // sandboxed frame is in flight so the response gets drawn.
+    if (this.sandboxRunner && !this.sandboxFailed) return true;
     return SLOTS.some((slot) => !isSettled(this.states[slot], span));
   }
 
   /** Current smoothed display value (needle slot). */
   get displayValue(): number {
     return this.values.needle;
+  }
+
+  /** Last sandbox failure message (null while healthy). */
+  get sandboxError(): string | null {
+    return this.sandboxErrorMessage;
+  }
+
+  /** True when this gauge renders through the sandbox. */
+  get usesSandbox(): boolean {
+    return this.sandboxRunner !== null;
   }
 
   /** Resolver diagnostics (unknown preset/model, etc.). */
@@ -255,6 +287,21 @@ export class GaugeHost {
     this.motion = resolved.motion;
     this.diagnostics = resolved.diagnostics.map((d) => d.message);
     this.renderer = getRenderer(this.gauge.renderer.id) ?? FALLBACK_RENDERER;
+
+    // Custom renderers execute in the sandbox; built-ins stay in-process.
+    this.teardownSandbox();
+    const source = this.gauge.renderer.source ?? null;
+    if (source) {
+      const api = this.gauge.renderer.api ?? '';
+      try {
+        this.sandboxRunner = this.createSandboxRunner
+          ? this.createSandboxRunner(source, api)
+          : new SandboxedRenderer({ source, api });
+      } catch (e) {
+        this.sandboxFailed = true;
+        this.sandboxErrorMessage = e instanceof Error ? e.message : String(e);
+      }
+    }
   }
 
   private readRaw(): number | undefined {
@@ -292,10 +339,116 @@ export class GaugeHost {
     ctx.imageSmoothingQuality = 'high';
 
     const frame = this.frame(nowMs);
-    this.ensureStatic(frame);
+    if (this.sandboxRunner && !this.sandboxFailed) {
+      this.drawSandboxed(frame);
+    } else {
+      this.ensureStatic(frame);
+      if (this.staticCanvas) {
+        ctx.drawImage(
+          this.staticCanvas as unknown as CanvasImageSource,
+          0,
+          0,
+          this.cssW,
+          this.cssH,
+        );
+      }
+      this.renderer.drawDynamic(frame, new CanvasSink(ctx));
+    }
+  }
 
+  // --- custom renderers -----------------------------------------------------
+
+  private sandboxFrame(frame: RenderFrame): SandboxFrame {
+    return {
+      width: frame.width,
+      height: frame.height,
+      style: frame.style,
+      data: frame.data,
+      name: frame.name,
+      values: frame.values,
+      peakValue: frame.peakValue,
+      history: [...frame.history],
+    };
+  }
+
+  private drawSandboxed(frame: RenderFrame): void {
+    const runner = this.sandboxRunner;
+    if (!runner) return;
+    const generation = this.sandboxGeneration;
+    const key = staticKeyOf(frame, this.dpr, `sandbox:${this.gauge.renderer.id}`);
+
+    // Static layer: request once per key, then replay the ops into the
+    // offscreen bitmap exactly like a built-in renderer.
+    if (!this.sandboxStaticOps || this.sandboxStaticOpsKey !== key) {
+      if (!this.sandboxPendingStatic) {
+        this.sandboxPendingStatic = true;
+        runner
+          .renderStatic(this.sandboxFrame(frame))
+          .then((ops) => {
+            if (generation !== this.sandboxGeneration) return;
+            this.sandboxStaticOps = ops;
+            this.sandboxStaticOpsKey = key;
+          })
+          .catch((e) => this.failSandbox(e))
+          .finally(() => {
+            if (generation === this.sandboxGeneration) this.sandboxPendingStatic = false;
+          });
+      }
+      if (!this.sandboxStaticOps) {
+        this.replaySandboxDynamic();
+        return;
+      }
+    }
+
+    this.paintSandboxStatic();
+
+    if (!this.sandboxPendingDynamic) {
+      this.sandboxPendingDynamic = true;
+      runner
+        .renderDynamic(this.sandboxFrame(frame))
+        .then((ops) => {
+          if (generation !== this.sandboxGeneration) return;
+          this.sandboxDynamicOps = ops;
+        })
+        .catch((e) => this.failSandbox(e))
+        .finally(() => {
+          if (generation === this.sandboxGeneration) this.sandboxPendingDynamic = false;
+        });
+    }
+
+    this.replaySandboxDynamic();
+  }
+
+  /** Replay cached static ops into the offscreen bitmap (once per key). */
+  private paintSandboxStatic(): void {
+    if (!this.sandboxStaticOps) return;
+    if (this.sandboxStaticBitmapKey === this.sandboxStaticOpsKey && this.staticCanvas) return;
+
+    const w = Math.max(1, Math.round(this.cssW * this.dpr));
+    const h = Math.max(1, Math.round(this.cssH * this.dpr));
+    const canvas =
+      this.createStaticCanvas?.(w, h) ??
+      (typeof OffscreenCanvas !== 'undefined'
+        ? (new OffscreenCanvas(w, h) as unknown as GaugeCanvasLike)
+        : null);
+    if (!canvas) return;
+
+    canvas.width = w;
+    canvas.height = h;
+    const sctx = canvas.getContext('2d');
+    if (!sctx) return;
+    sctx.setTransform(1, 0, 0, 1, 0, 0);
+    sctx.scale(this.dpr, this.dpr);
+    sctx.clearRect(0, 0, this.cssW, this.cssH);
+
+    replayDrawOps(new CanvasSink(sctx), this.sandboxStaticOps);
+    this.staticCanvas = canvas;
+    this.sandboxStaticBitmapKey = this.sandboxStaticOpsKey;
+  }
+
+  private replaySandboxDynamic(): void {
     if (this.staticCanvas) {
-      ctx.drawImage(
+      this.ctx.drawImage(
         this.staticCanvas as unknown as CanvasImageSource,
         0,
         0,
@@ -303,7 +456,43 @@ export class GaugeHost {
         this.cssH,
       );
     }
-    this.renderer.drawDynamic(frame, new CanvasSink(ctx));
+    if (this.sandboxDynamicOps.length > 0) {
+      replayDrawOps(new CanvasSink(this.ctx), this.sandboxDynamicOps);
+    }
+  }
+
+  private failSandbox(reason: unknown): void {
+    const message = reason instanceof Error ? reason.message : String(reason);
+    this.teardownSandbox();
+    this.sandboxFailed = true;
+    this.sandboxErrorMessage = message;
+  }
+
+  /** Release sandbox workers and caches (call on unmount). */
+  dispose(): void {
+    this.teardownSandbox();
+  }
+
+  private teardownSandbox(): void {
+    this.sandboxGeneration += 1;
+    if (this.sandboxRunner) {
+      try {
+        this.sandboxRunner.dispose();
+      } catch {
+        // Already disposed.
+      }
+    }
+    this.sandboxRunner = null;
+    this.sandboxFailed = false;
+    this.sandboxErrorMessage = null;
+    this.sandboxStaticOps = null;
+    this.sandboxStaticOpsKey = '';
+    this.sandboxStaticBitmapKey = '';
+    this.sandboxDynamicOps = [];
+    this.sandboxPendingStatic = false;
+    this.sandboxPendingDynamic = false;
+    this.staticCanvas = null;
+    this.staticKey = '';
   }
 
   private ensureStatic(frame: RenderFrame): void {

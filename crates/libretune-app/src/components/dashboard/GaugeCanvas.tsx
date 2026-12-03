@@ -116,6 +116,7 @@ export default function GaugeCanvas({
     return () => {
       disposed = true;
       observer.disconnect();
+      host.dispose();
       if (raf !== null) cancelAnimationFrame(raf);
       if (idle) clearTimeout(idle);
     };

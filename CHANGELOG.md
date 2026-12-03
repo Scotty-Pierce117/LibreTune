@@ -13,6 +13,48 @@ relevant.
 
 ## [Unreleased]
 
+### 2026-12-03 — Gauge engine overhaul, Phase 5 (complete): sandboxed custom renderers + Code tab
+
+Custom renderers now actually run — validated, sandboxed, budgeted, and
+printf-editable in the app.
+
+#### Added
+- **Worker executor** (`sandbox/executor.ts`, `painterWorker.ts`) —
+  `SandboxedRenderer` spawns a dedicated Vite-bundled module worker,
+  strips host globals before user code runs, compiles `drawStatic` /
+  `drawDynamic` via a trusted wrapper, serializes one frame in flight,
+  races every frame against the 250 ms budget, terminates + respawns on
+  overrun, counts consecutive overruns, and reports `degraded` for
+  fallback.
+- **`GaugeHost` custom-renderer pipeline** — async op streams: static ops
+  rendered once into the offscreen bitmap (same cache as built-ins),
+  dynamic ops replayed per frame, generation guards so stale worker
+  responses can't paint after a gauge/style change, automatic fallback to
+  the digital readout on sandbox failure, `sandboxError` /
+  `usesSandbox` getters, and `dispose()` to reap workers on unmount.
+- **Code tab** in the inspector — edit `renderer.source` against
+  `ltgauge-draw/1`, live static validation with line/column diagnostics,
+  "start from template" scaffold, save/revert/remove, and the API
+  reference inline. Saving sets `renderer.api`; removing code returns the
+  gauge to its built-in id.
+- 11 new tests: executor handshake/errors/timeout-respawn/degraded/
+  serialization/dispose, host sandbox replay + static-cache reuse +
+  fallback + built-in isolation.
+
+#### Security note (deliberate tradeoff)
+Executing user-provided JavaScript requires `'unsafe-eval'` in
+`script-src` (workers inherit the document CSP) and `worker-src` for the
+bundled worker asset. Production CSP now reads
+`script-src 'self' 'unsafe-eval'; worker-src 'self' blob:`. The defences
+are the AST validator (no network/storage/reflection), global stripping
+in the worker, op-count caps, and hard timeouts. A true capability
+boundary would need a WASM JS engine (QuickJS) — the op-buffer design
+keeps that swap possible without touching renderers.
+
+Verified: gauge-core 179/179, typecheck/lint clean; app typecheck/lint
+clean, 458/468 (same 10 pre-existing failures), production build emits
+the worker asset; app launches under `tauri dev`.
+
 ### 2026-12-03 — Gauge engine overhaul, Phase 5 (in progress): sandbox foundation
 
 First slice of the custom-renderer phase: the pieces that must exist
