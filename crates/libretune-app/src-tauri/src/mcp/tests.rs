@@ -126,14 +126,19 @@ async fn only_read_tools_are_advertised() {
         .map(|t| t.name.to_string())
         .collect();
 
-    assert_eq!(names.len(), 8, "the eight read tools, no more: {names:?}");
+    assert_eq!(names.len(), 12, "twelve read tools, no more: {names:?}");
     for name in &names {
         assert!(tools::is_read_tool(name), "{name} is not a read tool");
     }
+    assert!(names.contains(&tools::tool_names::LIST_GAUGES.to_string()));
+    assert!(names.contains(&tools::tool_names::READ_GAUGE.to_string()));
     for withheld in [
         tools::tool_names::PROPOSE_TABLE_EDIT,
         tools::tool_names::PROPOSE_BULK_OP,
         tools::tool_names::PROPOSE_CONSTANT_CHANGE,
+        tools::tool_names::PROPOSE_GAUGE,
+        tools::tool_names::PROPOSE_PAINTER_CODE,
+        tools::tool_names::PROPOSE_DASHBOARD_LAYOUT,
     ] {
         assert!(
             !names.iter().any(|n| n == withheld),
@@ -233,12 +238,12 @@ async fn stop_is_idempotent() {
 #[tokio::test]
 async fn starting_twice_is_refused_without_disturbing_the_running_server() {
     let state = McpServerState::default();
-    start_mcp_server(&state, stub_factory(None), "tok".into(), 0)
+    start_mcp_server(&state, stub_factory(None), "tok".into(), 0, None)
         .await
         .expect("first start binds");
     let addr = state.local_addr().expect("bound");
 
-    let second = start_mcp_server(&state, stub_factory(None), "tok".into(), 0).await;
+    let second = start_mcp_server(&state, stub_factory(None), "tok".into(), 0, None).await;
 
     assert!(second.is_err());
     assert_eq!(state.local_addr(), Some(addr), "original server untouched");
@@ -263,7 +268,7 @@ fn initialize_body() -> serde_json::Value {
 
 async fn serve_on_ephemeral_port(token: &str) -> (McpServerState, String) {
     let state = McpServerState::default();
-    start_mcp_server(&state, stub_factory(None), token.to_string(), 0)
+    start_mcp_server(&state, stub_factory(None), token.to_string(), 0, None)
         .await
         .expect("server binds an ephemeral loopback port");
     let addr = state.local_addr().expect("bound address");
@@ -350,14 +355,14 @@ async fn initialize_succeeds_with_the_right_token() {
 async fn stopping_frees_the_port() {
     // The whole point of awaiting the aborted task in `stop_mcp_server`.
     let state = McpServerState::default();
-    start_mcp_server(&state, stub_factory(None), "tok".into(), 0)
+    start_mcp_server(&state, stub_factory(None), "tok".into(), 0, None)
         .await
         .expect("first bind");
     let port = state.local_addr().expect("bound").port();
     stop_mcp_server(&state).await;
 
     let restarted = McpServerState::default();
-    start_mcp_server(&restarted, stub_factory(None), "tok".into(), port)
+    start_mcp_server(&restarted, stub_factory(None), "tok".into(), port, None)
         .await
         .expect("the same port is free again");
     stop_mcp_server(&restarted).await;
@@ -367,5 +372,299 @@ async fn stopping_frees_the_port() {
 fn router_builds_without_a_socket() {
     // Cheap guard on the rmcp/axum wiring: a service-type mismatch here is a
     // compile error, and a panicking builder would be caught at runtime.
-    let _ = build_router(stub_factory(None), "tok".into());
+    let _ = build_router(stub_factory(None), "tok".into(), None);
+}
+
+// ------------------------------------------------- gauge proposal staging
+
+use crate::mcp::proposals::{ProposalSink, StagedProposalStore};
+
+struct StubSink {
+    store: Arc<StagedProposalStore>,
+}
+
+impl ProposalSink for StubSink {
+    fn stage(&self, proposal: libretune_core::agent::gauge::GaugeProposal) -> Result<u64, String> {
+        self.store.stage(proposal, "mcp")
+    }
+}
+
+fn staging_server(store: Arc<StagedProposalStore>) -> LibreTuneMcp {
+    LibreTuneMcp::with_proposals(stub_factory(None), Arc::new(StubSink { store }))
+}
+
+#[tokio::test]
+async fn read_only_server_advertises_no_propose_tools() {
+    let mcp = LibreTuneMcp::new(stub_factory(None));
+    assert!(mcp.proposal_tools().is_empty());
+    assert_eq!(mcp.all_tools().len(), mcp.read_tools().len());
+}
+
+#[tokio::test]
+async fn staging_server_advertises_the_three_gauge_propose_tools() {
+    let store = Arc::new(StagedProposalStore::new());
+    let mcp = staging_server(store);
+    let names: Vec<String> = mcp
+        .proposal_tools()
+        .iter()
+        .map(|t| t.name.to_string())
+        .collect();
+    assert_eq!(names.len(), 3, "{names:?}");
+    for name in &names {
+        assert!(tools::is_ui_tool(name), "{name} is not a ui tool");
+    }
+    // Still no tune proposals.
+    for withheld in [
+        tools::tool_names::PROPOSE_TABLE_EDIT,
+        tools::tool_names::PROPOSE_BULK_OP,
+        tools::tool_names::PROPOSE_CONSTANT_CHANGE,
+    ] {
+        assert!(!names.iter().any(|n| n == withheld));
+    }
+    // Every advertised schema is an object.
+    for tool in mcp.all_tools() {
+        assert_eq!(
+            tool.input_schema.get("type").and_then(|t| t.as_str()),
+            Some("object"),
+            "{} has a non-object schema",
+            tool.name
+        );
+    }
+}
+
+#[tokio::test]
+async fn proposing_painter_code_stages_and_returns_the_id() {
+    let store = Arc::new(StagedProposalStore::new());
+    let mcp = staging_server(Arc::clone(&store));
+    let result = mcp
+        .dispatch(
+            tools::tool_names::PROPOSE_PAINTER_CODE,
+            Some(
+                serde_json::json!({
+                    "gauge_id": "01J8DASHRPM000000000000000",
+                    "source": "function drawDynamic(ctx) { ctx.sink.fill(); }"
+                })
+                .as_object()
+                .unwrap()
+                .clone(),
+            ),
+        )
+        .await;
+    assert_eq!(result.is_error, Some(false));
+    let structured = result.structured_content.expect("structured result");
+    assert_eq!(structured["staged"], serde_json::json!(true));
+    assert_eq!(store.list().len(), 1);
+    assert_eq!(store.list()[0].source, "mcp");
+}
+
+#[tokio::test]
+async fn proposing_to_a_read_only_server_is_refused() {
+    let mcp = LibreTuneMcp::new(stub_factory(None));
+    let result = mcp
+        .dispatch(
+            tools::tool_names::PROPOSE_GAUGE,
+            Some(
+                serde_json::json!({ "gauge": {} })
+                    .as_object()
+                    .unwrap()
+                    .clone(),
+            ),
+        )
+        .await;
+    assert_eq!(result.is_error, Some(true));
+}
+
+#[tokio::test]
+async fn an_invalid_proposal_is_rejected_not_staged() {
+    let store = Arc::new(StagedProposalStore::new());
+    let mcp = staging_server(Arc::clone(&store));
+    let result = mcp
+        .dispatch(
+            tools::tool_names::PROPOSE_DASHBOARD_LAYOUT,
+            Some(
+                serde_json::json!({ "dashboard": { "schema_version": 2, "name": "Bad", "pages": [] } })
+                    .as_object()
+                    .unwrap()
+                    .clone(),
+            ),
+        )
+        .await;
+    assert_eq!(result.is_error, Some(true));
+    assert!(store.list().is_empty());
+}
+
+// ---------------------------------------------- proposal staging over HTTP
+
+/// Pull the JSON-RPC payload out of a streamable-HTTP response, which is an
+/// SSE stream by default (`data: {...}` per event) but a plain JSON body when
+/// the server answers with `application/json`.
+fn rpc_payload(body: &str) -> serde_json::Value {
+    if let Ok(value) = serde_json::from_str::<serde_json::Value>(body.trim()) {
+        return value;
+    }
+    for line in body.lines() {
+        let Some(rest) = line.strip_prefix("data:") else {
+            continue;
+        };
+        let trimmed = rest.trim();
+        if !trimmed.starts_with('{') {
+            continue;
+        }
+        if let Ok(value) = serde_json::from_str::<serde_json::Value>(trimmed) {
+            return value;
+        }
+    }
+    panic!("no JSON-RPC payload in body: {body}");
+}
+
+struct RpcReply {
+    status: reqwest::StatusCode,
+    session: Option<String>,
+    body: String,
+}
+
+async fn rpc(url: &str, token: &str, session: Option<&str>, body: serde_json::Value) -> RpcReply {
+    let mut request = client()
+        .post(url)
+        .header("Authorization", format!("Bearer {token}"))
+        .header("Accept", "application/json, text/event-stream")
+        .json(&body);
+    if let Some(session) = session {
+        request = request.header("Mcp-Session-Id", session);
+    }
+    let response = request.send().await.expect("request sent");
+    let status = response.status();
+    let session = response
+        .headers()
+        .get("mcp-session-id")
+        .and_then(|v| v.to_str().ok())
+        .map(str::to_string);
+    let body = response.text().await.unwrap_or_default();
+    RpcReply {
+        status,
+        session,
+        body,
+    }
+}
+
+#[tokio::test]
+async fn a_propose_call_over_http_stages_a_proposal() {
+    let store = Arc::new(StagedProposalStore::new());
+    let state = McpServerState::default();
+    let sink: Arc<dyn ProposalSink> = Arc::new(StubSink {
+        store: Arc::clone(&store),
+    });
+    start_mcp_server(
+        &state,
+        stub_factory(None),
+        "secret-token".into(),
+        0,
+        Some(sink),
+    )
+    .await
+    .expect("server binds");
+    let url = format!(
+        "http://127.0.0.1:{}/mcp",
+        state.local_addr().expect("bound").port()
+    );
+
+    let init = rpc(&url, "secret-token", None, initialize_body()).await;
+    assert!(init.status.is_success(), "initialize: {}", init.status);
+    let session = init.session.expect("initialize returns a session id");
+    let _ = rpc(
+        &url,
+        "secret-token",
+        Some(&session),
+        json!({ "jsonrpc": "2.0", "method": "notifications/initialized" }),
+    )
+    .await;
+
+    let listed = rpc(
+        &url,
+        "secret-token",
+        Some(&session),
+        json!({ "jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {} }),
+    )
+    .await;
+    assert!(listed.status.is_success(), "tools/list: {}", listed.status);
+    let payload = rpc_payload(&listed.body);
+    let names: Vec<&str> = payload["result"]["tools"]
+        .as_array()
+        .expect("tools array")
+        .iter()
+        .filter_map(|t| t["name"].as_str())
+        .collect();
+    assert!(names.contains(&tools::tool_names::LIST_GAUGES));
+    assert!(
+        names.contains(&tools::tool_names::PROPOSE_PAINTER_CODE),
+        "a staging server must advertise the propose tools: {names:?}"
+    );
+
+    let called = rpc(
+        &url,
+        "secret-token",
+        Some(&session),
+        json!({
+            "jsonrpc": "2.0",
+            "id": 3,
+            "method": "tools/call",
+            "params": {
+                "name": tools::tool_names::PROPOSE_PAINTER_CODE,
+                "arguments": {
+                    "gauge_id": "01J8DASHRPM000000000000000",
+                    "source": "function drawDynamic(ctx) { ctx.sink.fill(); }"
+                }
+            }
+        }),
+    )
+    .await;
+    assert!(called.status.is_success(), "tools/call: {}", called.status);
+    let payload = rpc_payload(&called.body);
+    assert!(
+        payload["result"]["isError"].as_bool() != Some(true),
+        "proposal refused: {payload}"
+    );
+    assert_eq!(store.len(), 1, "the proposal reached the sink");
+    assert_eq!(store.list()[0].source, "mcp");
+
+    stop_mcp_server(&state).await;
+}
+
+#[tokio::test]
+async fn a_read_only_server_refuses_a_propose_call_over_http() {
+    let (state, url) = serve_on_ephemeral_port("secret-token").await;
+
+    let init = rpc(&url, "secret-token", None, initialize_body()).await;
+    let session = init.session.expect("initialize returns a session id");
+    let _ = rpc(
+        &url,
+        "secret-token",
+        Some(&session),
+        json!({ "jsonrpc": "2.0", "method": "notifications/initialized" }),
+    )
+    .await;
+
+    let called = rpc(
+        &url,
+        "secret-token",
+        Some(&session),
+        json!({
+            "jsonrpc": "2.0",
+            "id": 3,
+            "method": "tools/call",
+            "params": {
+                "name": tools::tool_names::PROPOSE_GAUGE,
+                "arguments": { "gauge": {} }
+            }
+        }),
+    )
+    .await;
+    let payload = rpc_payload(&called.body);
+    assert_eq!(
+        payload["result"]["isError"].as_bool(),
+        Some(true),
+        "must be a tool-level error: {payload}"
+    );
+
+    stop_mcp_server(&state).await;
 }

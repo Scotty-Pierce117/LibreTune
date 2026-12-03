@@ -174,25 +174,27 @@ The project aims to provide professional ECU tuning workflow and functionality w
 - Backend commands: `crates/libretune-app/src-tauri/src/commands/agent.rs` (agent_status, agent_send_message, agent_apply_proposals)
 - Frontend: `crates/libretune-app/src/components/agent/` (AgentSidePanel, ChatPanel, ProposalQueue)
 - Features: docked side panel (resizable, pop-out-able), multi-turn read loop (ReadToolExecutor), per-item review queue with safety-tier badges, authority clamping, INI validation
-- Read tools (8): list_tables, read_table, read_constant, list_features, summarize_tune_context, tune_health_check, get_realtime_snapshot, query_datalog — all live-wired in `LiveReadExecutor` (agent.rs)
+- Read tools (12): list_tables, read_table, read_constant, list_features, summarize_tune_context, tune_health_check, get_realtime_snapshot, query_datalog, list_gauges, read_gauge, read_dashboard, describe_renderer — all live-wired in `LiveReadExecutor` (agent.rs)
 - Apply path (Aug 2026): `agent_apply_proposals` VALIDATES then APPLIES — table edits coalesced per table through `update_table_z_values_internal`, constants through `update_constant_internal`; pure grid math in core `agent::apply` (`apply_table_actions_to_grid`). Never burns; ECU RAM write only (same as manual edits).
-- Capability tiers: `ai_capability_tier` read ⊂ tune ⊂ config — filters the tool catalogue AND hard-rejects out-of-tier calls in `map_tool_call` (`CapabilityTier` in core tools.rs)
+- Capability tiers: `ai_capability_tier` read ⊂ {ui, tune} ⊂ config — filters the tool catalogue AND hard-rejects out-of-tier calls in `map_tool_call` (`CapabilityTier` in core tools.rs). `ui` (gauges) and `tune` are siblings.
+- Gauge/dashboard tools (Phase 6): read `list_gauges` / `read_gauge` / `read_dashboard` / `describe_renderer` live in `LiveReadExecutor`; propose `propose_gauge` / `propose_painter_code` / `propose_dashboard_layout` map to `GaugeProposal` (`crates/libretune-core/src/agent/gauge.rs`) and arrive beside tune actions in `Proposal.gauge_proposed`. Applying is `agent_apply_gauge_proposal`, which re-validates, writes into the dashboards library and emits `gauge:library_changed` (the designer reloads). The prompt appendix in `AgentDock.tsx` carries the gauge schema, style/motion vocabulary and the `ltgauge-draw/1` API reference.
 - Trust & traceability: pre-apply restore point; git commit per `auto_commit_on_save` ("always" saves+commits, "ask" returns a prepared message); API key in the OS keychain (`ai_keychain.rs`, graceful plaintext fallback)
 - Proposals: pin-conflict warnings (post-processed in the command layer), batch drift warnings (>10% mean shift per table), unit-aware read results (per-request `unit_prefs`)
 - UX: `agent:progress` events (TurnObserver in core) drive live "reading X…" activity; "Ask AI" toolbar button on table editors (`agent:ask` event opens the panel with context + prefilled input); per-chat token counter; provider presets incl. local Ollama/LM Studio
 - Safety: the model only ever PROPOSES; nothing burns automatically. Gated by an "at your own risk" enablement (RiskAcknowledgement shared primitive). Settings reset risk-ack on provider/key change. `SendCommand`/`ExecuteLuaScript` remain unreachable by the model.
 - Gap closures motivated by this feature: extended validate_action_set (min/max, cell bounds, DataType range, bits enum); TableRole enum + infer_table_roles(); summarize_tune_context(); constant safety tiering.
 
-### 13. MCP Server (local, read-only)
-- Backend: `crates/libretune-app/src-tauri/src/mcp/` — `handler.rs` (rmcp `ServerHandler`), `server.rs` (axum loopback + bearer auth + start/stop/reconcile), `token.rs` (per-install token file), `commands.rs` (Tauri surface), `tests.rs`
-- Frontend: `crates/libretune-app/src/components/tuner-ui/dialogs/McpServerSection.tsx` (Settings → AI Assistant → MCP server)
+### 13. MCP Server (local, read-only + staged gauge proposals)
+- Backend: `crates/libretune-app/src-tauri/src/mcp/` — `handler.rs` (rmcp `ServerHandler`), `server.rs` (axum loopback + bearer auth + start/stop/reconcile), `token.rs` (per-install token file), `proposals.rs` (staged-proposal store), `commands.rs` (Tauri surface), `tests.rs`
+- Frontend: `crates/libretune-app/src/components/tuner-ui/dialogs/McpServerSection.tsx` (Settings → AI Assistant → MCP server) + the *External agent proposals* list in `components/agent/AgentDock.tsx`
 - Ported from OpenTune's `ai_mcp.rs` / `ai_mcp_server.rs`, retargeted onto LibreTune's `agent::tools` catalogue
-- Exposes ONLY the 8 read tools, dispatched through the same `LiveReadExecutor` the in-app assistant uses (so the two surfaces cannot drift). `propose_*` are withheld from `tools/list` AND refused by name — a proposal is meaningless without the in-app review queue
-- Handler takes an `ExecutorFactory` (`Arc<dyn Fn() -> Arc<dyn ReadToolExecutor>>`), not an `AppHandle`, so the whole module is testable with a stub executor and no `tauri::App`
+- Exposes the 12 read tools (8 tune + 4 gauge/dashboard), dispatched through the same `LiveReadExecutor` the in-app assistant uses (so the two surfaces cannot drift). Tune `propose_*` are withheld from `tools/list` AND refused by name — those need the in-app chat's review queue
+- Gauge/dashboard `propose_*` (`propose_gauge` / `propose_painter_code` / `propose_dashboard_layout`) ARE advertised, but only when a `ProposalSink` is wired: a call validates the proposal in core and **stages** it (in-memory `StagedProposalStore` on `AppState`, cap 32, id + `source: "mcp"`, `gauge:proposals_staged` event) — never a file write. The AI dock lists staged proposals with Apply/Discard; Apply goes through the same `apply_gauge_proposal_impl` as the in-app path (which re-validates) and only then drops the entry, so a failed apply stays retryable. `mcp_status.pending_proposals` feeds the Settings note
+- Handler takes an `ExecutorFactory` (`Arc<dyn Fn() -> Arc<dyn ReadToolExecutor>>`) and an optional sink, not an `AppHandle`, so the whole module is testable with a stub executor and no `tauri::App`
 - Security: binds 127.0.0.1 only; constant-time bearer compare (`tokens_match`); rmcp Host AND Origin allow-lists pinned to loopback (rmcp's Origin default is an empty list = validation OFF); token file is 0600 on unix and never in `settings.json`
 - Settings: `mcp_enabled` / `mcp_port` (default 8765), off by default. NOT routed through `update_setting` — the toggle reconciles a real socket, which the batch settings path cannot await; `mcp::commands` are called directly
 - Docs: `docs/src/features/mcp-server.md` (synced to `public/manual`)
-- Deferred: propose-over-MCP needs a backend proposal store + Tauri event, since `ProposalQueue` state is per-chat frontend state today
+- Deferred: tune proposals over MCP — the store and review path now exist, but tune actions still need the in-app apply pipeline's restore-point and git traceability wiring before they are safe to expose
 
 ## Development Commands
 

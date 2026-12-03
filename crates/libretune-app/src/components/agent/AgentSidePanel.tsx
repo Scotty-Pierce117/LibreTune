@@ -14,11 +14,14 @@ import { useCallback, useRef, useState, useEffect, MouseEvent } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import { ChatPanel, type TranscriptEntry } from './ChatPanel';
 import { ProposalQueue } from './ProposalQueue';
+import { StagedProposals } from './StagedProposals';
+import { GAUGE_PROMPT_APPENDIX } from './gaugePrompt';
 import type {
   AgentStatus,
   ApplyProposalsResponse,
   ChatHistory,
   ChatSummary,
+  GaugeProposal,
   LlmUsage,
   ProposedAction,
 } from '../../types/agent';
@@ -41,9 +44,13 @@ Every proposal will be validated against the ECU definition and clamped to autho
 Be concise. When proposing changes, always explain your reasoning in the 'reason' field.
 If you need more data (e.g. read a table or a constant), use a read tool first.`;
 
+/** The prompt actually sent: the tuning contract plus the gauge schema appendix. */
+const SYSTEM_PROMPT = DEFAULT_SYSTEM_PROMPT + GAUGE_PROMPT_APPENDIX;
+
 export function AgentSidePanel({ width, onResize, onCollapse, onPopOut }: AgentSidePanelProps) {
   const [status, setStatus] = useState<AgentStatus | null>(null);
   const [queue, setQueue] = useState<ProposedAction[]>([]);
+  const [gaugeQueue, setGaugeQueue] = useState<GaugeProposal[]>([]);
   const [appliedNote, setAppliedNote] = useState<string | null>(null);
   const [queueCollapsed, setQueueCollapsed] = useState(false);
   const isResizing = useRef(false);
@@ -343,7 +350,7 @@ export function AgentSidePanel({ width, onResize, onCollapse, onPopOut }: AgentS
       <div className="agent-panel-chat">
         <ChatPanel
           status={status}
-          systemPrompt={DEFAULT_SYSTEM_PROMPT}
+          systemPrompt={SYSTEM_PROMPT}
           extraContext={askContext}
           prefill={prefill}
           onUsage={handleUsage}
@@ -360,8 +367,9 @@ export function AgentSidePanel({ width, onResize, onCollapse, onPopOut }: AgentS
             }
             void persistChat(id, next);
           }}
-          onProposals={(p) => {
+          onProposals={(p, gaugeP) => {
             setQueue((prev) => [...prev, ...p]);
+            setGaugeQueue((prev) => [...prev, ...gaugeP]);
             setQueueCollapsed(false);
           }}
         />
@@ -383,16 +391,26 @@ export function AgentSidePanel({ width, onResize, onCollapse, onPopOut }: AgentS
           >
             <path d="M1.646 4.646a.5.5 0 0 1 .708 0L8 10.293l5.646-5.647a.5.5 0 0 1 .708.708l-6 6a.5.5 0 0 1-.708 0l-6-6a.5.5 0 0 1 0-.708z" />
           </svg>
-          <span>Review queue{queue.length > 0 ? ` (${queue.length})` : ''}</span>
+          <span>Review queue{queue.length + gaugeQueue.length > 0 ? ` (${queue.length + gaugeQueue.length})` : ''}</span>
         </button>
         {!queueCollapsed && (
           <div className="agent-panel-queue-body">
             <ProposalQueue
               proposed={queue}
-              onClear={() => setQueue([])}
+              gaugeProposed={gaugeQueue}
+              onClear={() => {
+                setQueue([]);
+                setGaugeQueue([]);
+              }}
               onApplied={handleApplied}
             />
             {appliedNote && <div className="agent-panel-applied-note">{appliedNote}</div>}
+            <StagedProposals
+              onApplied={(message) => {
+                setAppliedNote(message);
+                window.setTimeout(() => setAppliedNote(null), 6000);
+              }}
+            />
           </div>
         )}
       </div>

@@ -1,15 +1,17 @@
 /**
- * AgentDock — the container for the AI assistant.
+ * AgentDock — the pop-out container for the AI assistant.
  *
  * Holds the review queue state, polls `agent_status` so the panels reflect the
  * current enable/config state, and renders the ChatPanel + ProposalQueue side
- * by side. Mounted in App.tsx, gated on the assistant being enabled.
+ * by side. Mounted in `PopOutWindow` for the popped-out panel; the docked
+ * surface is `AgentSidePanel`.
  */
 import { useEffect, useState } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import { ChatPanel, type TranscriptEntry } from './ChatPanel';
 import { ProposalQueue } from './ProposalQueue';
-import { PAINTER_API_REFERENCE } from '@libretune/gauge-core';
+import { StagedProposals } from './StagedProposals';
+import { GAUGE_PROMPT_APPENDIX } from './gaugePrompt';
 import type {
   AgentStatus,
   ApplyProposalsResponse,
@@ -22,37 +24,6 @@ export interface AgentDockProps {
   /** Optional: rebuild a context-aware system prompt from current ECU state. */
   buildSystemPrompt?: () => string;
 }
-
-const GAUGE_PROMPT_APPENDIX = `
-
-## Gauges and dashboards (Ui capability tier)
-
-Beyond tune edits you can inspect and design the dashboard layer. Read tools:
-- list_gauges — the gauge library (id, name, renderer, channel)
-- read_gauge {id | name} — full .ltgauge JSON
-- read_dashboard {name?} — dashboard list or one .ltdash JSON
-- describe_renderer {id?} — what each built-in renderer draws
-
-Propose tools (staged for approval, nothing applies automatically):
-- propose_gauge {gauge} — a FULL .ltgauge object: {schema_version:2, id, name,
-  data:{channel, range:{min,max}, units?, digits?, warn?, crit?, low_warn?,
-  low_crit?, peak_hold?}, renderer:{id}, style?:{palette, face, bezel, ticks,
-  labels, needle, readout, title, zones, effects}, motion?:{preset, model,
-  tau_ms, stiffness, damping_ratio, rise_scale, fall_scale, max_slew, deadband,
-  spike, refresh_hz, elements}}.
-  Colors are CSS strings; every style/motion field is optional (unset inherits
-  the family default). Motion presets: instant, responsive, smooth, analog,
-  heavy, racing. Built-in renderers: analog-dial, tach, arc-sweep, round,
-  fuel-meter, h-bar, v-bar, segmented-bar, digital-readout, trend, histogram, led.
-- propose_painter_code {gauge_id, source} — replace a gauge's custom renderer.
-  The source must be a classic script defining drawStatic(ctx) and/or
-  drawDynamic(ctx); it is re-validated by the app before applying.
-- propose_dashboard_layout {dashboard} — a FULL .ltdash object: {schema_version:2,
-  name, defaults?, pages:[{id, name, items:[{gauge_ref, layout:{x,y,w,h},
-  anchor?, z?, channel_override?, style_overrides?, motion_overrides?}]}]}.
-  Layouts are normalised 0..1; gauge_ref must be an existing gauge id.
-
-${PAINTER_API_REFERENCE}`;
 
 const DEFAULT_SYSTEM_PROMPT = `You are LibreTune's AI tuning assistant. You help the user tune and configure their ECU.
 You only ever PROPOSE changes via tool calls — you never apply anything directly.
@@ -140,6 +111,12 @@ export function AgentDock({ buildSystemPrompt }: AgentDockProps) {
           onApplied={handleApplied}
         />
         {appliedNote && <div className="agent-dock-applied-note">{appliedNote}</div>}
+        <StagedProposals
+          onApplied={(message) => {
+            setAppliedNote(message);
+            window.setTimeout(() => setAppliedNote(null), 6000);
+          }}
+        />
       </div>
     </div>
   );

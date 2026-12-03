@@ -542,3 +542,11 @@
   font-size: 0.68rem;
   white-space: pre-wrap;
 }
+
+/* Proposals staged by external MCP clients */
+
+.proposal-staged-hint {
+  margin: 0 0 0.35rem;
+  font-size: 0.72rem;
+  color: rgba(148, 163, 184, 0.8);
+}

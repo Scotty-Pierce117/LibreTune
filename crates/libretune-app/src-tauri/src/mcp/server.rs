@@ -81,9 +81,18 @@ async fn require_bearer_token(
 
 /// The single-route (`/mcp`) router: rmcp's streamable-HTTP service behind
 /// the bearer layer.
-pub(crate) fn build_router(executor: ExecutorFactory, token: String) -> Router {
+pub(crate) fn build_router(
+    executor: ExecutorFactory,
+    token: String,
+    proposals: Option<Arc<dyn super::proposals::ProposalSink>>,
+) -> Router {
     let service = StreamableHttpService::new(
-        move || Ok(LibreTuneMcp::new(Arc::clone(&executor))),
+        move || {
+            Ok(match proposals.as_ref() {
+                Some(sink) => LibreTuneMcp::with_proposals(Arc::clone(&executor), Arc::clone(sink)),
+                None => LibreTuneMcp::new(Arc::clone(&executor)),
+            })
+        },
         Arc::new(LocalSessionManager::default()),
         StreamableHttpServerConfig::default()
             .with_allowed_hosts(["localhost", "127.0.0.1", "::1"])
@@ -133,6 +142,7 @@ pub async fn start_mcp_server(
     executor: ExecutorFactory,
     token: String,
     port: u16,
+    proposals: Option<Arc<dyn super::proposals::ProposalSink>>,
 ) -> Result<(), String> {
     if state.local_addr().is_some() {
         return Err("The MCP server is already running — stop it first".into());
@@ -145,7 +155,7 @@ pub async fn start_mcp_server(
         .local_addr()
         .map_err(|e| format!("Could not read the MCP server's bound address: {e}"))?;
 
-    let router = build_router(executor, token);
+    let router = build_router(executor, token, proposals);
     let (shutdown_tx, shutdown_rx) = oneshot::channel();
     let join_handle = tokio::spawn(async move {
         let _ = axum::serve(listener, router)
@@ -221,6 +231,7 @@ pub async fn reconcile_mcp_server(
     config_dir: PathBuf,
     desired_enabled: bool,
     desired_port: u16,
+    proposals: Option<Arc<dyn super::proposals::ProposalSink>>,
 ) -> Result<(), String> {
     let action = reconcile_action(
         desired_enabled,
@@ -233,7 +244,7 @@ pub async fn reconcile_mcp_server(
     }
     if matches!(action, ReconcileAction::Start | ReconcileAction::Restart) {
         let token = load_or_create_token(&config_dir)?;
-        start_mcp_server(state, executor, token, desired_port).await?;
+        start_mcp_server(state, executor, token, desired_port, proposals).await?;
     }
     Ok(())
 }
@@ -249,11 +260,12 @@ pub async fn regenerate_and_restart(
     state: &McpServerState,
     executor: ExecutorFactory,
     config_dir: PathBuf,
+    proposals: Option<Arc<dyn super::proposals::ProposalSink>>,
 ) -> Result<String, String> {
     let token = super::token::regenerate_token(&config_dir)?;
     if let Some(port) = state.local_addr().map(|addr| addr.port()) {
         stop_mcp_server(state).await;
-        start_mcp_server(state, executor, token.clone(), port).await?;
+        start_mcp_server(state, executor, token.clone(), port, proposals).await?;
     }
     Ok(token)
 }

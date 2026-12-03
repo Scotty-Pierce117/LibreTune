@@ -19,6 +19,8 @@ interface McpStatus {
   running: boolean;
   /** The bound port while running; 0 when stopped. */
   port: number;
+  /** Gauge proposals staged by external clients and not yet reviewed. */
+  pending_proposals?: number;
 }
 
 /** Matches `MIN_MCP_PORT` in `src-tauri/src/mcp/server.rs`. */
@@ -35,7 +37,12 @@ const STOPPED: McpStatus = { running: false, port: 0 };
 function asStatus(value: unknown): McpStatus {
   const candidate = value as Partial<McpStatus> | undefined;
   if (candidate && typeof candidate.running === 'boolean' && typeof candidate.port === 'number') {
-    return { running: candidate.running, port: candidate.port };
+    return {
+      running: candidate.running,
+      port: candidate.port,
+      pending_proposals:
+        typeof candidate.pending_proposals === 'number' ? candidate.pending_proposals : 0,
+    };
   }
   return STOPPED;
 }
@@ -111,9 +118,11 @@ export function McpServerSection() {
     <>
       <h3 style={{ marginTop: '1.5rem', marginBottom: '0.5rem' }}>MCP server (local)</h3>
       <span className="dialog-form-note">
-        Exposes LibreTune's <strong>read-only</strong> tune tools to external MCP clients on
-        127.0.0.1 only — never off this machine. No tool here can edit a tune or touch the ECU.
-        These controls apply immediately, not on OK.
+        Exposes LibreTune's <strong>read-only</strong> tune and gauge-inspection tools to external
+        MCP clients on 127.0.0.1 only — never off this machine. No tool here can edit a tune or
+        touch the ECU. Gauge/dashboard proposals from a client are staged for your review in the
+        AI Assistant panel; nothing is applied automatically. These controls apply immediately,
+        not on OK.
       </span>
 
       <FormField
@@ -194,6 +203,14 @@ export function McpServerSection() {
           page in the manual.
         </span>
       </div>
+
+      {(status.pending_proposals ?? 0) > 0 && (
+        <span className="dialog-form-note">
+          {status.pending_proposals} gauge/dashboard proposal
+          {status.pending_proposals === 1 ? '' : 's'} staged by an external agent — review
+          {status.pending_proposals === 1 ? ' it' : ' them'} in the AI Assistant panel.
+        </span>
+      )}
 
       {error && (
         <span className="dialog-form-note" role="alert" style={{ color: 'var(--color-error, #d33)' }}>

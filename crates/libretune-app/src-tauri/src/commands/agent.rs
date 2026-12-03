@@ -1663,22 +1663,22 @@ pub struct GaugeApplyResult {
     pub error: Option<String>,
 }
 
-/// Apply one staged gauge/dashboard proposal.
+/// Shared apply implementation, used by the in-app command and by staged
+/// MCP proposals.
 ///
 /// Re-validates the document (never trusts the model's own validation),
 /// writes it into the dashboards library — replacing the file with the same
 /// gauge id / dashboard name when one exists — and emits
 /// `gauge:library_changed` so an open designer reloads.
-#[tauri::command]
-pub async fn agent_apply_gauge_proposal(
-    app: tauri::AppHandle,
-    proposal: libretune_core::agent::gauge::GaugeProposal,
+pub(crate) async fn apply_gauge_proposal_impl(
+    app: &tauri::AppHandle,
+    proposal: &libretune_core::agent::gauge::GaugeProposal,
 ) -> Result<GaugeApplyResult, String> {
     use libretune_core::agent::gauge::GaugeProposalKind;
     use libretune_core::dash::v2;
     use tauri::Emitter;
 
-    let dashboards_dir = crate::paths::get_dashboards_dir(&app);
+    let dashboards_dir = crate::paths::get_dashboards_dir(app);
     let gauges_dir = dashboards_dir.join("gauges");
     std::fs::create_dir_all(&gauges_dir).map_err(|e| e.to_string())?;
 
@@ -1686,6 +1686,7 @@ pub async fn agent_apply_gauge_proposal(
         GaugeProposalKind::Gauge => {
             let gauge = proposal
                 .gauge
+                .clone()
                 .ok_or_else(|| "proposal carries no gauge document".to_string())?;
             let report = v2::validate_gauge(&gauge);
             if !report.is_ok() {
@@ -1743,6 +1744,7 @@ pub async fn agent_apply_gauge_proposal(
         GaugeProposalKind::DashboardLayout => {
             let dashboard = proposal
                 .dashboard
+                .clone()
                 .ok_or_else(|| "proposal carries no dashboard document".to_string())?;
             let report = v2::validate_dash(&dashboard);
             if !report.is_ok() {
@@ -1780,6 +1782,15 @@ pub async fn agent_apply_gauge_proposal(
             error: Some(error),
         }),
     }
+}
+
+/// Apply one gauge/dashboard proposal staged by the in-app assistant.
+#[tauri::command]
+pub async fn agent_apply_gauge_proposal(
+    app: tauri::AppHandle,
+    proposal: libretune_core::agent::gauge::GaugeProposal,
+) -> Result<GaugeApplyResult, String> {
+    apply_gauge_proposal_impl(&app, &proposal).await
 }
 
 /// Find a `.ltgauge` file whose gauge id matches.

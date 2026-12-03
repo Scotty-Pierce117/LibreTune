@@ -19,6 +19,7 @@
 
 pub mod commands;
 pub mod handler;
+pub mod proposals;
 pub mod server;
 pub mod token;
 

@@ -106,6 +106,7 @@ mod concurrency_tests {
             EcuDefinition::from_file(dev_path.to_string_lossy().as_ref()).expect("Load demo INI");
 
         let state = Arc::new(AppState {
+            staged_proposals: crate::mcp::proposals::StagedProposalStore::new(),
             connection: Mutex::new(Some(Connection::new(ConnectionConfig::default()))),
             connection_transition: Mutex::new(()),
             connection_generation: std::sync::atomic::AtomicU64::new(0),
@@ -190,6 +191,7 @@ mod concurrency_tests {
             EcuDefinition::from_file(dev_path.to_string_lossy().as_ref()).expect("Load demo INI");
 
         Arc::new(AppState {
+            staged_proposals: crate::mcp::proposals::StagedProposalStore::new(),
             connection: Mutex::new(Some(Connection::new(ConnectionConfig::default()))),
             connection_transition: Mutex::new(()),
             connection_generation: std::sync::atomic::AtomicU64::new(0),
@@ -595,6 +597,7 @@ signature = "Speeduino 2023-04"
 
         // Build minimal AppState with this repo
         let state = AppState {
+            staged_proposals: crate::mcp::proposals::StagedProposalStore::new(),
             connection: Mutex::new(None),
             connection_transition: Mutex::new(()),
             connection_generation: std::sync::atomic::AtomicU64::new(0),
@@ -668,6 +671,7 @@ signature = "Speeduino 2023-04"
         let _id = repo.import(&ini_path).expect("import");
 
         let state = AppState {
+            staged_proposals: crate::mcp::proposals::StagedProposalStore::new(),
             connection: Mutex::new(None),
             connection_transition: Mutex::new(()),
             connection_generation: std::sync::atomic::AtomicU64::new(0),
@@ -744,6 +748,7 @@ signature = "Speeduino 2023-04"
         .expect("parse def");
 
         let state = AppState {
+            staged_proposals: crate::mcp::proposals::StagedProposalStore::new(),
             connection: Mutex::new(None),
             connection_transition: Mutex::new(()),
             connection_generation: std::sync::atomic::AtomicU64::new(0),
@@ -825,6 +830,7 @@ signature = "Speeduino 2023-04"
 
         // Build a minimal AppState with repo and expected definition
         let state = AppState {
+            staged_proposals: crate::mcp::proposals::StagedProposalStore::new(),
             connection: Mutex::new(None),
             connection_transition: Mutex::new(()),
             connection_generation: std::sync::atomic::AtomicU64::new(0),

@@ -326,6 +326,7 @@ mod demo_mode_tests {
     /// A bare [`AppState`] with every field at its empty default.
     fn test_state() -> AppState {
         AppState {
+            staged_proposals: crate::mcp::proposals::StagedProposalStore::new(),
             connection: Mutex::new(None),
             connection_transition: Mutex::new(()),
             connection_generation: std::sync::atomic::AtomicU64::new(0),

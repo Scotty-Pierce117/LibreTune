@@ -13,16 +13,19 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use serde::Serialize;
+use tauri::Manager;
 
 use libretune_core::agent::orchestrator::ReadToolExecutor;
 
 use crate::commands::agent::LiveReadExecutor;
 use crate::mcp::handler::ExecutorFactory;
+use crate::mcp::proposals::ProposalSink;
 use crate::mcp::server::{
     reconcile_mcp_server, regenerate_and_restart, McpServerState, MIN_MCP_PORT,
 };
 use crate::mcp::token::load_or_create_token;
 use crate::paths::get_app_data_dir;
+use crate::state::AppState;
 
 /// Where the bearer token lives. Same directory as `settings.json`.
 fn config_dir(app: &tauri::AppHandle) -> PathBuf {
@@ -42,6 +45,68 @@ fn executor_factory(app: &tauri::AppHandle) -> ExecutorFactory {
     })
 }
 
+/// Staging sink: MCP gauge/dashboard proposals land in the app's review
+/// queue instead of being applied. The event lets an open queue refresh
+/// immediately.
+struct AppProposalSink {
+    app: tauri::AppHandle,
+}
+
+impl ProposalSink for AppProposalSink {
+    fn stage(&self, proposal: libretune_core::agent::gauge::GaugeProposal) -> Result<u64, String> {
+        use tauri::{Emitter, Manager};
+        let store = &self.app.state::<AppState>().staged_proposals;
+        let id = store.stage(proposal, "mcp")?;
+        let _ = self.app.emit("gauge:proposals_staged", id);
+        Ok(id)
+    }
+}
+
+fn proposal_sink(app: &tauri::AppHandle) -> Option<Arc<dyn ProposalSink>> {
+    Some(Arc::new(AppProposalSink { app: app.clone() }))
+}
+
+/// Read staged MCP proposals for the in-app review queue.
+#[tauri::command]
+pub async fn agent_list_staged_proposals(
+    state: tauri::State<'_, AppState>,
+) -> Result<Vec<crate::mcp::proposals::StagedProposal>, String> {
+    Ok(state.staged_proposals.list())
+}
+
+/// Apply one staged MCP proposal through the same validated write path as
+/// the in-app assistant.
+///
+/// The proposal is only removed on a successful write: a failed apply keeps
+/// it in the queue so the user can inspect the error and retry, matching the
+/// in-app review queue's behaviour.
+#[tauri::command]
+pub async fn agent_apply_staged_proposal(
+    app: tauri::AppHandle,
+    id: u64,
+) -> Result<crate::commands::agent::GaugeApplyResult, String> {
+    use tauri::Manager;
+    let staged = app
+        .state::<AppState>()
+        .staged_proposals
+        .get(id)
+        .ok_or_else(|| format!("staged proposal {id} no longer exists"))?;
+    let result = crate::commands::agent::apply_gauge_proposal_impl(&app, &staged.proposal).await?;
+    if result.applied {
+        app.state::<AppState>().staged_proposals.remove(id);
+    }
+    Ok(result)
+}
+
+/// Discard one staged MCP proposal without applying it.
+#[tauri::command]
+pub async fn agent_discard_staged_proposal(
+    state: tauri::State<'_, AppState>,
+    id: u64,
+) -> Result<bool, String> {
+    Ok(state.staged_proposals.remove(id))
+}
+
 /// Server status for the Settings UI. `port` is the *bound* port while
 /// running (meaningful even when the configured port was 0) and 0 when
 /// stopped.
@@ -49,24 +114,31 @@ fn executor_factory(app: &tauri::AppHandle) -> ExecutorFactory {
 pub struct McpStatus {
     pub running: bool,
     pub port: u16,
+    /// Gauge/dashboard proposals staged by external clients and not yet
+    /// reviewed. Surfaced here so Settings can point at the queue.
+    pub pending_proposals: usize,
 }
 
-fn status_of(state: &McpServerState) -> McpStatus {
-    match state.local_addr() {
-        Some(addr) => McpStatus {
-            running: true,
-            port: addr.port(),
-        },
-        None => McpStatus {
-            running: false,
-            port: 0,
-        },
+fn status_of(state: &McpServerState, pending_proposals: usize) -> McpStatus {
+    let (running, port) = match state.local_addr() {
+        Some(addr) => (true, addr.port()),
+        None => (false, 0),
+    };
+    McpStatus {
+        running,
+        port,
+        pending_proposals,
     }
 }
 
 #[tauri::command]
-pub async fn mcp_status(state: tauri::State<'_, McpServerState>) -> Result<McpStatus, String> {
-    Ok(status_of(&state))
+pub async fn mcp_status(
+    app: tauri::AppHandle,
+    state: tauri::State<'_, McpServerState>,
+) -> Result<McpStatus, String> {
+    use tauri::Manager;
+    let pending = app.state::<AppState>().staged_proposals.len();
+    Ok(status_of(&state, pending))
 }
 
 /// Enable or disable the server, persisting the choice and reconciling the
@@ -94,13 +166,15 @@ pub async fn mcp_set_enabled(
         config_dir(&app),
         enabled,
         port,
+        proposal_sink(&app),
     )
     .await
     {
         crate::with_settings(&app, |s| s.mcp_enabled = previous);
         return Err(e);
     }
-    Ok(status_of(&state))
+    let pending = app.state::<AppState>().staged_proposals.len();
+    Ok(status_of(&state, pending))
 }
 
 /// Change the listening port. Restarts the server when it is running, and
@@ -126,13 +200,15 @@ pub async fn mcp_set_port(
         config_dir(&app),
         enabled,
         port,
+        proposal_sink(&app),
     )
     .await
     {
         crate::with_settings(&app, |s| s.mcp_port = previous);
         return Err(e);
     }
-    Ok(status_of(&state))
+    let pending = app.state::<AppState>().staged_proposals.len();
+    Ok(status_of(&state, pending))
 }
 
 /// The current bearer token, minting one on first read.
@@ -147,7 +223,13 @@ pub async fn mcp_regenerate_token(
     app: tauri::AppHandle,
     state: tauri::State<'_, McpServerState>,
 ) -> Result<String, String> {
-    regenerate_and_restart(&state, executor_factory(&app), config_dir(&app)).await
+    regenerate_and_restart(
+        &state,
+        executor_factory(&app),
+        config_dir(&app),
+        proposal_sink(&app),
+    )
+    .await
 }
 
 /// Start the server at launch when it was left enabled. A no-op — not an
@@ -166,6 +248,7 @@ pub async fn start_on_boot(app: &tauri::AppHandle) -> Result<(), String> {
         config_dir(app),
         true,
         settings.mcp_port,
+        proposal_sink(app),
     )
     .await
 }

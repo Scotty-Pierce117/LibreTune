@@ -11,12 +11,14 @@
 //! drift from what the assistant sees, and the tests below can drive the
 //! whole handler with a stub executor instead of a live app.
 //!
-//! ## Scope: read-only
-//! Only [`libretune_core::agent::tools::is_read_tool`] tools are listed and
-//! dispatched. The `propose_*` tools are withheld on purpose — a proposal
-//! needs the review queue in the app UI to mean anything, and that queue is
-//! per-chat-session frontend state today. Withholding them here is a
-//! stronger guarantee than a client-side prompt: an external agent cannot
+//! ## Scope: reads, plus staged design proposals
+//! [`libretune_core::agent::tools::is_read_tool`] tools are always listed and
+//! dispatched. The gauge/dashboard `propose_*` tools are listed only when a
+//! [`ProposalSink`] is wired, and calling one *stages* the proposal for the
+//! user to review in the app — it never writes a file. Tune `propose_*` tools
+//! (table edits, constant changes, bulk ops) stay withheld: those touch ECU
+//! data and demand the in-app assistant's review queue. Withholding them here
+//! is a stronger guarantee than a client-side prompt: an external agent cannot
 //! call what is not in `tools/list`.
 
 use std::sync::Arc;
@@ -31,6 +33,9 @@ use serde_json::{Map as JsonMap, Value as Json};
 
 use libretune_core::agent::orchestrator::ReadToolExecutor;
 use libretune_core::agent::tools;
+use libretune_core::agent::tools::CapabilityTier;
+
+use super::proposals::ProposalSink;
 
 /// Builds the executor that serves one MCP session. A factory rather than a
 /// shared instance so each session reads through a freshly-resolved view of
@@ -41,23 +46,39 @@ pub type ExecutorFactory = Arc<dyn Fn() -> Arc<dyn ReadToolExecutor> + Send + Sy
 /// assistant's framing: an MCP client's model never sees LibreTune's UI, so
 /// the "you cannot apply anything" rule has to be stated here or the model
 /// will assume otherwise.
-const MCP_INSTRUCTIONS: &str = "LibreTune's read-only tune inspection tools. \
+const MCP_INSTRUCTIONS: &str = "LibreTune's read-only tune and gauge inspection tools. \
      All numeric analysis must come from these tools — never invent or \
      compute tuning numbers yourself. You can NOT change the tune, apply \
-     edits, or burn to the ECU: no write tools are offered here. To change \
-     anything, the user must use LibreTune's own AI assistant or edit \
-     manually — say so rather than claiming a change was made. If a tool \
+     edits, or burn to the ECU: no write tools are offered here. When the \
+     gauge/dashboard propose tools are listed, calling one only stages a \
+     proposal for the user to review in LibreTune — it is not applied, so \
+     say that it was staged rather than claiming it is live. If a tool \
      returns an object with an `error` field, report that reason honestly \
      instead of guessing at the answer.";
 
-/// One MCP server session over LibreTune's read tools.
+/// One MCP server session over LibreTune's read tools, plus optional
+/// gauge/dashboard proposal staging.
 pub struct LibreTuneMcp {
     executor: ExecutorFactory,
+    proposals: Option<Arc<dyn ProposalSink>>,
 }
 
 impl LibreTuneMcp {
+    /// Read-only server (no proposal staging).
     pub fn new(executor: ExecutorFactory) -> Self {
-        Self { executor }
+        Self {
+            executor,
+            proposals: None,
+        }
+    }
+
+    /// Server that additionally advertises the gauge/dashboard propose tools,
+    /// staging them for in-app review. Nothing is applied by this layer.
+    pub fn with_proposals(executor: ExecutorFactory, proposals: Arc<dyn ProposalSink>) -> Self {
+        Self {
+            executor,
+            proposals: Some(proposals),
+        }
     }
 
     /// The read-only tool list in rmcp's shape. A plain inherent method (not
@@ -72,6 +93,25 @@ impl LibreTuneMcp {
             .collect()
     }
 
+    /// Gauge/dashboard propose tools, advertised only when a sink is wired.
+    pub(crate) fn proposal_tools(&self) -> Vec<Tool> {
+        if self.proposals.is_none() {
+            return Vec::new();
+        }
+        tools::catalogue()
+            .into_iter()
+            .filter(|def| tools::is_ui_tool(&def.name))
+            .map(to_rmcp_tool)
+            .collect()
+    }
+
+    /// Every tool this session exposes.
+    pub(crate) fn all_tools(&self) -> Vec<Tool> {
+        let mut all = self.read_tools();
+        all.extend(self.proposal_tools());
+        all
+    }
+
     /// Run one tool call. Never returns `Err`: a refused or failed tool is
     /// *data* for the calling model (MCP's tool-level error), not a
     /// JSON-RPC protocol fault.
@@ -80,9 +120,14 @@ impl LibreTuneMcp {
         name: &str,
         arguments: Option<JsonMap<String, Json>>,
     ) -> CallToolResult {
+        if tools::is_ui_tool(name) {
+            return self.dispatch_proposal(name, arguments);
+        }
+
         if !tools::is_read_tool(name) {
             return tool_error(format!(
-                "unknown tool '{name}' — this server exposes read-only tune tools only"
+                "unknown tool '{name}' — this server exposes read tools and (optionally) \
+                 gauge/dashboard design proposals"
             ));
         }
 
@@ -93,6 +138,43 @@ impl LibreTuneMcp {
 
         let args = Json::Object(arguments.unwrap_or_default()).to_string();
         to_call_result(executor.execute(name, &args).await)
+    }
+
+    /// Map a propose tool to a `GaugeProposal` and stage it for review.
+    fn dispatch_proposal(
+        &self,
+        name: &str,
+        arguments: Option<JsonMap<String, Json>>,
+    ) -> CallToolResult {
+        let Some(sink) = self.proposals.as_ref() else {
+            return tool_error(format!(
+                "'{name}' is not available: proposal staging is disabled on this server"
+            ));
+        };
+
+        let args = Json::Object(arguments.unwrap_or_default()).to_string();
+        // `Ui` tier: these are exactly the tools that tier permits. The
+        // in-app capability tier governs the in-app assistant; an MCP server
+        // that was explicitly enabled can additionally *stage* proposals,
+        // never apply them.
+        let proposal =
+            libretune_core::agent::gauge::proposal_from_tool(name, &args, CapabilityTier::Ui);
+
+        match &proposal.validation {
+            libretune_core::agent::orchestrator::ValidationResult::Failed { errors } => {
+                tool_error(format!("proposal rejected: {}", errors.join("; ")))
+            }
+            _ => match sink.stage(proposal.clone()) {
+                Ok(id) => CallToolResult::structured(serde_json::json!({
+                    "staged": true,
+                    "id": id,
+                    "kind": proposal.kind,
+                    "title": proposal.title,
+                    "message": "Staged for review in LibreTune. Nothing has been applied.",
+                })),
+                Err(e) => tool_error(format!("could not stage the proposal: {e}")),
+            },
+        }
     }
 }
 
@@ -141,7 +223,7 @@ impl ServerHandler for LibreTuneMcp {
         _request: Option<PaginatedRequestParams>,
         _context: RequestContext<RoleServer>,
     ) -> Result<ListToolsResult, McpError> {
-        Ok(ListToolsResult::with_all_items(self.read_tools()))
+        Ok(ListToolsResult::with_all_items(self.all_tools()))
     }
 
     async fn call_tool(

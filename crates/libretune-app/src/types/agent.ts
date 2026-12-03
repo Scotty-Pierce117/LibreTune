@@ -97,6 +97,14 @@ export interface GaugeApplyResult {
   error: string | null;
 }
 
+/** A gauge/dashboard proposal staged by an external MCP client. */
+export interface StagedProposal {
+  id: number;
+  created_at_ms: number;
+  source: string;
+  proposal: GaugeProposal;
+}
+
 /** Serialized chat message for the conversation history. */
 export interface SerializedMessage {
   role: 'system' | 'user' | 'assistant';

@@ -259,6 +259,9 @@ pub struct AppState {
     pub metrics_task: Mutex<Option<tokio::task::JoinHandle<()>>>,
     pub current_tune: Mutex<Option<TuneFile>>,
     pub current_tune_path: Mutex<Option<PathBuf>>,
+    /// Gauge/dashboard proposals staged by external MCP clients, awaiting
+    /// review in the app. Never applied automatically.
+    pub staged_proposals: crate::mcp::proposals::StagedProposalStore,
     pub tune_modified: Mutex<bool>,
     pub data_logger: Mutex<DataLogger>,
     pub current_project: Mutex<Option<Project>>,

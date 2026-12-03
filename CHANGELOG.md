@@ -13,6 +13,73 @@ relevant.
 
 ## [Unreleased]
 
+### 2026-12-03 — Gauge engine overhaul, Phase 7: gauge tools over MCP
+
+External MCP clients can now see the gauge library and *stage* gauge or
+dashboard designs for review inside LibreTune. Nothing is written by the
+MCP layer itself.
+
+#### Added
+- **Four gauge read tools reach MCP automatically** — the handler already
+  published every `is_read_tool`, so `list_gauges`, `read_gauge`,
+  `read_dashboard`, and `describe_renderer` are now in `tools/list` and
+  dispatch through the same `LiveReadExecutor` the in-app assistant uses.
+- **Conditional propose tools** — `propose_gauge`, `propose_painter_code`,
+  and `propose_dashboard_layout` are advertised only when a
+  `ProposalSink` is wired. A call runs the core validator
+  (`proposal_from_tool`, `CapabilityTier::Ui`); a proposal that fails is
+  refused with its reasons and never stored.
+- **Staged proposal store** (`mcp/proposals.rs`) — in-memory FIFO of
+  un-reviewed proposals (id, timestamp, source, `GaugeProposal`), capped
+  at 32 with oldest-first eviction. Deliberately not persisted: an
+  un-reviewed sketch against a closed app is not worth restoring.
+- **Review path** — `agent_list_staged_proposals` /
+  `agent_apply_staged_proposal` / `agent_discard_staged_proposal`, and a
+  `gauge:proposals_staged` event. The AI dock renders an *External agent
+  proposals* section with per-item Apply/Discard, reusing the existing
+  proposal-row styling.
+- **Settings hint** — `mcp_status` gained `pending_proposals`, so the MCP
+  section says how many proposals are waiting and where to review them.
+- **Tests (31 in `mcp::`)** — tool-list matrix for read-only vs staging
+  servers, staging/refusal/rejection dispatch, store semantics (ids, cap,
+  peek-then-remove), and two wire-level tests that boot the real axum
+  server, initialize a session, and prove `tools/call` stages (or, on a
+  read-only server, refuses) over HTTP.
+
+#### Changed
+- `apply_gauge_proposal_impl` extracted from the Tauri command so the
+  in-app and MCP-staged applies share one validated write path (both emit
+  `gauge:library_changed`).
+- A staged proposal is only removed after a successful write — a failed
+  apply stays in the queue with its error, matching the in-app queue.
+- MCP instructions now tell the connecting model that gauge proposals are
+  staged, not applied.
+- The gauge prompt appendix and the proposal list live in shared modules
+  (`components/agent/gaugePrompt.ts`, `components/agent/StagedProposals.tsx`)
+  used by both assistant surfaces.
+
+#### Fixed
+- **The docked AI panel lost gauge support.** Phase 6 wired the gauge
+  prompt appendix and the gauge proposal queue into `AgentDock` (the
+  pop-out dock) only, so the normal `AgentSidePanel` sent a prompt with no
+  gauge schema and silently dropped `gauge_proposed` items from a turn.
+  Both surfaces now share the appendix and pass `gaugeProposed` to
+  `ProposalQueue`; the review-queue count includes gauge proposals.
+- Frontend tests for the staged list (`StagedProposals.test.tsx`, 6 cases:
+  empty, render, apply, failed apply, refused proposal, discard).
+
+#### Notes
+- Tune `propose_*` tools stay withheld from `tools/list` and refused by
+  name: they need the in-app apply pipeline's restore point and git
+  traceability before they are safe to expose.
+- Docs: `docs/src/features/mcp-server.md` rewritten to cover the 12 read
+  tools, the gauge read/propose split, the staging flow, and the
+  troubleshooting entry for proposals that "never appear".
+
+Verified: `cargo test -p libretune-app` 206 passed; `cargo clippy`/`fmt`
+clean; app typecheck clean; frontend 458/468 with the same 10 pre-existing
+`App.a11y` / `App.integration` / `App.serialPorts` failures.
+
 ### 2026-12-03 — Gauge engine overhaul, Phase 6: AI gauge/dashboard design + Ui tier
 
 The assistant can now inspect and design gauges and dashboards, alongside

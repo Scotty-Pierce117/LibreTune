@@ -1297,6 +1297,7 @@ mod stale_definition_guard_tests {
 
     fn empty_state() -> AppState {
         AppState {
+            staged_proposals: crate::mcp::proposals::StagedProposalStore::new(),
             connection: Mutex::new(None),
             connection_transition: Mutex::new(()),
             connection_generation: std::sync::atomic::AtomicU64::new(0),

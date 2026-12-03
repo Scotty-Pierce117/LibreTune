@@ -224,6 +224,7 @@ pub fn run() {
             metrics_task: Mutex::new(None),
             current_tune: Mutex::new(None),
             current_tune_path: Mutex::new(None),
+            staged_proposals: crate::mcp::proposals::StagedProposalStore::new(),
             tune_modified: Mutex::new(false),
             data_logger: Mutex::new(DataLogger::default()),
             current_project: Mutex::new(None),
@@ -529,7 +530,10 @@ pub fn run() {
             mcp::commands::mcp_set_enabled,
             mcp::commands::mcp_set_port,
             mcp::commands::mcp_get_token,
-            mcp::commands::mcp_regenerate_token
+            mcp::commands::mcp_regenerate_token,
+            mcp::commands::agent_list_staged_proposals,
+            mcp::commands::agent_apply_staged_proposal,
+            mcp::commands::agent_discard_staged_proposal
         ])
         .manage(mcp::server::McpServerState::default())
         .manage(commands::tab_registry::TabRegistry::default())
