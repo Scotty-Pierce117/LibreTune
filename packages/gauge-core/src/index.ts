@@ -1,0 +1,72 @@
+/**
+ * `@libretune/gauge-core` — the framework-independent gauge engine.
+ *
+ * Public surface. Zero React, zero Tauri: the app binds this to its stores
+ * and canvas hosts; the future standalone gauge app binds it to its own.
+ * The ESLint `no-restricted-imports` rule in this package enforces the
+ * boundary mechanically.
+ *
+ * Phase 0 (extraction): the pre-existing painters, motion math, and model
+ * moved here verbatim, plus the new `DrawSink` foundation (immediate
+ * canvas backend, recording backend, replay) and the golden op-stream
+ * harness. Later phases replace the TS-derived model and move rendering
+ * onto DrawSink — see the gauge-overhaul plan for the roadmap.
+ */
+
+// --- model (Phase-0: TS-derived gauge config, frozen verbatim) ---
+export type { TsColor, TsGaugeConfig, GaugePainter } from './model/gauge';
+export {
+  tsColorToRgba,
+  tsColorToHex,
+  SUPPORTED_GAUGE_PAINTERS,
+} from './model/gauge';
+
+// --- motion ---
+export {
+  emaStep,
+  isSpike,
+  staggerSlotForChannel,
+  EMA_TAU_MS,
+  SPIKE_RANGE_FRACTION,
+  SPIKE_FLASH_MS,
+  STAGGER_SLOTS,
+} from './motion/ema';
+export { seedPeak, nextPeakState, type PeakState } from './motion/peakTracking';
+
+// --- painters ---
+export {
+  painterRegistry,
+  registerPainter,
+  ensurePaintersRegistered,
+  type Painter,
+  type PainterContext,
+  type RealtimeAccess,
+} from './painters';
+
+// --- drawing API (the target surface for all renderers) ---
+export type {
+  DrawSink,
+  TextSpec,
+  ShadowSpec,
+  PaintStyle,
+  Gradient,
+  ColorStop,
+  TextAlign,
+  TextBaseline,
+} from './draw/sink';
+export { CanvasSink } from './draw/canvas';
+export { RecordingSink, replayDrawOps, type DrawOp } from './draw/record';
+
+// --- drawing helpers shared by the built-in painters (public for
+//     renderer authors; superseded by DrawSink over time) ---
+export {
+  roundRect,
+  steadyValueText,
+  lightenColor,
+  darkenColor,
+  createMetallicGradient,
+} from './draw/drawUtils';
+
+// --- golden harness (used by CI and by future renderer acceptance tests) ---
+export { createRecordingContext, type RecordedCtxOp } from './golden/recordingContext';
+export { makeGaugeConfig, makeGoldenRealtime, makeGoldenPainterContext } from './golden/fixtures';

@@ -8,6 +8,20 @@ const host = process.env.TAURI_DEV_HOST;
 export default defineConfig(async () => ({
   plugins: [react()],
 
+  // @libretune/gauge-core is a workspace sibling consumed as TypeScript
+  // source (npm `file:` dependency → symlink outside this crate). Keep it
+  // out of Vite's dependency pre-bundling so its source flows through the
+  // normal transform pipeline, and let the dev server read from the repo
+  // root where the symlink points.
+  optimizeDeps: {
+    exclude: ['@libretune/gauge-core'],
+  },
+  server: {
+    fs: {
+      allow: ['..', '../..'],
+    },
+  },
+
   // Vite options tailored for Tauri development and only applied in `tauri dev` or `tauri build`
   //
   // 1. prevent Vite from obscuring rust errors

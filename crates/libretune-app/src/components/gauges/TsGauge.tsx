@@ -6,8 +6,10 @@
  * Wrapped in React.memo with custom comparator for performance optimization.
  */
 
-import React, { useEffect, useState, useCallback, useRef } from 'react';
-import { TsGaugeConfig, TsColor } from '../dashboards/dashTypes';
+import React, { useEffect, useState, useCallback, useRef, useMemo } from 'react';
+import type { TsGaugeConfig, TsColor } from '@libretune/gauge-core';
+import type { RealtimeAccess } from '@libretune/gauge-core';
+import { getChannelHistoryBuffer, useRealtimeStore } from '../../stores/realtimeStore';
 import {
   getEmbeddedImage as getCachedEmbeddedImage,
   isFontLoaded,
@@ -19,7 +21,7 @@ import {
   ensurePaintersRegistered,
   painterRegistry,
   type PainterContext,
-} from './painters';
+} from '@libretune/gauge-core';
 
 ensurePaintersRegistered();
 
@@ -44,6 +46,31 @@ function TsGaugeInner({ config, value, embeddedImages, legacyMode = false, overr
   // read per-frame by the paint callback (issue #82). A ref — not state —
   // because it flips at animation cadence and must not re-render React.
   const spikeActiveRef = useRef(false);
+
+  /**
+   * Store-backed realtime access injected into every painter (Phase 0 of the
+   * gauge-engine extraction: the engine package never imports app state —
+   * see `RealtimeAccess` in gauge-core's painters/types.ts). Reads are
+   * imperative per-frame pulls, matching how the time-series painters
+   * previously read the store directly.
+   */
+  const realtimeAccess = useMemo<RealtimeAccess>(
+    () => ({
+      getChannelValue: (channel) => {
+        const channels = useRealtimeStore.getState().channels;
+        if (channels[channel] !== undefined) return channels[channel];
+        // Case-insensitive fallback (same lookup the trend painter used
+        // when it read the store directly).
+        const lower = channel.toLowerCase();
+        for (const key of Object.keys(channels)) {
+          if (key.toLowerCase() === lower) return channels[key];
+        }
+        return undefined;
+      },
+      getChannelHistory: (channel) => getChannelHistoryBuffer(channel),
+    }),
+    [],
+  );
 
   // Load embedded fonts and images
   useEffect(() => {
@@ -191,6 +218,7 @@ function TsGaugeInner({ config, value, embeddedImages, legacyMode = false, overr
           getEmbeddedImage,
           rightAlignValues: getRightAlignValues(),
           spikeActive: spikeActiveRef.current,
+          realtime: realtimeAccess,
         };
         migrated(pctx);
         return;
@@ -213,13 +241,14 @@ function TsGaugeInner({ config, value, embeddedImages, legacyMode = false, overr
         getEmbeddedImage,
         rightAlignValues: getRightAlignValues(),
         spikeActive: spikeActiveRef.current,
+        realtime: realtimeAccess,
       });
     },
     // The legacy painter closures close over `config`, helpers, and
     // `displayValueRef`; we only need to refresh `paint` when the
     // dispatch key or config-derived inputs change. The hook stores
     // the callback in a ref, so we don't pay an effect-restart cost.
-    [config, legacyMode, getEmbeddedImage, getValueColor, getFontSpec, getFontFamily],
+    [config, legacyMode, getEmbeddedImage, getValueColor, getFontSpec, getFontFamily, realtimeAccess],
   );
 
   // Time-series painters must keep repainting so the trace scrolls left even

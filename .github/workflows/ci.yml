@@ -119,6 +119,38 @@ jobs:
       - name: Build
         run: npm run build
 
+  gauge-core:
+    name: Gauge engine
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: packages/gauge-core
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: packages/gauge-core/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Type check
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      # Includes the golden painter op-stream snapshots (reference records
+      # of the pre-overhaul renderers). `vitest run -u` regenerates them
+      # deliberately when a renderer change is intended.
+      - name: Unit tests and golden snapshots
+        run: npm run test:run
+
   security-audit:
     name: Security Audit
     runs-on: ubuntu-latest
@@ -142,7 +174,7 @@ jobs:
   ci:
     name: CI
     if: always()
-    needs: [format, rust-linux, rust-windows, rust-macos, frontend, security-audit]
+    needs: [format, rust-linux, rust-windows, rust-macos, frontend, gauge-core, security-audit]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -155,6 +187,7 @@ jobs:
             "${{ needs.rust-windows.result }}"
             "${{ needs.rust-macos.result }}"
             "${{ needs.frontend.result }}"
+            "${{ needs.gauge-core.result }}"
             "${{ needs.security-audit.result }}"
           )
           for r in "${results[@]}"; do

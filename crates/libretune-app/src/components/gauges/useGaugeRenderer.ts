@@ -20,8 +20,8 @@
 import { useEffect, useRef } from 'react';
 import type { TsGaugeConfig } from '../dashboards/dashTypes';
 import { useRealtimeStore } from '../../stores/realtimeStore';
-import { seedPeak, nextPeakState, type PeakState } from './peakTracking';
-import { emaStep, isSpike, staggerSlotForChannel, STAGGER_SLOTS, SPIKE_FLASH_MS } from './ema';
+import { seedPeak, nextPeakState, type PeakState } from '@libretune/gauge-core';
+import { emaStep, isSpike, staggerSlotForChannel, STAGGER_SLOTS, SPIKE_FLASH_MS } from '@libretune/gauge-core';
 import { getDrawIntervalMs } from './renderSettings';
 
 /**

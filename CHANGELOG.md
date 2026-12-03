@@ -13,6 +13,58 @@ relevant.
 
 ## [Unreleased]
 
+### 2026-12-02 — Gauge engine overhaul, Phase 0: `@libretune/gauge-core` extraction
+
+First slice of the gauge/dashboard overhaul (JSON gauge files, style +
+motion model, AI-authored renderers — see the phase plan agreed with the
+user). This phase is a pure extraction: **zero visual change**, every
+existing dashboard renders exactly as before.
+
+#### Added
+- **`packages/gauge-core`** — a repo-root npm package holding the gauge
+  rendering engine with a hard "no React, no Tauri, no app stores" import
+  boundary (enforced by its ESLint `no-restricted-imports` rule). It is
+  the seam the future standalone gauge app will consume.
+- **`DrawSink`** — the one-way drawing interface every renderer will
+  draw through: canvas-shaped, **no query methods** (text layout is
+  declarative via `maxWidth`/`fit`, so the sandbox worker planned for
+  AI-authored renderers never needs font metrics). Backends:
+  `CanvasSink` (immediate, 1:1 ctx mapping), `RecordingSink` +
+  `replayDrawOps` (recorded op streams — the future worker wire format
+  and SVG export input).
+- **Golden op-stream harness** — every current painter renders against
+  deterministic fixtures into a recording `CanvasRenderingContext2D`
+  proxy; the recorded call stream is snapshotted (19 files, 156 KB).
+  Pure data, so CI regression checks are deterministic on every platform
+  (no rasterizer, no fonts). These are *reference* records of the
+  pre-overhaul renderers, regenerated deliberately when the Phase-3
+  renderer rewrite lands.
+- **`RealtimeAccess` seam** — `PainterContext` now carries an injected
+  realtime-data interface (`getChannelValue`, `getChannelHistory`).
+  `LineGraph` and `MultiChannelTrend` previously imported the app's
+  Zustand store directly; the app host (`TsGauge.tsx`) now provides a
+  store-backed adapter, tests provide deterministic stubs.
+- **CI `gauge-core` job** — typecheck, lint, and tests for the new
+  package, gated into the required `ci` status.
+
+#### Changed
+- Painters (all 20), `drawUtils`, EMA/spike math, peak tracking, gauge
+  geometry, and the gauge-config model moved from
+  `crates/libretune-app/src/components/gauges/` into
+  `packages/gauge-core/src/` (git-history-preserving `git mv`).
+  `crates/libretune-app` consumes them via an npm `file:` dependency.
+- `dashTypes.ts` is now the dashboard *file* model only; the gauge
+  config (`TsGaugeConfig`, `TsColor`, painter enum) is re-exported from
+  `@libretune/gauge-core` so existing importers keep working.
+- `vite.config.ts` excludes the engine from dependency pre-bundling and
+  allows the dev server to read the repo root (the `file:` package
+  lives outside the crate).
+
+#### Removed
+- Nothing user-visible. The moved code is unchanged apart from import
+  paths and the two time-series painters reading data through the
+  injected seam instead of the store.
+
 ### 2026-12-02 — MS3 menu conditions: reliable greying, live re-evaluation
 
 #### Fixed

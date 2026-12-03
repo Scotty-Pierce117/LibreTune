@@ -24,6 +24,13 @@ crates/
 └── libretune-app/       # Tauri desktop app
     ├── src/              # React frontend
     ├── src-tauri/        # Tauri backend glue
+packages/
+└── gauge-core/           # @libretune/gauge-core — framework-independent gauge
+                          # rendering engine (no React, no Tauri; enforced by
+                          # its ESLint no-restricted-imports rule). Consumed by
+                          # the app via an npm `file:` dependency. This is the
+                          # seam a future standalone gauge app will reuse —
+                          # never import app code from it.
 ```
 
 ## Tuning Goals
@@ -205,6 +212,17 @@ npm run tauri dev  # Full Tauri app
 npm run build       # Production build
 npm run test:run    # Vitest (frontend tests)
 npm run typecheck  # TypeScript checking
+```
+
+### Gauge engine (packages/gauge-core)
+```bash
+cd packages/gauge-core
+npm install
+npm run test:run    # Vitest — includes the golden painter op-stream snapshots
+npm run typecheck  # TypeScript checking
+npm run lint       # ESLint (incl. the React/Tauri import boundary)
+# Regenerate goldens deliberately after an intended renderer change:
+# npx vitest run -u
 ```
 
 ## INI File Format

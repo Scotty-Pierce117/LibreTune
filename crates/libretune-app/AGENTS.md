@@ -18,6 +18,14 @@ This file tracks app-crate specifics.
   - `src/lib.rs` — glue only: AppState + `invoke_handler!` manifest
   - `src/commands/` — one module per topic (~80 files); add new commands
     there and register them in `lib.rs`
+- `../../packages/gauge-core/` — `@libretune/gauge-core`, the gauge
+  rendering engine (painters, motion math, gauge model, `DrawSink`). It
+  moved out of `src/components/gauges/` in the Phase-0 extraction and is
+  consumed via an npm `file:` dependency. Engine code must not import
+  React, Tauri, or this crate — the app injects data through the
+  `RealtimeAccess` seam (see `TsGauge.tsx`). Host-side glue (canvas
+  mount, rAF loop, settings, asset cache) still lives in
+  `src/components/gauges/`.
 
 ## Commands (npm)
 
