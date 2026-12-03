@@ -13,6 +13,56 @@ relevant.
 
 ## [Unreleased]
 
+### 2026-12-03 — Gauge engine overhaul, Phase 4: the designer rebuild (part 1)
+
+The dashboard is editable again — this time against the v2 model, with
+every visual token exposed.
+
+#### Added
+- **Tabbed gauge inspector** (`components/dashboard/inspector/`) — Data
+  (name, renderer, channel, units, range, thresholds, digits, peak hold,
+  enabled condition), Look (palette, face, bezel, ticks + labels, needle,
+  readout, title, zones, effects), Motion (presets, model parameters,
+  asymmetry, slew, deadband, jitter, spike, refresh rate, per-element
+  timing) and Layout (x/y/w/h, anchor, channel/condition overrides).
+  Every field can be cleared back to "inherit" — that is the distinction
+  the partial-token cascade depends on.
+- **Form primitives** — `ColorField` (swatch + hex), `FontField` (family,
+  weight, italic, tracking), number/text/select/toggle fields that treat
+  empty as unset.
+- **Gauge Studio** — full-window editing with a large live preview driven
+  by the engine's test signals (step/ramp/sine/sweep/random), the same
+  inspector, and preset chips. Double-click a gauge in design mode to
+  open it.
+- **Motion bench** — step-response graph in the Motion tab drawn from the
+  engine's `simulateMotion` (settle time + overshoot annotated), so feel
+  is tuned by measurement rather than guesswork.
+- **Gauge library management** — list/search-free selection of every
+  `.ltgauge`, create from a renderer template, duplicate (new ULID + file
+  name), delete (guarded when referenced, file removed through the new
+  `lt_delete_file` command), add the selected gauge to the current page.
+- **Dirty tracking + Save** — separate dirty sets for gauge files and
+  dashboards; Ctrl+S / Save writes only what changed.
+- Engine: `createTestSignal` + `TEST_SIGNAL_LABELS` (deterministic,
+  in-range signals shared by the Studio preview and future AI tooling).
+- 7 new engine tests for the test signals (determinism, range bounds,
+  step levels, sweep endpoints, non-finite clamping).
+
+#### Changed
+- `lt_library` now returns gauges as `{ path, gauge }` entries so the
+  editor can save edits back to the right files.
+
+#### Remaining Phase-4 work (tracked)
+- App-level Defaults workspace (edit the cascade layer above dashboards).
+- Import/export of `.ltgauge` / `.ltdash` with the channel-remap dialog.
+- Palette drag-to-place (currently "Add to page"), layer/z-order panel,
+  undo/redo, and per-instance style/motion override editing.
+
+Verified: gauge-core typecheck/lint clean, 158/158 tests; app
+typecheck/lint clean, 458/468 tests (same 10 pre-existing App-boot/serial
+failures), production build succeeds; Rust build + `clippy --workspace
+-D warnings` + fmt clean.
+
 ### 2026-12-02 — Gauge engine overhaul, Phase 3: renderers, host, frontend swap
 
 The app now renders dashboards from the v2 format. The legacy

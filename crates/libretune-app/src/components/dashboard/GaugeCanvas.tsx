@@ -42,6 +42,8 @@ interface GaugeCanvasProps {
   dashboardDefaults?: DashDefaults | null;
   appDefaults?: LayerDefaults | null;
   isConnected?: boolean;
+  /** Overrides the channel (designer preview / Studio test signals). */
+  valueProvider?: (() => number | undefined) | null;
 }
 
 export default function GaugeCanvas({
@@ -49,6 +51,7 @@ export default function GaugeCanvas({
   instance,
   dashboardDefaults = null,
   appDefaults = null,
+  valueProvider = null,
 }: GaugeCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
@@ -63,6 +66,7 @@ export default function GaugeCanvas({
       dashboardDefaults,
       appDefaults,
       channelSource: storeChannelSource,
+      valueProvider,
     });
 
     const resize = () => {
@@ -115,7 +119,7 @@ export default function GaugeCanvas({
       if (raf !== null) cancelAnimationFrame(raf);
       if (idle) clearTimeout(idle);
     };
-  }, [gauge, instance, dashboardDefaults, appDefaults]);
+  }, [gauge, instance, dashboardDefaults, appDefaults, valueProvider]);
 
   return <canvas ref={canvasRef} className="gauge-canvas" />;
 }

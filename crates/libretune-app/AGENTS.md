@@ -10,9 +10,10 @@ This file tracks app-crate specifics.
   - `components/` — UI: `common/` (shared Dialog/Button/FormField/EmptyState
     primitives), `dialogs/` (INI-driven `DialogRenderer` + per-feature
     dialogs), `dashboard/` (v2 dashboard surface: `DashboardView`,
-    `GaugeCanvas`), `gauges/` (`GaugeLiveReadout` text readout +
-    `renderSettings`), `tables/`, `curves/`, `tuner-ui/`
-    (layout chrome), `hardware/` (port editor), `agent/` (AI panel)
+    `GaugeCanvas`, `GaugeStudio`, `inspector/`), `gauges/`
+    (`GaugeLiveReadout` text readout + `renderSettings`), `tables/`,
+    `curves/`, `tuner-ui/` (layout chrome), `hardware/` (port editor),
+    `agent/` (AI panel)
   - `contexts/` — cross-cutting providers (loading, toast, unit prefs)
   - `hooks/`, `stores/` (Zustand realtime store), `services/`, `menus/`,
     `i18n/` (en + pt-BR), `utils/`, `types/`, `themes/`

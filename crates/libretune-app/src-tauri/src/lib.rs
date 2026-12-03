@@ -113,8 +113,8 @@ use commands::load_ini::load_ini;
 use commands::load_pages::load_all_pages;
 use commands::load_tune::load_tune;
 use commands::lt_files::{
-    lt_defaults, lt_library, lt_new_id, ltdash_read, ltdash_validate, ltdash_write, ltgauge_read,
-    ltgauge_validate, ltgauge_write,
+    lt_defaults, lt_delete_file, lt_library, lt_new_id, ltdash_read, ltdash_validate, ltdash_write,
+    ltgauge_read, ltgauge_validate, ltgauge_write,
 };
 use commands::lua::run_lua_script;
 use commands::math_channels::{
@@ -365,6 +365,7 @@ pub fn run() {
             ltdash_write,
             ltdash_validate,
             lt_new_id,
+            lt_delete_file,
             lt_defaults,
             lt_library,
             // Tune file commands

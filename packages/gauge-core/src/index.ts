@@ -139,6 +139,13 @@ export type {
   ChannelSource,
   GaugeHostOptions,
 } from './host/gaugeHost';
+export {
+  createTestSignal,
+  TEST_SIGNAL_LABELS,
+  type TestSignal,
+  type TestSignalKind,
+  type TestSignalOptions,
+} from './host/testSignals';
 
 // --- drawing API (the target surface for all renderers) ---
 export type {

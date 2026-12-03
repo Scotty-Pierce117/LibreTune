@@ -61,6 +61,18 @@ pub async fn lt_new_id() -> Result<String, String> {
     Ok(v2::new_id())
 }
 
+/// Delete a v2 gauge or dashboard file. Refuses anything that is not a
+/// `.ltgauge`/`.ltdash` so a UI bug can never remove an unrelated file.
+#[tauri::command]
+pub async fn lt_delete_file(path: String) -> Result<(), String> {
+    let p = std::path::PathBuf::from(&path);
+    let ext = p.extension().and_then(|e| e.to_str()).unwrap_or("");
+    if ext != "ltgauge" && ext != "ltdash" {
+        return Err(format!("refusing to delete a non-v2 file: {path}"));
+    }
+    std::fs::remove_file(&p).map_err(|e| e.to_string())
+}
+
 /// Aggregate payload for [`lt_defaults`].
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct LtDefaults {
@@ -79,6 +91,13 @@ pub async fn lt_defaults() -> Result<LtDefaults, String> {
     })
 }
 
+/// One gauge file as returned by [`lt_library`].
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct LtGaugeEntry {
+    pub path: String,
+    pub gauge: v2::model::GaugeFile,
+}
+
 /// One dashboard file as returned by [`lt_library`].
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct LtDashEntry {
@@ -90,7 +109,7 @@ pub struct LtDashEntry {
 /// The whole v2 gauge/dashboard library.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct LtLibrary {
-    pub gauges: Vec<v2::model::GaugeFile>,
+    pub gauges: Vec<LtGaugeEntry>,
     pub dashboards: Vec<LtDashEntry>,
     pub gauges_dir: String,
     pub dashboards_dir: String,
@@ -128,10 +147,14 @@ pub async fn lt_library(app: tauri::AppHandle) -> Result<LtLibrary, String> {
     let mut gauges = Vec::with_capacity(gauge_paths.len());
     for path in &gauge_paths {
         match v2::read_gauge_file(path) {
-            Ok(g) => gauges.push(g),
+            Ok(gauge) => gauges.push(LtGaugeEntry {
+                path: path.to_string_lossy().to_string(),
+                gauge,
+            }),
             Err(e) => eprintln!("[lt_library] skipping {}: {e}", path.display()),
         }
     }
+    gauges.sort_by(|a, b| a.gauge.name.cmp(&b.gauge.name));
 
     let mut dashboards = Vec::with_capacity(dash_paths.len());
     for path in &dash_paths {
