@@ -1,0 +1,68 @@
+{
+  "schema_version": 2,
+  "id": "01JGD4DZYZCZ26ZJJ4J6ZP1Y8Y",
+  "name": "TURN RIGHT",
+  "data": {
+    "channel": "turnRight",
+    "fallbacks": [
+      "turnSignalRight"
+    ],
+    "range": {
+      "min": 0,
+      "max": 1
+    },
+    "on_when": {
+      "op": "truthy"
+    }
+  },
+  "renderer": {
+    "id": "led"
+  },
+  "style": {
+    "palette": {
+      "face": "#0b0b0c",
+      "needle": "#f26722",
+      "label": "#f2f0ea",
+      "value": "#3fd24a",
+      "warn": "#c96a2e",
+      "crit": "#e0301f",
+      "trim": "#c8c6c0",
+      "plate": "#151515",
+      "glow": "#3fd24a"
+    },
+    "title": {
+      "size": 0.2
+    },
+    "lamp": {
+      "on_image": "turn-right-on",
+      "off_image": "turn-right-off",
+      "fit": "contain",
+      "glow": 0.14,
+      "off_dim": 0.3,
+      "label": false,
+      "value": false
+    }
+  },
+  "motion": {
+    "blink": {
+      "enabled": true,
+      "period_ms": 500,
+      "duty": 0.5
+    }
+  },
+  "assets": {
+    "fonts": [],
+    "images": [
+      {
+        "id": "turn-right-on",
+        "kind": "svg",
+        "data": "PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj48ZGVmcz48cmFkaWFsR3JhZGllbnQgaWQ9ImJsb29tIiBjeD0iNTAlIiBjeT0iNTAlIiByPSI1MCUiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAuNDIiIHN0b3AtY29sb3I9IiMzZmQyNGEiIHN0b3Atb3BhY2l0eT0iMC4yNiIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMzZmQyNGEiIHN0b3Atb3BhY2l0eT0iMCIvPgogICAgPC9yYWRpYWxHcmFkaWVudD48L2RlZnM+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMy4xMyAzLjEzKSBzY2FsZSgwLjk0KSI+PGcgb3BhY2l0eT0iMC4xMyI+PHBhdGggZD0iTTEwMCA1MCBMNDggNCBMNDggMjggTDAgMjggTDAgNzIgTDQ4IDcyIEw0OCA5NiBaIiBmaWxsPSIjM2ZkMjRhIiBzdHJva2U9IiMwYjBjMGMiIHN0cm9rZS13aWR0aD0iOC43NSIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjwvZz48cGF0aCBkPSJNMTAwIDUwIEw0OCA0IEw0OCAyOCBMMCAyOCBMMCA3MiBMNDggNzIgTDQ4IDk2IFoiIGZpbGw9IiMzZmQyNGEiIHN0cm9rZT0iIzBiMGMwYyIgc3Ryb2tlLXdpZHRoPSI1IiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+PC9nPjwvc3ZnPg=="
+      },
+      {
+        "id": "turn-right-off",
+        "kind": "svg",
+        "data": "PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj48ZGVmcz48cmFkaWFsR3JhZGllbnQgaWQ9ImJsb29tIiBjeD0iNTAlIiBjeT0iNTAlIiByPSI1MCUiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAuNDIiIHN0b3AtY29sb3I9IiMzZmQyNGEiIHN0b3Atb3BhY2l0eT0iMC4yNiIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMzZmQyNGEiIHN0b3Atb3BhY2l0eT0iMCIvPgogICAgPC9yYWRpYWxHcmFkaWVudD48L2RlZnM+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMy4xMyAzLjEzKSBzY2FsZSgwLjk0KSI+PHBhdGggZD0iTTEwMCA1MCBMNDggNCBMNDggMjggTDAgMjggTDAgNzIgTDQ4IDcyIEw0OCA5NiBaIiBmaWxsPSIjMjQzMzI2IiBzdHJva2U9IiMwYjBjMGMiIHN0cm9rZS13aWR0aD0iNSIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjwvZz48L3N2Zz4="
+      }
+    ]
+  }
+}

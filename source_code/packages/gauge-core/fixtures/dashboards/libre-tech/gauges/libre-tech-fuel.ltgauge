@@ -1,0 +1,47 @@
+{
+  "schema_version": 2,
+  "id": "01JGFJRJP09JTY1JSTZ1FM4YTC",
+  "name": "FUEL",
+  "data": {
+    "channel": "fuelPressure",
+    "fallbacks": [
+      "fuelPress",
+      "sensor03"
+    ],
+    "units": "psi",
+    "range": {
+      "min": 0,
+      "max": 100
+    },
+    "digits": 1
+  },
+  "renderer": {
+    "id": "libretech-readout-cell",
+    "source": "/**\n * Small lower readout cell (FUEL / GEAR). The plate belongs to the card drawn\n * by the gauge above it, so this painter is text only. Ink roles follow the\n * reference: number yellow, label white, unit yellow.\n */\nfunction ltPalette(ctx) {\n  var p = (ctx.style && ctx.style.palette) || {};\n  return {\n    value: p.label || '#ffd21e',\n    label: p.value || '#f5f6f7',\n    unit: p.label || '#ffd21e'\n  };\n}\n\nfunction drawStatic(ctx) {\n  // Nothing static: the cell is printed by the card above.\n}\n\nfunction drawDynamic(ctx) {\n  var s = ctx.sink;\n  var W = ctx.width, H = ctx.height;\n  var t = ltPalette(ctx);\n  var d = ctx.data;\n  var v = ctx.values.value;\n  var name = (ctx.name || '').toLowerCase();\n  var gear = name.indexOf('gear') >= 0;\n  var text;\n  if (gear) {\n    var gnum = Math.round(v);\n    text = gnum <= 0 ? 'N' : gnum > 6 ? 'D' : String(gnum);\n  } else {\n    text = v.toFixed(d.digits || 0);\n  }\n  var vs = Math.round(H * (gear ? 0.56 : 0.55));\n\n  // Value, left: yellow.\n  s.save();\n  s.translate(W * 0.07, H * (gear ? 0.56 : 0.44));\n  s.scale(0.84, 1);\n  s.fillText({\n    text: text,\n    x: 0,\n    y: 0,\n    font: '700 ' + vs + 'px Bahnschrift, \"Segoe UI\", sans-serif',\n    color: t.value,\n    align: 'left',\n    baseline: 'middle',\n    maxWidth: (W * 0.74) / 0.84,\n    fit: 'shrink',\n    shadow: { color: 'rgba(0,0,0,0.55)', blur: 3, offsetX: 0, offsetY: 1 }\n  });\n  s.restore();\n\n  // FUEL prints its name under the value; GEAR prints it top-right. White.\n  s.fillText({\n    text: (ctx.name || '').toUpperCase(),\n    x: gear ? W * 0.94 : W * 0.07,\n    y: gear ? H * 0.28 : H * 0.84,\n    font: '600 ' + Math.round(H * (gear ? 0.22 : 0.25)) + 'px Bahnschrift, \"Segoe UI\", sans-serif',\n    color: t.label,\n    align: gear ? 'right' : 'left',\n    baseline: 'middle',\n    maxWidth: W * 0.5,\n    fit: 'shrink'\n  });\n\n  // Unit, top right: yellow (GEAR has none).\n  if (d.units) {\n    s.fillText({\n      text: d.units,\n      x: W * 0.72,\n      y: H * 0.2,\n      font: '500 ' + Math.round(H * 0.22) + 'px \"Segoe UI\", sans-serif',\n      color: t.unit,\n      align: 'right',\n      baseline: 'middle'\n    });\n  }\n}\n",
+    "api": "ltgauge-draw/1"
+  },
+  "style": {
+    "palette": {
+      "face": "#08090b",
+      "face_accent": "#1a1c21",
+      "needle": "#e8391c",
+      "hub": "#101114",
+      "trim": "#4a4d55",
+      "label": "#ffd21e",
+      "value": "#f5f6f7",
+      "warn": "#ffd21e",
+      "crit": "#e0201f",
+      "plate": "#0a0b0e",
+      "glow": "#ff3b30"
+    }
+  },
+  "motion": {
+    "preset": "responsive",
+    "elements": {
+      "value": {
+        "model": "ema",
+        "tau_ms": 90
+      }
+    }
+  }
+}

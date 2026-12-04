@@ -1,0 +1,35 @@
+{
+  "schema_version": 2,
+  "id": "01JGNTRG0CASE0000000000000",
+  "name": "Cluster Shell",
+  "data": {
+    "channel": "preview",
+    "range": {
+      "min": 0,
+      "max": 1
+    }
+  },
+  "renderer": {
+    "id": "integrale-shell",
+    "source": "/*\n * Libre Integrale — cluster shell.\n *\n * Full-page painter: the dash background, the light warm-grey moulded panel,\n * the six circular cut-outs the dials sit in, the warning-lamp field, the\n * flat black turn-arrow cut-outs and the two dark knobs under the big dials.\n *\n * Everything here is static — the shell has no drawDynamic.\n */\n\nfunction ltTheme(ctx) {\n  var p = (ctx.style && ctx.style.palette) || {};\n  return {\n    panel: p.face || '#948d80',\n    panelDark: p.faceAccent || p.face_accent || '#756e63',\n    dash: p.plate || '#0b0a0a',\n    ink: p.label || '#f1b70b',\n    gasket: p.hub || '#2a241f',\n    // Lit lamp glass: the rear fog keeps the measured orange as its default,\n    // the EX lens is the palette's critical red (a dark matte brick by default).\n    fogGlass: p.warn || '#d76b33',\n    exGlass: p.crit || '#7d3527',\n    paper: p.value || '#f3f7fa'\n  };\n}\n\nvar TAU = Math.PI * 2;\n\n/* Page fractions of the six dial cut-outs — must match the dashboard. */\nfunction ltWells(W, H) {\n  return [\n    [W * 0.0563, H * 0.3102, W * 0.2214, H * 0.3739],\n    [W * 0.7223, H * 0.3102, W * 0.2214, H * 0.3739],\n    [W * 0.4550, H * 0.3377, W * 0.1062, H * 0.1794],\n    [W * 0.3254, H * 0.5246, W * 0.1062, H * 0.1794],\n    [W * 0.4550, H * 0.5246, W * 0.1062, H * 0.1794],\n    [W * 0.5846, H * 0.5246, W * 0.1062, H * 0.1794]\n  ];\n}\n\nfunction drawStatic(ctx) {\n  var s = ctx.sink;\n  var W = ctx.width;\n  var H = ctx.height;\n  var t = ltTheme(ctx);\n  var U = H / 900;\n  var PX = W * 0.050;\n  var PY = H * 0.300;\n  var PW = W * 0.900;\n  var PH = H * 0.415;\n  var PR = 14 * U;\n\n  // --- dash background ----------------------------------------------------\n  s.setFillStyle(\n    s.createLinearGradient(0, 0, 0, H, [\n      { offset: 0, color: t.dash },\n      { offset: 0.5, color: t.dash },\n      { offset: 1, color: '#000000' }\n    ])\n  );\n  s.fillRect(0, 0, W, H);\n  s.setFillStyle(\n    s.createRadialGradient(W * 0.5, H * 0.46, H * 0.05, W * 0.5, H * 0.5, H * 1.35, [\n      { offset: 0, color: 'rgba(255,255,255,0.026)' },\n      { offset: 0.42, color: 'rgba(255,255,255,0.004)' },\n      { offset: 0.78, color: 'rgba(0,0,0,0.20)' },\n      { offset: 1, color: 'rgba(0,0,0,0.45)' }\n    ])\n  );\n  s.fillRect(0, 0, W, H);\n\n  // --- moulded panel ------------------------------------------------------\n  s.save();\n  s.setShadow({ color: 'rgba(0,0,0,0.80)', blur: 30 * U, offsetX: 0, offsetY: 12 * U });\n  s.roundRect(PX, PY, PW, PH, PR);\n  s.setFillStyle(t.panelDark);\n  s.fill();\n  s.restore();\n\n  s.roundRect(PX, PY, PW, PH, PR);\n  s.setFillStyle(\n    s.createLinearGradient(0, PY, 0, PY + PH, [\n      { offset: 0, color: t.panel },\n      { offset: 0.55, color: t.panel },\n      { offset: 0.93, color: t.panelDark },\n      { offset: 1, color: t.panelDark }\n    ])\n  );\n  s.fill();\n\n  // Top-lit sheen, clipped to the moulding.\n  s.save();\n  s.roundRect(PX, PY, PW, PH, PR);\n  s.clip();\n  s.setFillStyle(\n    s.createLinearGradient(0, PY, 0, PY + PH * 0.40, [\n      { offset: 0, color: 'rgba(255,255,246,0.038)' },\n      { offset: 1, color: 'rgba(255,255,246,0)' }\n    ])\n  );\n  s.fillRect(PX, PY, PW, PH * 0.40);\n\n  // Faint mottle so the moulding is not a dead flat field.\n  for (var m = 0; m < 7; m += 1) {\n    var mx = PX + PW * (0.08 + 0.13 * m);\n    var my = PY + PH * (m % 2 === 0 ? 0.22 : 0.71);\n    s.setFillStyle(\n      s.createRadialGradient(mx, my, 2 * U, mx, my, PH * (0.30 + 0.04 * (m % 3)), [\n        { offset: 0, color: 'rgba(255,252,240,0.045)' },\n        { offset: 1, color: 'rgba(255,252,240,0)' }\n      ])\n    );\n    s.fillRect(mx - PH * 0.5, my - PH * 0.5, PH, PH);\n  }\n  s.restore();\n\n  // Dark seam along the top edge, bevel along the bottom.\n  s.beginPath();\n  s.moveTo(PX + PR, PY + 1.4 * U);\n  s.lineTo(PX + PW - PR, PY + 1.4 * U);\n  s.setStrokeStyle('rgba(0,0,0,0.62)');\n  s.setLineWidth(2 * U);\n  s.stroke();\n  s.beginPath();\n  s.moveTo(PX + PR, PY + 3.2 * U);\n  s.lineTo(PX + PW - PR, PY + 3.2 * U);\n  s.setStrokeStyle('rgba(255,252,240,0.07)');\n  s.setLineWidth(1.2 * U);\n  s.stroke();\n\n  s.roundRect(PX + 1.2 * U, PY + 1.2 * U, PW - 2.4 * U, PH - 2.4 * U, PR);\n  s.setStrokeStyle(\n    s.createLinearGradient(0, PY, 0, PY + PH, [\n      { offset: 0, color: 'rgba(255,255,255,0.08)' },\n      { offset: 0.5, color: 'rgba(0,0,0,0.0)' },\n      { offset: 1, color: 'rgba(0,0,0,0.26)' }\n    ])\n  );\n  s.setLineWidth(2.4 * U);\n  s.stroke();\n\n  // --- dial cut-outs ------------------------------------------------------\n  var wells = ltWells(W, H);\n  for (var w = 0; w < wells.length; w += 1) {\n    var wx = wells[w][0];\n    var wy = wells[w][1];\n    var ww = wells[w][2];\n    var wh = wells[w][3];\n    var wcx = wx + ww / 2;\n    var wcy = wy + wh / 2;\n    var wr = Math.min(ww, wh) / 2;\n\n    s.save();\n    s.setShadow({ color: 'rgba(0,0,0,0.55)', blur: 12 * U, offsetX: 0, offsetY: 4 * U });\n    s.beginPath();\n    s.arc(wcx, wcy, wr + 2 * U, 0, TAU);\n    s.setFillStyle(t.panelDark);\n    s.fill();\n    s.restore();\n\n    s.beginPath();\n    s.arc(wcx, wcy, wr + 1.5 * U, 0, TAU);\n    s.setStrokeStyle('rgba(0,0,0,0.55)');\n    s.setLineWidth(3.2 * U);\n    s.stroke();\n    s.beginPath();\n    s.arc(wcx, wcy, wr + 3.6 * U, 0, TAU);\n    s.setStrokeStyle('rgba(255,255,255,0.08)');\n    s.setLineWidth(1.2 * U);\n    s.stroke();\n  }\n\n\n\n  // --- knobs under the big dials -----------------------------------------\n  function knob(fx, fy) {\n    var kx = W * fx;\n    var ky = H * fy;\n    var kr = 9.5 * U;\n    s.save();\n    s.setShadow({ color: 'rgba(0,0,0,0.55)', blur: 7 * U, offsetX: 0, offsetY: 2.5 * U });\n    s.beginPath();\n    s.arc(kx, ky, kr, 0, TAU);\n    s.setFillStyle('#2a1f1b');\n    s.fill();\n    s.restore();\n    s.beginPath();\n    s.arc(kx, ky, kr, 0, TAU);\n    s.setStrokeStyle('rgba(255,255,255,0.12)');\n    s.setLineWidth(1.2 * U);\n    s.stroke();\n    s.beginPath();\n    s.arc(kx - kr * 0.26, ky - kr * 0.30, kr * 0.52, 0, TAU);\n    s.setFillStyle('rgba(255,235,210,0.10)');\n    s.fill();\n  }\n  knob(0.265, 0.7005);\n  knob(0.735, 0.7005);\n}\n\n",
+    "api": "ltgauge-draw/1"
+  },
+  "style": {
+    "palette": {
+      "face": "#948d80",
+      "face_accent": "#756e63",
+      "needle": "#f0bf1a",
+      "hub": "#2a241f",
+      "trim": "#c9c2b0",
+      "label": "#f1b70b",
+      "value": "#f3f7fa",
+      "warn": "#d76b33",
+      "crit": "#7d3527",
+      "plate": "#0b0a0a",
+      "glow": "#ffb03c"
+    }
+  },
+  "motion": {
+    "preset": "responsive"
+  }
+}

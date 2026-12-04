@@ -1,0 +1,42 @@
+{
+  "schema_version": 2,
+  "id": "01JGFJRBV8VT8RMDPW0A6TXGRE",
+  "name": "RPM",
+  "data": {
+    "channel": "rpm",
+    "units": "rpm",
+    "range": {
+      "min": 0,
+      "max": 8000
+    }
+  },
+  "renderer": {
+    "id": "libretech-readout-card",
+    "source": "/**\n * In-dial readout card. The plate behind RPM and SPEED is a rounded panel with\n * a 1 px light border on a dark face (measured off the reference photo), so\n * the gauge that owns a card draws it and the small FUEL/GEAR gauges print\n * into the lower cell.\n *\n * The card is mounted under the dial's chrome bezel: its right/bottom edge is\n * clipped by that ring, which is redrawn over the card. Ink roles follow the\n * reference: number yellow, label white, unit yellow.\n *\n * Injected per gauge:\n *   DIV      - divider y as a fraction of the card height\n *   DIV_END  - where the divider stops (the ring covers the rest)\n *   RING     - the parent dial's bezel, in card-local px\n */\nfunction ltPalette(ctx) {\n  var p = (ctx.style && ctx.style.palette) || {};\n  return {\n    value: p.label || '#ffd21e',\n    label: p.value || '#f5f6f7',\n    unit: p.label || '#ffd21e',\n    plate: p.plate || '#0a0b0e',\n    trim: p.trim || '#43464e'\n  };\n}\n\nvar DIV = 0.593;\nvar DIV_END = 0.744;\nvar RING = {\"cx\":-28,\"cy\":-30,\"r\":198.6};\n\nfunction cardPath(s, W, H, r) {\n  s.beginPath();\n  s.roundRect(0.5, 0.5, W - 1, H - 1, r);\n}\n\n/** The card lives inside the dial's bezel: clip it to that ring. */\nfunction clipCard(s, W, H) {\n  s.beginPath();\n  if (RING) s.arc(RING.cx, RING.cy, RING.r - 1.6, 0, Math.PI * 2);\n  else s.rect(0, 0, W, H);\n  s.clip();\n}\n\nfunction drawStatic(ctx) {\n  var s = ctx.sink;\n  var W = ctx.width, H = ctx.height;\n  var divY = DIV * H;\n  var r = Math.max(4, Math.min(W, H) * 0.06);\n\n  s.save();\n  clipCard(s, W, H);\n\n  // Plate: dark gradient face with a hairline light border.\n  cardPath(s, W, H, r);\n  s.setFillStyle(s.createLinearGradient(0, 0, W * 0.35, H, [\n    { offset: 0, color: '#35383d' },\n    { offset: 0.45, color: '#26282d' },\n    { offset: 1, color: '#191a1e' }\n  ]));\n  s.fill();\n  s.setStrokeStyle('rgba(196,202,212,0.55)');\n  s.setLineWidth(1);\n  s.stroke();\n\n  // Divider between the upper value cell and the lower FUEL/GEAR cell.\n  s.beginPath();\n  s.moveTo(2, divY);\n  s.lineTo(W * DIV_END, divY);\n  s.setStrokeStyle('rgba(190,196,206,0.42)');\n  s.setLineWidth(1);\n  s.stroke();\n  s.restore();\n}\n\nfunction drawDynamic(ctx) {\n  var s = ctx.sink;\n  var W = ctx.width, H = ctx.height;\n  var t = ltPalette(ctx);\n  var d = ctx.data;\n  var v = ctx.values.value;\n  var divY = DIV * H;\n  var text = v.toFixed(d.digits || 0);\n  var vs = Math.round(divY * 0.40);\n\n  s.save();\n  clipCard(s, W, H);\n\n  // Big value, condensed like the reference's display face, in yellow.\n  s.save();\n  s.translate(W * 0.07, divY * 0.55);\n  s.scale(0.84, 1);\n  s.fillText({\n    text: text,\n    x: 0,\n    y: 0,\n    font: '700 ' + vs + 'px Bahnschrift, \"Segoe UI\", sans-serif',\n    color: t.value,\n    align: 'left',\n    baseline: 'middle',\n    maxWidth: (W * 0.74) / 0.84,\n    fit: 'shrink',\n    shadow: { color: 'rgba(0,0,0,0.55)', blur: 3, offsetX: 0, offsetY: 1 }\n  });\n  s.restore();\n\n  // Name under the value: white.\n  s.fillText({\n    text: (ctx.name || '').toUpperCase(),\n    x: W * 0.07,\n    y: divY * 0.85,\n    font: '600 ' + Math.round(divY * 0.18) + 'px Bahnschrift, \"Segoe UI\", sans-serif',\n    color: t.label,\n    align: 'left',\n    baseline: 'middle',\n    maxWidth: W * 0.55,\n    fit: 'shrink'\n  });\n\n  // Unit, top right: yellow, inside the ring.\n  if (d.units) {\n    s.fillText({\n      text: d.units,\n      x: W * 0.72,\n      y: divY * 0.25,\n      font: '500 ' + Math.round(divY * 0.17) + 'px \"Segoe UI\", sans-serif',\n      color: t.unit,\n      align: 'right',\n      baseline: 'middle'\n    });\n  }\n  s.restore();\n\n  // The parent dial's chrome bezel is mounted in front of the card: redraw its\n  // arc segment so the card reads as a panel slipped under the dial ring.\n  if (RING) {\n    s.beginPath();\n    s.arc(RING.cx, RING.cy, RING.r, 0, Math.PI * 2, false);\n    s.setStrokeStyle(t.trim);\n    s.setLineWidth(2.8);\n    s.stroke();\n    s.beginPath();\n    s.arc(RING.cx, RING.cy, RING.r - 1.9, 0, Math.PI * 2, false);\n    s.setStrokeStyle('rgba(255,255,255,0.10)');\n    s.setLineWidth(1);\n    s.stroke();\n    s.beginPath();\n    s.arc(RING.cx, RING.cy, RING.r + 2.0, 0, Math.PI * 2, false);\n    s.setStrokeStyle('rgba(0,0,0,0.55)');\n    s.setLineWidth(1.4);\n    s.stroke();\n  }\n}\n",
+    "api": "ltgauge-draw/1"
+  },
+  "style": {
+    "palette": {
+      "face": "#08090b",
+      "face_accent": "#1a1c21",
+      "needle": "#e8391c",
+      "hub": "#101114",
+      "trim": "#4a4d55",
+      "label": "#ffd21e",
+      "value": "#f5f6f7",
+      "warn": "#ffd21e",
+      "crit": "#e0201f",
+      "plate": "#0a0b0e",
+      "glow": "#ff3b30"
+    }
+  },
+  "motion": {
+    "preset": "responsive",
+    "elements": {
+      "value": {
+        "model": "ema",
+        "tau_ms": 90
+      }
+    }
+  }
+}
