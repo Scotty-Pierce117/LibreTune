@@ -550,3 +550,17 @@ language. See `CHANGELOG.md` for full per-phase details.
   - Definitions: `<app_data_dir>/definitions/`
 - Reference ECU software files are in `TunerStudioMS/` (for understanding INI format patterns only)
 - **IMPORTANT**: Always use "AutoTune" not "VE Analyze", and avoid TunerStudio trademark terminology
+
+## Agent skills
+
+### Issue tracker
+
+Issues live in GitHub Issues on `Scotty-Pierce117/LibreTune`, via the `gh` CLI. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Five canonical triage states, each label string equal to its role name (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`). See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: `GLOSSARY.md` and `docs/adr/` at the project root. See `docs/agents/domain.md`.
