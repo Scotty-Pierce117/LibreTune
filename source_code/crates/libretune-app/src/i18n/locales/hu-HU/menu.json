@@ -38,6 +38,7 @@
     "toothLogger": "&Jeladó loggolás",
     "compositeLogger": "&Összetett loggolás",
     "triggerScope": "&Trigger oszcilloszkóp",
+    "diagnosticsLoggers": "&Diagnosztika és nagy sebességű loggolók",
     "ecuConsole": "&ECU parancs konzol",
     "ecuLuaEditor": "ECU &Lua szerkesztő",
     "updateFirmware": "ECU &firmware frissítése…",

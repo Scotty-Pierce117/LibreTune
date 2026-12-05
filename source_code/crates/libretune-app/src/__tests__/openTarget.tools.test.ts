@@ -26,6 +26,7 @@ const BUILT_IN_TOOLS: { name: string; type: TabContent['type'] }[] = [
   { name: 'datalog-viewer', type: 'datalog-viewer' },
   { name: 'tooth-logger', type: 'tooth-logger' },
   { name: 'composite-logger', type: 'composite-logger' },
+  { name: 'diagnostics', type: 'diagnostics' },
   { name: 'och-status', type: 'och-status' },
 ];
 

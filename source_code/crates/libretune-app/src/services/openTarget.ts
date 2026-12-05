@@ -148,6 +148,18 @@ export async function openTargetImpl(
     return;
   }
 
+  if (name === "diagnostics") {
+    openTab(
+      {
+        id: "diagnostics",
+        title: title || "Diagnostics & High Speed Loggers",
+        icon: "scope",
+      },
+      { type: "diagnostics" },
+    );
+    return;
+  }
+
   if (name === "datalog-viewer") {
     openTab(
       { id: "datalog-viewer", title: title || "Datalog Viewer", icon: "autotune" },
