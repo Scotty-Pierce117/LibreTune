@@ -19,3 +19,13 @@ _Avoid_: visual parity, menu parity, pixel parity
 **AI-friendly**:
 Every ECU capability is exposed as a typed, documented command an assistant can call; explanations cite the definition constant or log channel they derive from; tuning suggestions carry the evidence that produced them.
 _Avoid_: AI-powered, smart tuning
+
+## Logs
+
+**Drive log**:
+A datalog recorded from a running engine over the laptop link — `.ltlog` in LibreTune, `.msl` or `.mlg` in TunerStudio — as distinct from a diagnostic capture (tooth, trigger, composite) and a log retrieved from the ECU's SD card.
+_Avoid_: datalog as a name for every log source
+
+**Fault review**:
+The pass over a drive log that finds and locates lost-sync events, CEL faults, resets, AFR excursions, and sensor dropouts, with the rule that fired. It reports evidence; it does not propose tune changes.
+_Avoid_: diagnostics, log analysis (as names for this pass)
