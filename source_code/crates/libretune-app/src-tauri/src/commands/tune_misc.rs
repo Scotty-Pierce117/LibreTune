@@ -14,7 +14,7 @@ pub async fn update_constant_string(
     name: String,
     value: String,
 ) -> Result<(), String> {
-    crate::commands::engine_guard::require_engine_stopped(&state).await?;
+    crate::commands::write_guard::require_write_allowed(&state).await?;
 
     // Snapshot only what we need from the definition, then drop the lock
     // before doing any ECU I/O below — holding it across a blocking

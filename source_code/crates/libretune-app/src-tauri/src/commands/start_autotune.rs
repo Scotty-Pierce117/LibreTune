@@ -1600,6 +1600,7 @@ mod restart_preservation_tests {
             online_ini_repository: Mutex::new(OnlineIniRepository::new()),
             tune_cache: Mutex::new(cache),
             tune_mismatch_snapshot: Mutex::new(None),
+            session_proven: Mutex::new(None),
             demo_mode: Mutex::new(false),
             wasm_plugin_manager: Mutex::new(None),
             migration_report: Mutex::new(None),

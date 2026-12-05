@@ -100,7 +100,7 @@ pub async fn write_project_tune_to_ecu(
     app: tauri::AppHandle,
     state: tauri::State<'_, AppState>,
 ) -> Result<(), String> {
-    crate::commands::engine_guard::require_engine_stopped(&state).await?;
+    crate::commands::write_guard::require_write_allowed(&state).await?;
     // Lock order: definition before current_project, matching apply_base_map —
     // avoids an AB-BA deadlock against it.
     let def_guard = state.definition.lock().await;

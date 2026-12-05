@@ -84,11 +84,21 @@ pub async fn sync_ecu_data(
     app: tauri::AppHandle,
     state: tauri::State<'_, AppState>,
 ) -> Result<SyncResult, String> {
+    sync_ecu_data_internal(&state, Some(&app)).await
+}
+
+/// Testable sync body. `app` is optional so the command-layer tests can drive
+/// a real simulator connection without building a Tauri app handle.
+pub(crate) async fn sync_ecu_data_internal(
+    state: &AppState,
+    app: Option<&tauri::AppHandle>,
+) -> Result<SyncResult, String> {
     // Get definition to know page sizes
     let def_guard = state.definition.lock().await;
     let def = def_guard.as_ref().ok_or("Definition not loaded")?;
 
     let signature = def.signature.clone();
+    let signature_prefix = def.signature_prefix.clone();
     let n_pages = def.n_pages;
     let page_sizes: Vec<u32> = def.protocol.page_sizes.clone();
     let total_bytes: usize = page_sizes.iter().map(|&s| s as usize).sum();
@@ -98,7 +108,7 @@ pub async fn sync_ecu_data(
 
     // Compare against the in-memory tune cache (authoritative editing state),
     // not the raw TuneFile which may have empty pages for MSQ-based projects.
-    let baseline_pages = snapshot_baseline_pages(state.inner()).await;
+    let baseline_pages = snapshot_baseline_pages(state).await;
 
     // Create new tune file
     let mut tune = TuneFile::new(&signature);
@@ -106,6 +116,8 @@ pub async fn sync_ecu_data(
     let mut pages_synced: u8 = 0;
     let mut pages_failed: u8 = 0;
     let mut errors: Vec<String> = Vec::new();
+    let mut crc_verified_pages: HashSet<u8> = HashSet::new();
+    let mut crc_capable_read_pages: usize = 0;
 
     for page in 0..n_pages {
         let page_size = page_sizes.get(page as usize).copied().unwrap_or(0);
@@ -119,7 +131,7 @@ pub async fn sync_ecu_data(
             complete: false,
             failed_page: None,
         };
-        let _ = app.emit("sync:progress", &progress);
+        let _ = app.map(|app| app.emit("sync:progress", &progress));
 
         if page_size == 0 {
             pages_synced += 1;
@@ -150,18 +162,56 @@ pub async fn sync_ecu_data(
         // Try to read page - continue on failure
         match conn.read_page(page_num) {
             Ok(page_data) => {
-                bytes_read += page_data.len();
-                pages_synced += 1;
-
-                // Store in TuneFile
-                tune.pages.insert(page_num, page_data.clone());
-
-                // Also populate TuneCache
-                {
-                    let mut cache_guard = state.tune_cache.lock().await;
-                    if let Some(cache) = cache_guard.as_mut() {
-                        cache.load_page(page_num, page_data);
+                // Prove the page, not just the link: ask the ECU for its own
+                // CRC32 and compare it with the bytes that just arrived. A
+                // mismatch is a failed page, not a cached one.
+                let crc_ok = if conn.supports_page_crc(page_num) {
+                    crc_capable_read_pages += 1;
+                    match conn.verify_page_crc(page_num, &page_data) {
+                        Ok(()) => {
+                            crc_verified_pages.insert(page_num);
+                            true
+                        }
+                        Err(e) => {
+                            let error_msg =
+                                format!("Page {}: CRC verification failed: {}", page_num, e);
+                            eprintln!("[WARN] sync_ecu_data: {}", error_msg);
+                            errors.push(error_msg);
+                            pages_failed += 1;
+                            false
+                        }
                     }
+                } else {
+                    // Read, but recorded as not CRC-verified; the page is still
+                    // useful for the tune, but it cannot stand alone as proof
+                    // on a definition that declares no CRC command.
+                    true
+                };
+
+                if crc_ok {
+                    bytes_read += page_data.len();
+                    pages_synced += 1;
+
+                    // Store in TuneFile
+                    tune.pages.insert(page_num, page_data.clone());
+
+                    // Also populate TuneCache
+                    {
+                        let mut cache_guard = state.tune_cache.lock().await;
+                        if let Some(cache) = cache_guard.as_mut() {
+                            cache.load_page(page_num, page_data);
+                        }
+                    }
+                } else {
+                    let progress = SyncProgress {
+                        current_page: page,
+                        total_pages: n_pages,
+                        bytes_read,
+                        total_bytes,
+                        complete: false,
+                        failed_page: Some(page_num),
+                    };
+                    let _ = app.map(|app| app.emit("sync:progress", &progress));
                 }
             }
             Err(e) => {
@@ -179,12 +229,54 @@ pub async fn sync_ecu_data(
                     complete: false,
                     failed_page: Some(page_num),
                 };
-                let _ = app.emit("sync:progress", &progress);
+                let _ = app.map(|app| app.emit("sync:progress", &progress));
             }
         }
 
         drop(conn_guard);
         set_conn_lock_holder("(none)");
+    }
+
+    // Prove the session. This is deliberately a full-read + per-page CRC proof
+    // where the definition exposes page CRCs, never a write test: the page map
+    // is only trustworthy when the ECU itself confirms every page it handed
+    // over. A definition that declares no page CRC has nothing to compare, so
+    // the clean full read is the proof and the baseline records `crc_verified`
+    // false for those pages.
+    let ecu_signature = {
+        let conn_guard = state.connection.lock().await;
+        conn_guard
+            .as_ref()
+            .and_then(|conn| conn.signature())
+            .map(str::to_string)
+    };
+    let signature_is_exact = ecu_signature.as_deref().is_some_and(|ecu| {
+        crate::commands::signature_helpers::compare_signatures_with_prefix(
+            ecu,
+            &signature,
+            signature_prefix.as_deref(),
+        ) == crate::SignatureMatchType::Exact
+    });
+
+    // Zero CRC-capable pages is vacuously "complete": a definition without a
+    // page-CRC command is proven by the clean full read above, not by a
+    // comparison it never made. Every CRC it does expose must still match.
+    let crc_proof_complete = crc_verified_pages.len() == crc_capable_read_pages;
+    if pages_failed == 0 && signature_is_exact && crc_proof_complete {
+        *state.session_proven.lock().await = Some(signature.clone());
+
+        // Capture from the pages just read — a second full ECU read would
+        // double the cost of a connect for no new information. The read proof
+        // is independent of the baseline: if capture fails, the session stays
+        // proven and the first write surfaces the baseline error rather than a
+        // misleading "not proven" one.
+        if let Err(e) =
+            crate::commands::baseline::write_baseline(state, &tune.pages, &crc_verified_pages).await
+        {
+            eprintln!("[WARN] sync_ecu_data: baseline capture failed: {e}");
+        }
+    } else {
+        *state.session_proven.lock().await = None;
     }
 
     // Uninitialized resizable-table size scalars (0 / below INI min) → INI defaultValue.
@@ -223,7 +315,7 @@ pub async fn sync_ecu_data(
         complete: true,
         failed_page: None,
     };
-    let _ = app.emit("sync:progress", &progress);
+    let _ = app.map(|app| app.emit("sync:progress", &progress));
 
     // Project side for compare/write must be ECU base + MSQ constants — never the
     // zero-padded cache from Load Tune (that would look like hundreds of fake diffs
@@ -292,21 +384,23 @@ pub async fn sync_ecu_data(
             }
             *state.current_tune.lock().await = Some(tune);
         }
-        let _ = app.emit(
-            "tune:mismatch",
-            &serde_json::json!({
-                "ecu_pages": ecu_page_nums,
-                "project_pages": project_page_nums,
-                "diff_pages": diff_pages,
-            }),
-        );
+        let _ = app.map(|app| {
+            app.emit(
+                "tune:mismatch",
+                &serde_json::json!({
+                    "ecu_pages": ecu_page_nums,
+                    "project_pages": project_page_nums,
+                    "diff_pages": diff_pages,
+                }),
+            )
+        });
         eprintln!(
             "[INFO] sync_ecu_data: tune mismatch on page(s) {:?} of {}",
             diff_pages, n_pages
         );
     } else if pages_failed > 0 && !was_modified {
         // Partial read with no local edits — restore pre-sync cache instead of leaving drift.
-        restore_baseline_pages(state.inner(), &baseline_pages).await;
+        restore_baseline_pages(state, &baseline_pages).await;
         *state.tune_mismatch_snapshot.lock().await = None;
     } else if pages_failed == 0 {
         // Keep dirty if we repaired size scalars — user should burn once to persist.
@@ -341,10 +435,10 @@ pub async fn sync_ecu_data(
     // `{fuelLoadRes}`), so resolve them here too — connecting to an ECU
     // without loading a tune file must not leave load axes on the 1.0
     // parse-time fallback.
-    crate::commands::load_tune::resolve_scales_from_tune(&state).await;
+    crate::commands::load_tune::resolve_scales_from_tune(state).await;
 
     if pages_failed == 0 {
-        let _ = app.emit("tune:loaded", "ecu-sync");
+        let _ = app.map(|app| app.emit("tune:loaded", "ecu-sync"));
     }
 
     Ok(SyncResult {

@@ -1,4 +1,8 @@
 //! Tune file I/O commands: list tune files, burn to ECU, execute controller commands.
+//!
+//! `burn_to_ecu` is an ordinary tune burn and takes the full write gate.
+//! `execute_controller_command` / `send_controller_command_bytes` deliberately
+//! do not: they are console/output-test commands, not tune writes.
 
 use crate::state::AppState;
 use libretune_core::ini::{CommandPart, EcuDefinition};
@@ -62,7 +66,7 @@ pub async fn burn_to_ecu(
     state: tauri::State<'_, AppState>,
     force: Option<bool>,
 ) -> Result<(), String> {
-    crate::commands::engine_guard::require_engine_stopped(&state).await?;
+    crate::commands::write_guard::require_write_allowed(&state).await?;
 
     if !force.unwrap_or(false) {
         let report = crate::commands::pin_conflicts::scan_pin_conflicts(&state).await?;

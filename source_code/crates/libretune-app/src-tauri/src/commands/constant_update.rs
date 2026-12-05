@@ -82,16 +82,11 @@ pub(crate) async fn update_constant_internal(
     }
 
     // PC variables are local-only, so they may be edited with the engine
-    // running; every other constant is a live ECU write and must be stopped.
-    if !constant.is_pc_variable {
-        crate::commands::engine_guard::require_engine_stopped(state).await?;
-    }
-
-    let mut conn_guard = state.connection.lock().await;
-    let mut cache_guard = state.tune_cache.lock().await;
-
+    // running; every other constant is a live ECU write and must pass the
+    // full write gate.
     // PC variables are stored locally, not on ECU
     if constant.is_pc_variable {
+        let mut cache_guard = state.tune_cache.lock().await;
         if let Some(cache) = cache_guard.as_mut() {
             cache.local_values.insert(name.clone(), value);
         }
@@ -103,6 +98,13 @@ pub(crate) async fn update_constant_internal(
         }
         return Ok(());
     }
+
+    // Run the gate AFTER the PC-variable early return above, so local PC
+    // variables still edit; every remaining path is a live ECU write.
+    crate::commands::write_guard::require_write_allowed(state).await?;
+
+    let mut conn_guard = state.connection.lock().await;
+    let mut cache_guard = state.tune_cache.lock().await;
 
     // Handle bits constants specially (they're packed, size_bytes() == 0)
     if constant.data_type == libretune_core::ini::DataType::Bits {

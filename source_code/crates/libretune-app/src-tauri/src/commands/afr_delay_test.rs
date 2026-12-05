@@ -491,6 +491,10 @@ pub async fn run_afr_delay_test(
     settle_ms: u64,
     repeats: u32,
 ) -> Result<String, String> {
+    // This writes to a running engine on purpose, so it skips the engine
+    // guard. It must still target a proven ECU definition and baseline.
+    crate::commands::write_guard::require_write_target(&state).await?;
+
     // Refuse to start a second run: see RUNNING for why a concurrent one can
     // leave the engine rich. Claim the slot before anything else touches the
     // ECU, and release it on every exit path via the guard.

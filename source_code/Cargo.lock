@@ -2582,6 +2582,7 @@ dependencies = [
  "base64 0.22.1",
  "byteorder",
  "chrono",
+ "crc32fast",
  "dirs 5.0.1",
  "keyring",
  "libretune-core",
