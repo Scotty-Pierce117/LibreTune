@@ -47,8 +47,16 @@ _Avoid_: buffer size, chunk size, page size (a page is the addressable unit; the
 ## Logs
 
 **Drive log**:
-A datalog recorded from a running engine over the laptop link — `.ltlog` in LibreTune, `.msl` or `.mlg` in TunerStudio — as distinct from a diagnostic capture (tooth, trigger, composite) and a log retrieved from the ECU's SD card.
+A datalog recorded from a running engine over the laptop link — `.ltlog` in LibreTune, `.msl` or `.mlg` in TunerStudio — as distinct from a diagnostic capture (tooth, trigger, composite) and an **SD-card log**.
 _Avoid_: datalog as a name for every log source
+
+**SD-card log**:
+A binary log written by the ECU to its own SD card (`.MS3` on MS3), retrieved as a file and imported for analysis. It is not a **Drive log**: the ECU writes it without a laptop, at its own interval and field selection.
+_Avoid_: SD datalog, on-board log, `.MS3` log
+
+**SD-log import**:
+The read-only conversion of an **SD-card log** into a native `.ltlog`, gated on an exact definition match to the file's signature.
+_Avoid_: SD download (that is the uncaptured transport), `.MS3` conversion (the file type, not the operation)
 
 **Recording profile**:
 A named selection of log columns, a sample rate and an optional trigger, chosen before recording; a manual recording uses the same profile with its trigger ignored.
