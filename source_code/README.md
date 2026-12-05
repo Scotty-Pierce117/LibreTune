@@ -89,7 +89,8 @@ For full documentation, open the in-app manual (**Help → User Manual** — bun
 | **rusEFI** | ✅ | ✅ |
 | **FOME** | ✅ | ✅ |
 | **epicEFI** | ✅ | ✅ |
-| **MegaSquirt MS2/MS3** | ✅ | Partial |
+| **MegaSquirt MS3** | ✅ | ✅ (1.6.2 reads, table writes and burns verified) |
+| **MegaSquirt MS2** | ✅ | Partial |
 
 Any ECU using the standard INI definition format should be compatible.
 

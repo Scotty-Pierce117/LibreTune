@@ -22,8 +22,8 @@ go-ahead, and burn tests happen with the engine off.
 | Realtime block | 512 bytes, ~6.9 kB/s, zero CAN errors (was 137/138/145) |
 | Write framing | `w` + id + offset + count + data, 248-byte chunks |
 | **Zero-change write** (`veTable1`) | OK — 512 bytes written as 248+248+16, every frame acked, page re-read identical |
-| Burn framing | Verified against the TunerStudio log only: `b 00 04 …` → ack flag `0x04` |
-| **Burn from LibreTune** | **Not yet run** |
+| Burn framing | Verified against the TunerStudio log and on hardware: `b 00 04 …` → ack flag `0x04` |
+| **Burn from LibreTune** | **OK (2026-12-04)** — page 6 burned, `7f7d4f43` before and after a power cycle; restored to `6945d26a` and power-cycled again. See `docs/research/ms3-burn-session-2026-12-04.md`. |
 
 Baseline page CRCs recorded so far (pages 0–9; the ECU was disconnected before
 the full set was captured):
@@ -35,6 +35,12 @@ the full set was captured):
 
 Any page whose CRC differs from this list next session means the tune in the ECU
 changed since this snapshot (or something wrote it).
+
+The 2026-12-04 session captured all 21 pages. Page 0 was `9d4b128e`
+(the Dec 1 value was `70977339`); pages 1–9 matched. Page 15 has an empty
+`burnCommand` and is RAM-only, so its CRC changes across power cycles.
+The complete baseline and the burn result are in
+`docs/research/ms3-burn-session-2026-12-04.md`.
 
 ## 2. What this branch fixed
 
@@ -64,51 +70,46 @@ dc278dc style: apply rustfmt to the agent orchestrator and DeepSeek provider
 
 ### P0 — Burn, and prove it stuck
 
-The only path never exercised. Recipe:
+**Done 2026-12-04 — the burn survived a power cycle.** See
+`docs/research/ms3-burn-session-2026-12-04.md`. Recipe:
 
 1. Start the app, connect, capture the page CRC baseline (read-only).
 2. Change **one** VE cell to a clearly identifiable value.
-3. Confirm the edit reads back (see P1 item 1 — this is the read-back gap).
+3. Confirm the edit reads back.
 4. Burn with the engine off.
 5. Re-read the page and compare CRCs; then power-cycle the ECU and read again.
    A burn that reports `0x04` but does not survive the power cycle is the
    failure mode this test exists to catch.
 
-Do not run this from a freshly connected session: with no dirty pages,
-`send_burn_command` falls back to burning **page 0** (`connection.rs:2432`), which
-on MS3 is a real tuning table. Fix P0 item 2 first, or burn immediately after the
-edit so the dirty set is the page you meant.
+**Result:** page 6 was `6945d26a` (68) at baseline, `7f7d4f43` (103) after the
+LibreTune burn, and still `7f7d4f43` after a power cycle. The restore burn
+returned it to `6945d26a`, which also survived a power cycle. The app logged
+`burn: committing every page written since the last burn pages=[6]` and its
+post-burn CRC audit passed.
+
+**Safe now:** `send_burn_command` refuses with `NothingToBurn` instead of
+burning page 0 (§5), and auto-burn-on-page-change defaults off (§5.1). Still
+burn immediately after the edit so the dirty set is the page you meant.
 
 ### P0 — Decisions and fixes that make burning safe
 
-1. **Auto-burn on page change is on by default** (`ConnectionConfig::default()`,
-   `connection.rs:440`; the burn happens in `write_memory`, `connection.rs:2174`).
-   Edit a VE cell, then edit an ignition cell, and the VE page is committed to
-   flash without being asked. There is no UI setting for it — `auto_burn_on_close`
-   in Settings is a different, unrelated option. Recommendation: default it off
-   and expose it, or keep it on only for bulk syncs (which already scope it
-   themselves in `write_pages_and_burn`). **Needs your call.**
-2. **`send_burn_command` with nothing dirty burns page 0.** Make it a no-op with
-   a "nothing to burn" error instead of a guess. Note the same function burns
-   every page in `dirty_pages`, which is right, but a page with no declared
-   `burnCommand` gets the legacy default `B%2i` (`burn()` fallback at
-   `connection.rs:2341`). This INI declares all 21 entries (index 15 is the
-   intentional `""`, correctly skipped), so it is latent rather than live —
-   still worth turning into a hard error.
-3. **No post-burn verification.** `burn_to_ecu` (`commands/tune_io.rs`) sends the
-   burn, clears the modified flag, and returns. It never re-reads or re-CRCs the
-   burned page. Now that the framed `k` works, a post-burn CRC audit is cheap and
-   would catch a burn that acked but did not stick. TunerStudio does this
-   (`CRC matches fine` in its log).
+1. **Auto-burn on page change — resolved.** It is off by default and exposed in
+   Settings → General; bulk writes restore the user's value instead of forcing
+   it on (§5.1).
+2. **`send_burn_command` with nothing dirty — resolved.** It refuses with
+   `NothingToBurn` instead of burning page 0 (§5). A page with no declared
+   `burnCommand` still falls back to the legacy `B%2i`; this INI declares all
+   21 entries (index 15 is the intentional `""`, correctly skipped), so it is
+   latent rather than live.
+3. **Post-burn verification — done.** `burn_to_ecu` now re-reads and CRC-checks
+   every burned page, the same audit TunerStudio performs. It passed on both
+   burns in the 2026-12-04 session.
 
 ### P1 — Correctness gaps found in the audit
 
-1. **`write_memory_verified` skips the read-back on framed ECUs**
-   (`connection.rs:2277`). It trusts the per-frame ack, so the comment in
-   `commands/table_update.rs` ("Read the table straight back") only holds for
-   legacy ECUs. The probe's explicit read-back is what proved the write actually
-   landed. Either accept the ack (defensible — it is what TunerStudio relies on)
-   or add one read after each table edit. Decide, then make the comment honest.
+1. **`write_memory_verified` read-back — resolved.** Every write is read back,
+   framed or not, as TunerStudio does (§5.2). The 2026-12-04 single-frame write
+   test confirmed the read-back on hardware.
 2. **"Write full tune to ECU" writes calibration pages — resolved: keep it.**
    `write_project_tune_to_ecu` writes every page in `CurrentTune.msq` that has
    content, including pages 0-3 (CLT/MAT/EGO/MAF calibration). That is what
@@ -144,12 +145,12 @@ edit so the dirty set is the page you meant.
 2. **INI sections `[RunTime]` and `[Tuning]` are dropped** with a warning on
    every load of this INI. Check whether anything in them is needed (they are
    legacy TunerStudio metadata for MS2) or silence the warning for them.
-3. **Docs.** `README.md` and `docs/src/reference/supported-ecus.md` still imply
-   limited MS3 support. Update to "MS3 1.6.2: reads, table writes and burns
-   verified on hardware" once the burn test passes — not before.
-4. **The probe does not send `f`.** It would report the serial protocol version
-   and the ECU's own read/write blocking factors, confirming the 2048/2048 we
-   assume `blockingFactor = 2048` claims.
+3. **Docs — done (2026-12-04).** `README.md` and
+   `docs/src/reference/supported-ecus.md` now say MS3 1.6.2 reads, table writes
+   and burns are verified on hardware.
+4. **The probe sends `f` — done (2026-12-04).** It reports serial version 2 and
+   the ECU's table/write blocking factors (2048/2048). `--blocking 2048` then
+   proved a 1024-byte single-frame page read and a 512-byte single-frame write.
 
 ### MS3 sensor calibration (research, not implemented)
 
