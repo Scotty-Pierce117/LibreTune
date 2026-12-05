@@ -7,12 +7,23 @@
 //! writes and no burns.
 //!
 //! Usage:
-//!   cargo run -p libretune-core --example ms3_probe -- <INI> <PORT> [BAUD] [--write-test]
+//!   cargo run -p libretune-core --example ms3_probe -- <INI> <PORT> [BAUD]
+//!     [--write-test] [--config-error] [--blocking N]
+//!
+//! Every run sends the framed `f` query and prints the ECU's serial version
+//! and blocking factors, then reads every page and asks for its CRC32.
 //!
 //! `--write-test` additionally reads the VE table, writes the *identical*
 //! bytes back through the verified write path, and reads the page again to
 //! compare. Nothing in the tune changes; it proves write addressing, chunking
 //! and the ECU's acknowledgement on real hardware.
+//!
+//! `--config-error` sends the INI's `retrieveConfigError` read without changing
+//! anything, so a burn can be checked for a settings-error state.
+//!
+//! `--blocking N` overrides the INI's `blockingFactor` for this run, so a
+//! single-frame 1024-byte page read and a 512-byte write can be proved against
+//! the factor the ECU reports from `f`.
 //!
 //! Example:
 //!   cargo run -p libretune-core --example ms3_probe -- \
@@ -35,7 +46,7 @@ fn hex_head(data: &[u8], n: usize) -> String {
 /// Deliberately narrow: identical content, so a failure here is an addressing
 /// or framing bug and not a tune change. The ECU's RAM is left exactly as it
 /// was.
-fn zero_change_write(conn: &mut Connection, def: &EcuDefinition, name: &str) {
+fn zero_change_write(conn: &mut Connection, def: &EcuDefinition, name: &str, write_chunk: usize) {
     let Some(constant) = def.constants.get(name) else {
         println!("write-test: constant {name} not found in INI");
         return;
@@ -44,8 +55,10 @@ fn zero_change_write(conn: &mut Connection, def: &EcuDefinition, name: &str) {
     let offset = constant.offset;
     let size = constant.size_bytes();
     println!(
-        "write-test: {name} page={page} offset={offset} size={size} type={:?}",
-        constant.data_type
+        "write-test: {name} page={page} offset={offset} size={size} type={:?} \
+         single_frame={} (budget {write_chunk} bytes)",
+        constant.data_type,
+        size <= write_chunk
     );
     if size == 0 {
         println!("write-test: constant has no byte size");
@@ -99,23 +112,74 @@ fn zero_change_write(conn: &mut Connection, def: &EcuDefinition, name: &str) {
     }
 }
 
+/// Read the MS3's `retrieveConfigError` region (`r 00 07 04 00 00 FF` on this
+/// definition) without changing anything. A `0x03` reply is surfaced as the
+/// ECU's own diagnostic text by the protocol layer.
+fn query_config_error(conn: &mut Connection) {
+    const CMD: [u8; 7] = [0x72, 0x00, 0x07, 0x04, 0x00, 0x00, 0xff];
+    println!();
+    println!("config error: sending {}", hex_head(&CMD, CMD.len()));
+    match conn.send_raw_bytes_with_response(&CMD, std::time::Duration::from_secs(5)) {
+        Ok(payload) => {
+            println!("config error: reply {} bytes", payload.len());
+            println!("  hex:  {}", hex_head(&payload, 64));
+            let text: String = payload
+                .iter()
+                .take_while(|&&b| b != 0)
+                .map(|&b| {
+                    if (0x20..=0x7e).contains(&b) {
+                        b as char
+                    } else {
+                        '.'
+                    }
+                })
+                .collect();
+            println!("  text: {text:?}");
+        }
+        Err(e) => println!("config error: read failed (may be unsupported): {e}"),
+    }
+}
+
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    let write_test = args.iter().any(|a| a == "--write-test");
-    let positional: Vec<&String> = args.iter().filter(|a| !a.starts_with("--")).collect();
-    let ini = positional
-        .first()
-        .expect("usage: ms3_probe <INI> <PORT> [BAUD] [--write-test]");
-    let port = positional
-        .get(1)
-        .expect("usage: ms3_probe <INI> <PORT> [BAUD] [--write-test]");
+    let mut write_test = false;
+    let mut config_error = false;
+    let mut blocking_override: Option<u32> = None;
+    let mut positional: Vec<String> = Vec::new();
+
+    let mut i = 0;
+    while i < args.len() {
+        match args[i].as_str() {
+            "--write-test" => write_test = true,
+            "--config-error" => config_error = true,
+            "--blocking" => {
+                i += 1;
+                let value = args.get(i).expect("--blocking needs a number");
+                blocking_override = Some(value.parse().expect("--blocking must be a number"));
+            }
+            flag if flag.starts_with("--") => panic!("unknown flag {flag}"),
+            value => positional.push(value.to_string()),
+        }
+        i += 1;
+    }
+
+    let usage =
+        "usage: ms3_probe <INI> <PORT> [BAUD] [--write-test] [--config-error] [--blocking N]";
+    let ini = positional.first().expect(usage);
+    let port = positional.get(1).expect(usage);
     let baud: u32 = positional
         .get(2)
         .map(|b| b.parse().expect("baud must be a number"))
         .unwrap_or(115200);
 
     println!("INI:        {ini}");
-    let def = EcuDefinition::from_file(&ini).expect("parse INI");
+    let def = EcuDefinition::from_file(ini).expect("parse INI");
+    let mut protocol = def.protocol.clone();
+    if let Some(blocking) = blocking_override {
+        protocol.blocking_factor = blocking;
+    }
+    let blocking = protocol.blocking_factor.max(1);
+    let write_chunk = blocking.saturating_sub(8).max(1) as usize;
 
     println!("signature:  {:?}", def.signature);
     println!("ecu type:   {:?}", def.ecu_type);
@@ -125,16 +189,22 @@ fn main() {
         def.n_pages, def.protocol.page_sizes
     );
     println!(
-        "protocol:   modern={} envelope={:?} blocking={}",
-        def.protocol.uses_modern_protocol(),
-        def.protocol.message_envelope_format,
-        def.protocol.blocking_factor
+        "protocol:   modern={} envelope={:?} blocking={}{}",
+        protocol.uses_modern_protocol(),
+        protocol.message_envelope_format,
+        protocol.blocking_factor,
+        if blocking_override.is_some() {
+            " (CLI override)"
+        } else {
+            ""
+        }
     );
+    println!("chunking:   read {blocking} bytes/frame, write up to {write_chunk} data bytes/frame");
     println!(
         "realtime:   och={:?} block={} burst={:?}",
-        def.protocol.och_get_command, def.protocol.och_block_size, def.protocol.burst_get_command
+        protocol.och_get_command, protocol.och_block_size, protocol.burst_get_command
     );
-    println!("page ids:   {:02x?}", def.protocol.page_identifiers);
+    println!("page ids:   {:02x?}", protocol.page_identifiers);
     println!();
 
     let cfg = ConnectionConfig {
@@ -144,7 +214,7 @@ fn main() {
         ..Default::default()
     };
 
-    let mut conn = Connection::with_protocol(cfg, def.protocol.clone(), def.endianness);
+    let mut conn = Connection::with_protocol(cfg, protocol, def.endianness);
     conn.set_ecu_type(def.ecu_type);
 
     println!("connecting to {port} @ {baud} ...");
@@ -154,6 +224,18 @@ fn main() {
             println!("CONNECT FAILED: {e}");
             std::process::exit(1);
         }
+    }
+
+    match conn.query_blocking_factors() {
+        Ok((version, table, write)) => {
+            println!("f query:    serial version {version}, table BF {table}, write BF {write}");
+            if table != blocking as u16 || write != blocking as u16 {
+                println!(
+                    "            NOTE: configured blocking {blocking} differs from the ECU's report"
+                );
+            }
+        }
+        Err(e) => println!("f query:    FAILED ({e})"),
     }
 
     println!();
@@ -171,8 +253,9 @@ fn main() {
                     Ok(()) => "crc ok".to_string(),
                     Err(e) => format!("crc ERROR: {e}"),
                 };
+                let frames = (data.len() as u32).div_ceil(blocking);
                 println!(
-                    "page {page:2}: {:5} bytes  crc32={:08x}  {crc_check}  [{}]",
+                    "page {page:2}: {:5} bytes  crc32={:08x}  {frames} frame(s)  {crc_check}  [{}]",
                     data.len(),
                     crc32fast::hash(&data),
                     hex_head(&data, 16)
@@ -187,7 +270,11 @@ fn main() {
 
     if write_test {
         println!();
-        zero_change_write(&mut conn, &def, "veTable1");
+        zero_change_write(&mut conn, &def, "veTable1", write_chunk);
+    }
+
+    if config_error {
+        query_config_error(&mut conn);
     }
 
     println!();

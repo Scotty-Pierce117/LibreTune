@@ -177,6 +177,26 @@ fn strip_status_byte(
     }
 }
 
+/// Parse the data portion of an `f` reply: serial version, table blocking
+/// factor, write blocking factor.
+///
+/// MS3 answers framed `f 00` with `status || version || table_bf(u16 BE) ||
+/// write_bf(u16 BE)`, e.g. `00 02 08 00 08 00` for version 2 and 2048/2048.
+/// The caller has already stripped the status byte.
+fn parse_blocking_factors(payload: &[u8]) -> Result<(u8, u16, u16), ProtocolError> {
+    if payload.len() < 5 {
+        return Err(ProtocolError::ProtocolError(format!(
+            "f response: {} payload bytes, expected 5 (version + two blocking factors)",
+            payload.len()
+        )));
+    }
+    Ok((
+        payload[0],
+        u16::from_be_bytes([payload[1], payload[2]]),
+        u16::from_be_bytes([payload[3], payload[4]]),
+    ))
+}
+
 /// Normalize an ECU signature for comparison with the INI's `signature`.
 ///
 /// MS3 pads its 20-byte RevNum table with a trailing NUL (the serial protocol
@@ -2156,6 +2176,25 @@ impl Connection {
         }
     }
 
+    /// Query the ECU's serial protocol version and blocking factors with the
+    /// framed `f` command.
+    ///
+    /// Returns `(serial_version, table_blocking_factor, write_blocking_factor)`.
+    /// MS3 answers `2, 2048, 2048`; the INI's active `#if CAN_COMMANDS` branch
+    /// declares 256, so the ECU's own report is the authoritative value. This
+    /// is deliberately read-only and does not change `blocking_factor` — a
+    /// caller that wants to use the result must opt in after proving the frame
+    /// limits on that ECU.
+    pub fn query_blocking_factors(&mut self) -> Result<(u8, u16, u16), ProtocolError> {
+        let reply =
+            self.send_raw_bytes_with_response(&[b'f', 0x00], self.get_effective_timeout())?;
+        // `send_raw_bytes_with_response` strips the status byte on a framed
+        // link; a legacy reply still leads with one. Normalising here makes the
+        // parser independent of which path answered.
+        let payload = strip_status_byte(&reply, 5, "f query")?;
+        parse_blocking_factors(&payload)
+    }
+
     /// Write memory to ECU using INI-defined command format.
     ///
     /// Payloads larger than the INI's `blockingFactor` are split into
@@ -3501,6 +3540,23 @@ mod tests {
             }
             other => panic!("expected EcuStatusError, got {other:?}"),
         }
+    }
+
+    /// The `f` reply captured from TunerStudio on this MS3:
+    /// `00 02 08 00 08 00` (status, version 2, table BF 2048, write BF 2048).
+    /// The factors are big-endian, like the rest of the MS3 payload.
+    #[test]
+    fn blocking_factor_reply_parses_big_endian() {
+        let (version, table, write) =
+            parse_blocking_factors(&[0x02, 0x08, 0x00, 0x08, 0x00]).expect("valid f reply");
+        assert_eq!(version, 2);
+        assert_eq!(table, 2048);
+        assert_eq!(write, 2048);
+    }
+
+    #[test]
+    fn short_blocking_factor_reply_is_rejected() {
+        assert!(parse_blocking_factors(&[0x02, 0x08, 0x00]).is_err());
     }
 
     /// MS3 answers a signature read with a page-data flag; stripping only
