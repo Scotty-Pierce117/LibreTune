@@ -18,6 +18,7 @@ pub mod autotune_misc;
 pub mod autotune_preflight;
 pub mod available_inis;
 pub mod base_map;
+pub mod baseline;
 pub mod cache_status;
 pub mod channels;
 pub mod chatgpt;

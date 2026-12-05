@@ -967,3 +967,556 @@ mod engine_guard_refusal_tests {
         );
     }
 }
+
+#[cfg(test)]
+mod write_gate_tests {
+    use super::*;
+    use crate::commands::baseline::{verified_baseline, write_baseline, BaselineManifest};
+    use crate::commands::constant_update::update_constant_internal;
+    use crate::commands::constants_read::get_constant_value_internal;
+    use crate::commands::sync_ecu_data::sync_ecu_data_internal;
+    use crate::commands::write_guard::{require_write_allowed, require_write_target};
+    use libretune_core::project::Project;
+    use libretune_core::protocol::Connection;
+    use libretune_core::simulator::EcuSimulator;
+    use libretune_core::tune::TuneCache;
+    use std::collections::{HashMap, HashSet};
+    use std::path::PathBuf;
+    use std::time::Duration;
+    use tempfile::TempDir;
+
+    fn demo_ini_path() -> PathBuf {
+        PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("resources")
+            .join("demo.ini")
+    }
+
+    fn demo_def() -> EcuDefinition {
+        EcuDefinition::from_file(demo_ini_path().to_string_lossy().as_ref()).expect("load demo INI")
+    }
+
+    /// Bare state with the demo definition and an initialised cache, but no
+    /// connection and no project.
+    fn base_state(def: &EcuDefinition) -> AppState {
+        AppState {
+            staged_proposals: crate::mcp::proposals::StagedProposalStore::new(),
+            connection: Mutex::new(None),
+            connection_transition: Mutex::new(()),
+            connection_generation: std::sync::atomic::AtomicU64::new(0),
+            definition: Mutex::new(Some(def.clone())),
+            autotune_state: Mutex::new(AutoTuneState::new()),
+            autotune_secondary_state: Mutex::new(AutoTuneState::new()),
+            autotune_config: Mutex::new(None),
+            streaming_task: Mutex::new(None),
+            autotune_send_task: Mutex::new(None),
+            metrics_task: Mutex::new(None),
+            current_tune: Mutex::new(None),
+            current_tune_path: Mutex::new(None),
+            tune_modified: Mutex::new(false),
+            data_logger: Mutex::new(DataLogger::default()),
+            current_project: Mutex::new(None),
+            ini_repository: Mutex::new(None),
+            online_ini_repository: Mutex::new(OnlineIniRepository::new()),
+            tune_cache: Mutex::new(Some(TuneCache::from_definition(def))),
+            tune_mismatch_snapshot: Mutex::new(None),
+            session_proven: Mutex::new(None),
+            demo_mode: Mutex::new(false),
+            console_history: Mutex::new(Vec::new()),
+            rpm_state_tracker: Mutex::new(RpmStateTracker::new()),
+            wasm_plugin_manager: Mutex::new(None),
+            migration_report: Mutex::new(None),
+            evaluator: Mutex::new(None),
+            cached_output_channels: Mutex::new(None),
+            connection_factory: Mutex::new(None),
+            math_channels: Mutex::new(Vec::new()),
+            stream_stats: Mutex::new(StreamStats::default()),
+            agent_task: Mutex::new(None),
+            app_start_epoch: AppState::process_start_epoch(),
+            inc_table_cache: AppState::new_inc_table_cache(),
+        }
+    }
+
+    /// Install a real simulator connection. `signature_override` lets a test
+    /// present a different (or partially matching) ECU signature.
+    async fn install_simulator(
+        state: &AppState,
+        def: &EcuDefinition,
+        signature_override: Option<&str>,
+    ) {
+        let mut sim_def = def.clone();
+        if let Some(signature) = signature_override {
+            sim_def.signature = signature.to_string();
+        }
+        let simulator = EcuSimulator::from_definition(&sim_def);
+        // Drive time by hand at zero so the engine stays stopped and the test
+        // never races the wall clock.
+        simulator.tick_engine(Duration::from_millis(0));
+        let mut connection = Connection::with_protocol(
+            ConnectionConfig::default(),
+            sim_def.protocol.clone(),
+            sim_def.endianness,
+        );
+        connection
+            .connect_with_channel(Box::new(simulator.channel()))
+            .expect("simulator handshake");
+        *state.connection.lock().await = Some(connection);
+    }
+
+    async fn open_project(state: &AppState, def: &EcuDefinition, temp: &TempDir) -> PathBuf {
+        let project = Project::create(
+            "Write Gate Test",
+            &demo_ini_path(),
+            &def.signature,
+            Some(temp.path()),
+        )
+        .expect("create project");
+        let path = project.path.clone();
+        *state.current_project.lock().await = Some(project);
+        path
+    }
+
+    async fn read_pages_and_verify(state: &AppState) -> (HashMap<u8, Vec<u8>>, HashSet<u8>) {
+        let (n_pages, page_sizes) = {
+            let def_guard = state.definition.lock().await;
+            let def = def_guard.as_ref().expect("definition");
+            (def.n_pages, def.protocol.page_sizes.clone())
+        };
+
+        let mut pages = HashMap::new();
+        let mut verified = HashSet::new();
+        let mut conn_guard = state.connection.lock().await;
+        let conn = conn_guard.as_mut().expect("connection");
+
+        for page in 0..n_pages {
+            let size = page_sizes.get(page as usize).copied().unwrap_or(0);
+            if size == 0 {
+                pages.insert(page, Vec::new());
+                continue;
+            }
+            let data = conn.read_page(page).expect("read page");
+            if conn.supports_page_crc(page) {
+                conn.verify_page_crc(page, &data).expect("page CRC");
+                verified.insert(page);
+            }
+            pages.insert(page, data);
+        }
+
+        (pages, verified)
+    }
+
+    /// The helper the ticket asks for: exact simulator, proven session, valid
+    /// baseline.
+    async fn capture_valid_baseline(state: &AppState) {
+        let signature = {
+            let def_guard = state.definition.lock().await;
+            def_guard.as_ref().expect("definition").signature.clone()
+        };
+        *state.session_proven.lock().await = Some(signature);
+        let (pages, verified) = read_pages_and_verify(state).await;
+        // Mirror the read into the edit cache, as a real sync does.
+        {
+            let mut cache_guard = state.tune_cache.lock().await;
+            if let Some(cache) = cache_guard.as_mut() {
+                for (page, data) in &pages {
+                    cache.load_page(*page, data.clone());
+                }
+            }
+        }
+        write_baseline(state, &pages, &verified)
+            .await
+            .expect("write baseline");
+    }
+
+    async fn load_blank_pages(state: &AppState) {
+        let (n_pages, page_sizes) = {
+            let def_guard = state.definition.lock().await;
+            let def = def_guard.as_ref().expect("definition");
+            (def.n_pages, def.protocol.page_sizes.clone())
+        };
+        let mut cache_guard = state.tune_cache.lock().await;
+        if let Some(cache) = cache_guard.as_mut() {
+            for page in 0..n_pages {
+                let size = page_sizes.get(page as usize).copied().unwrap_or(0);
+                cache.load_page(page, vec![0u8; size as usize]);
+            }
+        }
+    }
+
+    #[tokio::test]
+    async fn an_inexact_definition_refuses_writes_and_keeps_reads_available() {
+        let def = demo_def();
+        let state = base_state(&def);
+        install_simulator(&state, &def, Some("UnrelatedDevice 1.0")).await;
+
+        let err = require_write_allowed(&state)
+            .await
+            .expect_err("a mismatched definition must refuse writes");
+
+        assert!(err.contains("UnrelatedDevice 1.0"), "{err}");
+        assert!(err.contains(&def.signature), "{err}");
+        assert!(err.contains("does not exactly match"), "{err}");
+        assert!(
+            err.to_ascii_lowercase().contains("read-only"),
+            "the refusal must say the visit is read-only: {err}"
+        );
+
+        // Reads stay available on the same mismatched connection.
+        let value = get_constant_value_internal(&state, "launchRpm".to_string())
+            .await
+            .expect("reads must still work");
+        assert!(value.is_finite(), "read returned {value}");
+    }
+
+    #[tokio::test]
+    async fn a_partial_match_is_still_read_only() {
+        let def = demo_def();
+        let state = base_state(&def);
+        // Same firmware family, different build: Partial, not Exact.
+        install_simulator(&state, &def, Some("rusEFI 1.0")).await;
+
+        let err = require_write_target(&state)
+            .await
+            .expect_err("a partial match is not proof");
+        assert!(err.contains("does not exactly match"), "{err}");
+        assert!(err.to_ascii_lowercase().contains("read-only"), "{err}");
+    }
+
+    #[tokio::test]
+    async fn an_unproven_connection_is_refused_until_a_clean_sync_proves_it() {
+        let def = demo_def();
+        let state = base_state(&def);
+        let temp = tempfile::tempdir().expect("tempdir");
+        let project_path = open_project(&state, &def, &temp).await;
+        install_simulator(&state, &def, None).await;
+        capture_valid_baseline(&state).await;
+
+        // Baseline exists, but the session proof has been revoked.
+        *state.session_proven.lock().await = None;
+        let err = require_write_target(&state)
+            .await
+            .expect_err("an unproven session must refuse writes");
+        assert!(err.contains("has not been proven"), "{err}");
+        assert!(err.to_ascii_lowercase().contains("full read"), "{err}");
+        assert!(err.to_ascii_lowercase().contains("sync_ecu_data"), "{err}");
+
+        // A clean full read proves the session again. The existing verified
+        // baseline is reused, not overwritten.
+        let result = sync_ecu_data_internal(&state, None)
+            .await
+            .expect("sync should complete");
+        assert!(result.success, "pages_failed={}", result.pages_failed);
+        assert_eq!(
+            state.session_proven.lock().await.as_deref(),
+            Some(def.signature.as_str())
+        );
+        require_write_target(&state)
+            .await
+            .expect("proven session with a baseline is writable");
+        require_write_allowed(&state)
+            .await
+            .expect("engine is stopped and the target is proven");
+
+        assert!(
+            project_path.join("baseline").join("manifest.json").exists(),
+            "sync must leave the project with a verified baseline"
+        );
+    }
+
+    #[tokio::test]
+    async fn a_proven_session_without_a_baseline_is_refused_and_names_the_path() {
+        let def = demo_def();
+        let state = base_state(&def);
+        let temp = tempfile::tempdir().expect("tempdir");
+        let project_path = open_project(&state, &def, &temp).await;
+        install_simulator(&state, &def, None).await;
+        *state.session_proven.lock().await = Some(def.signature.clone());
+
+        let err = require_write_target(&state)
+            .await
+            .expect_err("a missing baseline must refuse writes");
+        assert!(err.to_ascii_lowercase().contains("baseline"), "{err}");
+        assert!(
+            err.contains(&project_path.display().to_string()),
+            "the error must name the project path: {err}"
+        );
+        assert!(err.contains("manifest.json"), "{err}");
+    }
+
+    #[tokio::test]
+    async fn the_happy_path_writes_a_constant_and_updates_the_cache() {
+        let def = demo_def();
+        let state = base_state(&def);
+        let temp = tempfile::tempdir().expect("tempdir");
+        open_project(&state, &def, &temp).await;
+        install_simulator(&state, &def, None).await;
+        capture_valid_baseline(&state).await;
+
+        update_constant_internal(&state, "launchRpm".to_string(), 1_234.0)
+            .await
+            .expect("exact + proven + baseline must allow the write");
+
+        assert!(*state.tune_modified.lock().await);
+        let value = get_constant_value_internal(&state, "launchRpm".to_string())
+            .await
+            .expect("read back");
+        // launchRpm is a whole-rpm scalar, so half a unit absorbs any rounding
+        // in the display/raw conversion.
+        assert!((value - 1_234.0).abs() < 0.5, "read back {value}");
+    }
+
+    #[tokio::test]
+    async fn an_offline_edit_needs_no_connection_or_baseline() {
+        let def = demo_def();
+        let state = base_state(&def);
+        load_blank_pages(&state).await;
+
+        require_write_target(&state)
+            .await
+            .expect("offline edits are allowed");
+        update_constant_internal(&state, "launchRpm".to_string(), 900.0)
+            .await
+            .expect("offline constant edit");
+        assert!(*state.tune_modified.lock().await);
+        let value = get_constant_value_internal(&state, "launchRpm".to_string())
+            .await
+            .expect("offline read back");
+        assert!((value - 900.0).abs() < 0.5, "read back {value}");
+    }
+
+    #[tokio::test]
+    async fn demo_mode_exempts_every_gate_even_without_a_baseline() {
+        let def = demo_def();
+        let state = base_state(&def);
+        install_simulator(&state, &def, Some("UnrelatedDevice 1.0")).await;
+        *state.demo_mode.lock().await = true;
+
+        require_write_target(&state)
+            .await
+            .expect("demo target gate is exempt");
+        require_write_allowed(&state)
+            .await
+            .expect("demo full gate is exempt");
+    }
+
+    #[tokio::test]
+    async fn a_second_capture_leaves_the_baseline_byte_identical() {
+        let def = demo_def();
+        let state = base_state(&def);
+        let temp = tempfile::tempdir().expect("tempdir");
+        let project_path = open_project(&state, &def, &temp).await;
+        install_simulator(&state, &def, None).await;
+        capture_valid_baseline(&state).await;
+
+        let manifest_path = project_path.join("baseline").join("manifest.json");
+        let dump_path = project_path.join("baseline").join("pages.bin");
+        let manifest_before = std::fs::read(&manifest_path).expect("manifest");
+        let dump_before = std::fs::read(&dump_path).expect("dump");
+
+        let mut different = HashMap::new();
+        different.insert(0u8, vec![0xAA; 8]);
+        write_baseline(&state, &different, &HashSet::new())
+            .await
+            .expect("an existing verified baseline is returned");
+
+        assert_eq!(
+            std::fs::read(&manifest_path).expect("manifest"),
+            manifest_before,
+            "manifest must not be rewritten"
+        );
+        assert_eq!(
+            std::fs::read(&dump_path).expect("dump"),
+            dump_before,
+            "dump must not be rewritten"
+        );
+    }
+
+    #[tokio::test]
+    async fn a_corrupt_baseline_is_refused() {
+        let def = demo_def();
+        let state = base_state(&def);
+        let temp = tempfile::tempdir().expect("tempdir");
+        let project_path = open_project(&state, &def, &temp).await;
+        install_simulator(&state, &def, None).await;
+        capture_valid_baseline(&state).await;
+
+        let manifest_path = project_path.join("baseline").join("manifest.json");
+        let dump_path = project_path.join("baseline").join("pages.bin");
+        let dump_bytes = std::fs::read(&dump_path).expect("dump");
+
+        // Truncation makes a page slice run off the end.
+        std::fs::write(&dump_path, &dump_bytes[..dump_bytes.len() - 1]).expect("truncate");
+        let err = verified_baseline(&state)
+            .await
+            .expect_err("a truncated dump must not verify");
+        assert!(
+            err.contains(&dump_path.display().to_string()),
+            "the error must name the dump path: {err}"
+        );
+
+        // A flipped page CRC is equally fatal.
+        std::fs::write(&dump_path, &dump_bytes).expect("restore dump");
+        let mut manifest: BaselineManifest =
+            serde_json::from_slice(&std::fs::read(&manifest_path).expect("manifest"))
+                .expect("parse manifest");
+        manifest.pages[0].crc32 ^= 0xFFFF_FFFF;
+        std::fs::write(
+            &manifest_path,
+            serde_json::to_vec_pretty(&manifest).expect("encode manifest"),
+        )
+        .expect("write manifest");
+
+        let err = verified_baseline(&state)
+            .await
+            .expect_err("a bad CRC must not verify");
+        assert!(err.contains("CRC32 mismatch"), "{err}");
+    }
+
+    #[tokio::test]
+    async fn a_clean_sync_without_a_project_keeps_proof_and_surfaces_the_baseline_error() {
+        let def = demo_def();
+        let state = base_state(&def);
+        install_simulator(&state, &def, None).await;
+
+        let result = sync_ecu_data_internal(&state, None)
+            .await
+            .expect("sync should complete");
+        assert!(result.success, "pages_failed={}", result.pages_failed);
+        assert_eq!(
+            state.session_proven.lock().await.as_deref(),
+            Some(def.signature.as_str()),
+            "the clean read proves the session even if no baseline can be written"
+        );
+
+        let err = require_write_target(&state)
+            .await
+            .expect_err("a missing baseline must refuse writes");
+        assert!(err.to_ascii_lowercase().contains("baseline"), "{err}");
+        assert!(
+            !err.contains("has not been proven"),
+            "the failure must surface the baseline, not the read proof: {err}"
+        );
+    }
+
+    #[tokio::test]
+    async fn a_baseline_for_another_signature_is_not_overwritten() {
+        let def = demo_def();
+        let state = base_state(&def);
+        let temp = tempfile::tempdir().expect("tempdir");
+        let project_path = open_project(&state, &def, &temp).await;
+        install_simulator(&state, &def, None).await;
+        capture_valid_baseline(&state).await;
+
+        let manifest_path = project_path.join("baseline").join("manifest.json");
+        let dump_path = project_path.join("baseline").join("pages.bin");
+        let manifest_before = std::fs::read(&manifest_path).expect("manifest");
+        let dump_before = std::fs::read(&dump_path).expect("dump");
+
+        // Re-target the session at another exact signature. The old baseline
+        // is still a verified artifact and must not be rewritten; the gate
+        // should refuse it by signature instead.
+        let mut other = def.clone();
+        other.signature = "UnrelatedDevice 1.0".to_string();
+        *state.definition.lock().await = Some(other.clone());
+        install_simulator(&state, &other, None).await;
+        *state.session_proven.lock().await = Some(other.signature.clone());
+
+        let mut different = HashMap::new();
+        different.insert(0u8, vec![0xAA; 8]);
+        write_baseline(&state, &different, &HashSet::new())
+            .await
+            .expect("a verified baseline for any signature is preserved");
+
+        assert_eq!(
+            std::fs::read(&manifest_path).expect("manifest"),
+            manifest_before,
+            "manifest must not be rewritten"
+        );
+        assert_eq!(
+            std::fs::read(&dump_path).expect("dump"),
+            dump_before,
+            "dump must not be rewritten"
+        );
+
+        let err = require_write_target(&state)
+            .await
+            .expect_err("the old baseline cannot satisfy the new definition");
+        assert!(err.contains("not the loaded definition"), "{err}");
+    }
+
+    #[tokio::test]
+    async fn a_shortened_or_empty_baseline_manifest_is_refused() {
+        let def = demo_def();
+        let state = base_state(&def);
+        let temp = tempfile::tempdir().expect("tempdir");
+        let project_path = open_project(&state, &def, &temp).await;
+        install_simulator(&state, &def, None).await;
+        capture_valid_baseline(&state).await;
+
+        let manifest_path = project_path.join("baseline").join("manifest.json");
+        let mut manifest: BaselineManifest =
+            serde_json::from_slice(&std::fs::read(&manifest_path).expect("manifest"))
+                .expect("parse manifest");
+
+        manifest.pages.pop();
+        std::fs::write(
+            &manifest_path,
+            serde_json::to_vec_pretty(&manifest).expect("encode"),
+        )
+        .expect("write manifest");
+        let err = verified_baseline(&state)
+            .await
+            .expect_err("a shortened manifest must not verify");
+        assert!(err.contains("covers 2 pages, expected 3"), "{err}");
+
+        manifest.pages.clear();
+        std::fs::write(
+            &manifest_path,
+            serde_json::to_vec_pretty(&manifest).expect("encode"),
+        )
+        .expect("write manifest");
+        let err = verified_baseline(&state)
+            .await
+            .expect_err("an empty manifest must not verify");
+        assert!(err.contains("has no page entries"), "{err}");
+        assert!(
+            err.contains(&manifest_path.display().to_string()),
+            "the error must name the manifest path: {err}"
+        );
+    }
+
+    #[tokio::test]
+    async fn a_page_that_fails_crc_verification_prevents_session_proof() {
+        let mut def = demo_def();
+        // Declare a CRC command the simulator does not implement: the page
+        // read succeeds, but the ECU cannot confirm it, so the session must
+        // stay unproven.
+        if def.protocol.crc32_check_commands.is_empty() {
+            def.protocol.crc32_check_commands.push(String::new());
+        }
+        def.protocol.crc32_check_commands[0] = "z%2i%2o%2c".to_string();
+
+        let state = base_state(&def);
+        let temp = tempfile::tempdir().expect("tempdir");
+        open_project(&state, &def, &temp).await;
+        install_simulator(&state, &def, None).await;
+
+        let result = sync_ecu_data_internal(&state, None)
+            .await
+            .expect("sync completes even when a page fails");
+        assert!(!result.success, "pages_failed={}", result.pages_failed);
+        assert_eq!(
+            result.pages_failed, 1,
+            "pages_synced={}",
+            result.pages_synced
+        );
+        assert!(
+            state.session_proven.lock().await.is_none(),
+            "a CRC failure must not prove the session"
+        );
+
+        let err = require_write_target(&state)
+            .await
+            .expect_err("an unproven session must refuse writes");
+        assert!(err.contains("has not been proven"), "{err}");
+    }
+}

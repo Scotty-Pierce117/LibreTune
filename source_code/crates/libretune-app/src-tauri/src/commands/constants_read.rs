@@ -174,6 +174,14 @@ pub async fn get_constant_value(
     state: tauri::State<'_, AppState>,
     name: String,
 ) -> Result<f64, String> {
+    get_constant_value_internal(&state, name).await
+}
+
+/// Testable body of [`get_constant_value`].
+pub(crate) async fn get_constant_value_internal(
+    state: &AppState,
+    name: String,
+) -> Result<f64, String> {
     // Snapshot the constant (and its INI default, for the PC-variable path)
     // and drop the definition lock before any ECU I/O below — holding it
     // across a blocking conn.read_memory() call starves every other command
@@ -189,7 +197,7 @@ pub async fn get_constant_value(
     let endianness = def.endianness;
     drop(def_guard);
 
-    let skip_live = skip_live_ecu_read(&state).await;
+    let skip_live = skip_live_ecu_read(state).await;
     let mut conn_guard = state.connection.lock().await;
     let cache_guard = state.tune_cache.lock().await;
     let tune_guard = state.current_tune.lock().await;

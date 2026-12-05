@@ -117,6 +117,7 @@ pub(crate) async fn sync_ecu_data_internal(
     let mut pages_failed: u8 = 0;
     let mut errors: Vec<String> = Vec::new();
     let mut crc_verified_pages: HashSet<u8> = HashSet::new();
+    let mut crc_capable_read_pages: usize = 0;
 
     for page in 0..n_pages {
         let page_size = page_sizes.get(page as usize).copied().unwrap_or(0);
@@ -165,6 +166,7 @@ pub(crate) async fn sync_ecu_data_internal(
                 // CRC32 and compare it with the bytes that just arrived. A
                 // mismatch is a failed page, not a cached one.
                 let crc_ok = if conn.supports_page_crc(page_num) {
+                    crc_capable_read_pages += 1;
                     match conn.verify_page_crc(page_num, &page_data) {
                         Ok(()) => {
                             crc_verified_pages.insert(page_num);
@@ -253,8 +255,20 @@ pub(crate) async fn sync_ecu_data_internal(
         ) == crate::SignatureMatchType::Exact
     });
 
-    if pages_failed == 0 && signature_is_exact {
+    let crc_proof_complete = crc_verified_pages.len() == crc_capable_read_pages;
+    if pages_failed == 0 && signature_is_exact && crc_proof_complete {
         *state.session_proven.lock().await = Some(signature.clone());
+
+        // Capture from the pages just read — a second full ECU read would
+        // double the cost of a connect for no new information. The read proof
+        // is independent of the baseline: if capture fails, the session stays
+        // proven and the first write surfaces the baseline error rather than a
+        // misleading "not proven" one.
+        if let Err(e) =
+            crate::commands::baseline::write_baseline(state, &tune.pages, &crc_verified_pages).await
+        {
+            eprintln!("[WARN] sync_ecu_data: baseline capture failed: {e}");
+        }
     } else {
         *state.session_proven.lock().await = None;
     }

@@ -1,19 +1,19 @@
 //! Backend write gate shared by every live tune write and burn.
 //!
 //! Issue #49 added the engine-off guard. This module builds on it with the
-//! definition/session part of the ADR 0002 gate: a write is only allowed when
-//! the connected ECU's signature is an **exact** match for the loaded
-//! definition and the current session has been proven by a clean CRC-verified
-//! full read.
+//! definition/session/baseline gate from ADR 0002: a write is only allowed
+//! when the connected ECU's signature is an **exact** match for the loaded
+//! definition, the current session has been proven by a clean CRC-verified
+//! full read, and the project holds a verified immutable baseline.
 //!
 //! Two entry points, deliberately different:
 //!
 //! - [`require_write_allowed`] is the full guard (engine off, then target).
 //!   Every ordinary tune write and burn uses this.
-//! - [`require_write_target`] is only the definition/session part.
+//! - [`require_write_target`] is only the definition/session/baseline part.
 //!   AutoTune's recommendation apply and the AFR delay test write while the
 //!   engine runs by design, so they must not consult the engine guard — but
-//!   they still must target a proven ECU.
+//!   they still must target a proven ECU with a baseline.
 //!
 //! Demo mode and a disconnected app are exempt: the simulator has no real ECU
 //! to protect, and offline tune-file edits are a supported workflow.
@@ -80,8 +80,8 @@ pub(crate) async fn exact_definition_and_proof(state: &AppState) -> Result<Strin
     Ok(ini_signature)
 }
 
-/// Require a write target: exact definition and proven session. Does **not**
-/// consult the engine guard.
+/// Require a write target: exact definition, proven session, verified
+/// baseline. Does **not** consult the engine guard.
 pub(crate) async fn require_write_target(state: &AppState) -> Result<(), String> {
     // The simulator has no real ECU to protect.
     if *state.demo_mode.lock().await {
@@ -97,11 +97,12 @@ pub(crate) async fn require_write_target(state: &AppState) -> Result<(), String>
     }
 
     exact_definition_and_proof(state).await?;
-    // The verified-baseline requirement is added by the baseline commit.
+    crate::commands::baseline::verified_baseline(state).await?;
     Ok(())
 }
 
-/// Full live-write guard: engine off, then target (definition and session).
+/// Full live-write guard: engine off, then target (definition, session,
+/// baseline).
 pub(crate) async fn require_write_allowed(state: &AppState) -> Result<(), String> {
     crate::commands::engine_guard::require_engine_stopped(state).await?;
     require_write_target(state).await
