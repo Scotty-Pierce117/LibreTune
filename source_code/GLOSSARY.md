@@ -44,6 +44,22 @@ _Avoid_: backup (alone), restore point (the baseline is the pre-LibreTune origin
 A datalog recorded from a running engine over the laptop link — `.ltlog` in LibreTune, `.msl` or `.mlg` in TunerStudio — as distinct from a diagnostic capture (tooth, trigger, composite) and a log retrieved from the ECU's SD card.
 _Avoid_: datalog as a name for every log source
 
+**Recording profile**:
+A named selection of log columns, a sample rate and an optional trigger, chosen before recording; a manual recording uses the same profile with its trigger ignored.
+_Avoid_: logging profile (TunerStudio's Upgrade-only channel picker), datalog view (a display layout)
+
+**Trigger**:
+A boolean rule over realtime channels that starts a drive log when it becomes true; the log ends after the rule has been false for the profile's hold time. One log file per trigger event.
+_Avoid_: condition (the INI column gate), threshold
+
+**Pre-roll**:
+The seconds of samples kept before a trigger fires and written into the resulting log.
+_Avoid_: lookback, lead-in
+
+**Column gate**:
+The `[Datalog]` entry condition, resolved when recording starts, that decides whether a declared channel becomes a column in the log. It is neither a trigger nor a per-sample filter.
+_Avoid_: datalog condition, field condition
+
 **Fault review**:
 The pass over a drive log that finds and locates lost-sync events, CEL faults, resets, AFR excursions, and sensor dropouts, with the rule that fired. It reports evidence; it does not propose tune changes.
 _Avoid_: diagnostics, log analysis (as names for this pass)
