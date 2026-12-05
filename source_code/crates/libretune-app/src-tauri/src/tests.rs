@@ -1043,14 +1043,35 @@ mod write_gate_tests {
         def: &EcuDefinition,
         signature_override: Option<&str>,
     ) {
+        install_simulator_in_mode(state, def, signature_override, None).await;
+    }
+
+    /// Install a simulator and optionally force an engine mode before the
+    /// handshake, so the realtime snapshot reports a running engine.
+    async fn install_simulator_in_mode(
+        state: &AppState,
+        def: &EcuDefinition,
+        signature_override: Option<&str>,
+        engine_mode: Option<libretune_core::simulator::EngineMode>,
+    ) {
         let mut sim_def = def.clone();
         if let Some(signature) = signature_override {
             sim_def.signature = signature.to_string();
         }
         let simulator = EcuSimulator::from_definition(&sim_def);
-        // Drive time by hand at zero so the engine stays stopped and the test
-        // never races the wall clock.
-        simulator.tick_engine(Duration::from_millis(0));
+        match engine_mode {
+            Some(mode) => {
+                // Force the mode, then advance one second so the RPM slew
+                // lifts off zero; the engine guard must see a running engine.
+                simulator.set_mode(mode);
+                simulator.tick_engine(Duration::from_millis(1_000));
+            }
+            None => {
+                // Drive time by hand at zero so the engine stays stopped and
+                // the test never races the wall clock.
+                simulator.tick_engine(Duration::from_millis(0));
+            }
+        }
         let mut connection = Connection::with_protocol(
             ConnectionConfig::default(),
             sim_def.protocol.clone(),
@@ -1179,6 +1200,29 @@ mod write_gate_tests {
             .expect_err("a partial match is not proof");
         assert!(err.contains("does not exactly match"), "{err}");
         assert!(err.to_ascii_lowercase().contains("read-only"), "{err}");
+    }
+
+    #[tokio::test]
+    async fn a_running_engine_outranks_a_definition_mismatch() {
+        let def = demo_def();
+        let state = base_state(&def);
+        install_simulator_in_mode(
+            &state,
+            &def,
+            Some("UnrelatedDevice 1.0"),
+            Some(libretune_core::simulator::EngineMode::Wot),
+        )
+        .await;
+
+        let err = require_write_allowed(&state)
+            .await
+            .expect_err("a running engine must refuse before the target gate");
+
+        assert!(err.contains("engine is running"), "{err}");
+        assert!(
+            !err.contains("does not exactly match"),
+            "the engine error must win over the definition error: {err}"
+        );
     }
 
     #[tokio::test]
@@ -1398,7 +1442,7 @@ mod write_gate_tests {
     }
 
     #[tokio::test]
-    async fn a_baseline_for_another_signature_is_not_overwritten() {
+    async fn a_baseline_for_another_signature_is_replaced() {
         let def = demo_def();
         let state = base_state(&def);
         let temp = tempfile::tempdir().expect("tempdir");
@@ -1407,40 +1451,34 @@ mod write_gate_tests {
         capture_valid_baseline(&state).await;
 
         let manifest_path = project_path.join("baseline").join("manifest.json");
-        let dump_path = project_path.join("baseline").join("pages.bin");
-        let manifest_before = std::fs::read(&manifest_path).expect("manifest");
-        let dump_before = std::fs::read(&dump_path).expect("dump");
+        let old_manifest: BaselineManifest =
+            serde_json::from_slice(&std::fs::read(&manifest_path).expect("manifest"))
+                .expect("parse manifest");
+        assert_eq!(old_manifest.signature, def.signature);
 
-        // Re-target the session at another exact signature. The old baseline
-        // is still a verified artifact and must not be rewritten; the gate
-        // should refuse it by signature instead.
+        // Re-target the session at an exact signature with the same page map.
+        // The old baseline does not verify for the new definition, so a capture
+        // must replace it; returning the old manifest would lock the project out
+        // of writing forever.
         let mut other = def.clone();
         other.signature = "UnrelatedDevice 1.0".to_string();
         *state.definition.lock().await = Some(other.clone());
         install_simulator(&state, &other, None).await;
         *state.session_proven.lock().await = Some(other.signature.clone());
 
-        let mut different = HashMap::new();
-        different.insert(0u8, vec![0xAA; 8]);
-        write_baseline(&state, &different, &HashSet::new())
+        let (pages, verified) = read_pages_and_verify(&state).await;
+        let new_manifest = write_baseline(&state, &pages, &verified)
             .await
-            .expect("a verified baseline for any signature is preserved");
+            .expect("the new definition captures its own baseline");
+        assert_eq!(new_manifest.signature, other.signature);
 
-        assert_eq!(
-            std::fs::read(&manifest_path).expect("manifest"),
-            manifest_before,
-            "manifest must not be rewritten"
-        );
-        assert_eq!(
-            std::fs::read(&dump_path).expect("dump"),
-            dump_before,
-            "dump must not be rewritten"
-        );
-
-        let err = require_write_target(&state)
+        let verified_now = verified_baseline(&state)
             .await
-            .expect_err("the old baseline cannot satisfy the new definition");
-        assert!(err.contains("not the loaded definition"), "{err}");
+            .expect("the replacement verifies for the new definition");
+        assert_eq!(verified_now.signature, other.signature);
+        require_write_target(&state)
+            .await
+            .expect("the replacement unlocks writes for the new definition");
     }
 
     #[tokio::test]
@@ -1466,7 +1504,14 @@ mod write_gate_tests {
         let err = verified_baseline(&state)
             .await
             .expect_err("a shortened manifest must not verify");
-        assert!(err.contains("covers 2 pages, expected 3"), "{err}");
+        let expected_pages = usize::from(def.n_pages);
+        assert!(
+            err.contains(&format!(
+                "covers {} pages, expected {expected_pages}",
+                expected_pages - 1
+            )),
+            "{err}"
+        );
 
         manifest.pages.clear();
         std::fs::write(

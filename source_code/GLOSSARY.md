@@ -31,7 +31,7 @@ Exact, normalized equality between the ECU's reported signature and a definition
 _Avoid_: compatible definition, nearest match, close enough
 
 **Proven connection**:
-A connection whose definition matches exactly and whose every declared ECU page has been read with an ECU-side CRC matching the read bytes. It is the precondition for a baseline tune and for unlocking writes.
+A connection whose definition matches exactly and whose every declared ECU page has been read, with an ECU-side CRC matching the read bytes on every page that exposes a page CRC. A definition that declares no page CRC proves the session with a clean full read; the baseline records each page's `crc_verified` flag. It is the precondition for a baseline tune and for unlocking writes.
 _Avoid_: verified connection, trusted connection
 
 **Baseline tune**:

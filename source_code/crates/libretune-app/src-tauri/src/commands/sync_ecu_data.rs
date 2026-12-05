@@ -237,9 +237,12 @@ pub(crate) async fn sync_ecu_data_internal(
         set_conn_lock_holder("(none)");
     }
 
-    // Prove the session. This is deliberately a full-read + per-page CRC proof,
-    // never a write test: the definition's page map is only trustworthy when
-    // the ECU itself confirms every page it just handed over.
+    // Prove the session. This is deliberately a full-read + per-page CRC proof
+    // where the definition exposes page CRCs, never a write test: the page map
+    // is only trustworthy when the ECU itself confirms every page it handed
+    // over. A definition that declares no page CRC has nothing to compare, so
+    // the clean full read is the proof and the baseline records `crc_verified`
+    // false for those pages.
     let ecu_signature = {
         let conn_guard = state.connection.lock().await;
         conn_guard
@@ -255,6 +258,9 @@ pub(crate) async fn sync_ecu_data_internal(
         ) == crate::SignatureMatchType::Exact
     });
 
+    // Zero CRC-capable pages is vacuously "complete": a definition without a
+    // page-CRC command is proven by the clean full read above, not by a
+    // comparison it never made. Every CRC it does expose must still match.
     let crc_proof_complete = crc_verified_pages.len() == crc_capable_read_pages;
     if pages_failed == 0 && signature_is_exact && crc_proof_complete {
         *state.session_proven.lock().await = Some(signature.clone());

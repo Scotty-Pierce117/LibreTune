@@ -25,11 +25,11 @@ pub(crate) const BASELINE_DIR: &str = "baseline";
 pub(crate) const MANIFEST_FILE: &str = "manifest.json";
 pub(crate) const DUMP_FILE: &str = "pages.bin";
 
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 /// On-disk description of a project's immutable ECU baseline.
 ///
 /// Stored as `baseline/manifest.json`; the page bytes it slices live in
 /// `baseline/pages.bin`.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct BaselineManifest {
     /// Manifest schema version. Currently `1`.
     pub version: u32,
@@ -45,8 +45,8 @@ pub struct BaselineManifest {
     pub pages: Vec<BaselinePage>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 /// Where one ECU page lives in the baseline dump and what it hashes to.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct BaselinePage {
     /// Logical page number.
     pub page: u8,
@@ -89,21 +89,26 @@ async fn open_project_path(state: &AppState) -> Result<PathBuf, String> {
 /// Capture a baseline from pages that were just read.
 ///
 /// Refuses without an open project, an exact definition match and a proven
-/// session. A valid verified baseline is returned unchanged — the baseline is
-/// immutable while it still verifies.
+/// session. A baseline that still verifies for the loaded definition is
+/// returned unchanged; one captured under another signature is replaced.
 pub(crate) async fn write_baseline(
     state: &AppState,
     pages: &HashMap<u8, Vec<u8>>,
     crc_verified_pages: &HashSet<u8>,
 ) -> Result<BaselineManifest, String> {
     let signature = crate::commands::write_guard::exact_definition_and_proof(state).await?;
+    let n_pages = {
+        let def_guard = state.definition.lock().await;
+        let def = def_guard.as_ref().ok_or("Definition not loaded")?;
+        usize::from(def.n_pages)
+    };
     let project_path = open_project_path(state).await?;
 
-    // Immutability: never overwrite a baseline that still verifies. The check
-    // is deliberately signature-agnostic — a valid baseline for another
-    // definition is still evidence and must not be replaced. The target gate
-    // will then refuse it by signature instead of silently rewriting history.
-    if let Ok(existing) = verified_baseline_at(&project_path, None, None) {
+    // Immutability is per definition: never overwrite a baseline that still
+    // verifies for the loaded signature and page map. A baseline captured under
+    // another signature does not verify here, so a deliberate definition change
+    // can capture a new one instead of being locked out of writing forever.
+    if let Ok(existing) = verified_baseline_at(&project_path, Some(&signature), Some(n_pages)) {
         return Ok(existing);
     }
 

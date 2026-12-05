@@ -3,8 +3,9 @@
 //! Issue #49 added the engine-off guard. This module builds on it with the
 //! definition/session/baseline gate from ADR 0002: a write is only allowed
 //! when the connected ECU's signature is an **exact** match for the loaded
-//! definition, the current session has been proven by a clean CRC-verified
-//! full read, and the project holds a verified immutable baseline.
+//! definition, the current session has been proven by a clean full read that
+//! verifies every available page CRC, and the project holds a verified
+//! immutable baseline.
 //!
 //! Two entry points, deliberately different:
 //!
@@ -38,7 +39,8 @@ pub(crate) fn signature_mismatch_error(ecu_signature: &str, ini_signature: &str)
 pub(crate) fn unproven_error(ecu_signature: &str) -> String {
     format!(
         "The connection to ECU '{ecu_signature}' has not been proven against this definition. \
-         A full read (sync_ecu_data) with every page CRC verified is required before writing."
+         A full read (sync_ecu_data) with every available page CRC verified is required before \
+         writing."
     )
 }
 
