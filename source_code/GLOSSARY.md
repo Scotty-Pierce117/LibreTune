@@ -38,6 +38,12 @@ _Avoid_: verified connection, trusted connection
 The immutable copy of the tune read from the ECU before LibreTune's first write to a project: the tune, the raw page bytes, and a per-page CRC manifest, stored in the project and verified on disk. It is what "backed up" means.
 _Avoid_: backup (alone), restore point (the baseline is the pre-LibreTune origin; a restore point is any versioned copy)
 
+## Connection
+
+**Blocking factor**:
+The largest payload an ECU will accept in one framed serial read or write, reported by the ECU on connect; the definition's `blockingFactor` is only the fallback when the ECU does not answer.
+_Avoid_: buffer size, chunk size, page size (a page is the addressable unit; the blocking factor is the frame budget)
+
 ## Logs
 
 **Drive log**:
