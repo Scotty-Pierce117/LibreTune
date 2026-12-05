@@ -41,23 +41,7 @@ fn parse_temperature_sensor(sensor: &str) -> Result<CalibrationTable, String> {
 /// engine that stalls the main loop long enough to matter, which is why the
 /// firmware assumes the engine is stopped.
 async fn require_engine_stopped(state: &tauri::State<'_, AppState>) -> Result<(), String> {
-    // No live stream means there is nothing running to protect; a quiet ECU
-    // is the normal case for a calibration write.
-    let Ok(snapshot) = crate::commands::realtime_get::get_realtime_data(state.clone()).await else {
-        return Ok(());
-    };
-    let rpm = snapshot
-        .iter()
-        .find(|(k, _)| k.eq_ignore_ascii_case("rpm"))
-        .map(|(_, v)| *v);
-    match rpm {
-        Some(rpm) if rpm > 0.0 => Err(format!(
-            "The engine is running ({rpm:.0} rpm). A calibration write blocks \
-             the ECU's main loop while it burns EEPROM, so it must be done \
-             with the engine stopped (ignition on is fine)."
-        )),
-        _ => Ok(()),
-    }
+    crate::commands::engine_guard::require_engine_stopped(state).await
 }
 
 /// Outcome of a calibration write, including the read-back verification that

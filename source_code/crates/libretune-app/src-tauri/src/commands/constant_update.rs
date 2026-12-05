@@ -81,6 +81,12 @@ pub(crate) async fn update_constant_internal(
         crate::commands::pin_conflicts::deny_if_pin_conflict(state, &name, value).await?;
     }
 
+    // PC variables are local-only, so they may be edited with the engine
+    // running; every other constant is a live ECU write and must be stopped.
+    if !constant.is_pc_variable {
+        crate::commands::engine_guard::require_engine_stopped(state).await?;
+    }
+
     let mut conn_guard = state.connection.lock().await;
     let mut cache_guard = state.tune_cache.lock().await;
 
