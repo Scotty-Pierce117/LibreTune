@@ -55,6 +55,7 @@ pub mod lua;
 pub mod math_channels;
 pub mod menu;
 pub mod metrics;
+pub mod native_logger;
 pub mod online_ini;
 pub mod pin_conflicts;
 pub mod project_lifecycle;

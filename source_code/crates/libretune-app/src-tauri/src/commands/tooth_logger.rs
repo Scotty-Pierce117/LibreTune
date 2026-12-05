@@ -60,7 +60,10 @@ use tauri::Emitter;
 const MAX_SAFE_RPM_LEGACY: f64 = 1500.0;
 
 /// Set while a capture is running; cleared to ask it to stop.
-static RUNNING: AtomicBool = AtomicBool::new(false);
+///
+/// Shared with the native MS3 logger command so two diagnostic captures cannot
+/// hold the ECU connection at once.
+pub(crate) static RUNNING: AtomicBool = AtomicBool::new(false);
 
 /// One decoded record, with its fields under the names the INI gives them.
 #[derive(Debug, Clone, Serialize)]

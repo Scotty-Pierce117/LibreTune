@@ -125,6 +125,9 @@ use commands::math_channels::{
 };
 use commands::menu::{get_menu_tree, get_searchable_index};
 use commands::metrics::stop_metrics_task;
+use commands::native_logger::{
+    list_native_ms3_loggers, start_native_ms3_capture, stop_native_ms3_capture,
+};
 use commands::online_ini::{
     check_internet_connectivity, download_ini, refresh_online_inis, refresh_online_inis_if_stale,
     search_online_inis,
@@ -431,6 +434,9 @@ pub fn run() {
             commands::tooth_logger::start_tooth_capture,
             commands::tooth_logger::stop_tooth_capture,
             commands::tooth_logger::list_diagnostic_loggers,
+            list_native_ms3_loggers,
+            start_native_ms3_capture,
+            stop_native_ms3_capture,
             commands::ini_meta::list_tunable_tables,
             commands::ini_meta::list_trim_tables,
             commands::analyse_log::analyse_log,
