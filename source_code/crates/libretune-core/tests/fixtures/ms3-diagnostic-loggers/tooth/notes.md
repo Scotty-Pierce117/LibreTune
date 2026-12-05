@@ -126,8 +126,9 @@ No tooth-number field is present in this record.
 - this is consistent with the firmware filling the 341-record buffer and
   stopping, then the read draining/resetting it. A read that did not reset
   would have returned the same or overlapping records.
-- the capture ended after ~11 s, consistent with the logger's 10 s
-  `dataReadTimeout` and a one-second poll.
+- the capture was stopped after ~11 s. The `dataReadTimeout = 10000` is a
+  **per-read timeout, not a capture cap**: the later Trigger capture ran
+  ~18 s. No read timeout was observed.
 
 ## Verdict
 

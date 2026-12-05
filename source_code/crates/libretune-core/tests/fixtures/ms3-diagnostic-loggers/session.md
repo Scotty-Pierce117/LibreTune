@@ -24,6 +24,7 @@ captured.
 |---|---|---|---|---|---|---|---|
 | Tooth | `0xF0` | 11:41:11–11:41:22 | 12 (1 zero + 11 data) | 3,751 | `tooth/raw/` | `tooth/decoded/tooth-idle-01.csv` | layout verified; bit 4 Sync, bit 5 Trigger |
 | Composite | `0xF2` | 12:23:36–12:23:44 | 11 (1 zero + 10 data) | 3,410 | `composite/raw/` | `composite/decoded/composite-idle-01.csv` | layout verified; 20-bit time; Sync/Trigger/SecLevel positions verified; PriLevel unexercised |
+| Trigger | `0xF1` | 12:36:21–12:36:39 | 19 (1 zero + 18 data) | 6,138 slots / 486 events | `trigger/raw/` | `trigger/decoded/trigger-idle-01.csv` | layout verified; flag byte `0x00`; zero tail written as `0.0` |
 
 The 0x1A reads at 11:43:25 and 11:43:33 are kept separately under
 `other/table-1a-2026-12-05/`; they are not part of the Tooth capture.
@@ -39,8 +40,10 @@ Trigger, bit 6 PriLevel (never set), bit 7 SecLevel. Bits 0–3 are the high
 nibble of a 20-bit microsecond time; the first record of each Composite
 buffer is a boundary marker that uses it.
 
-## Next captures
+The `dataReadTimeout = 10000` is a per-read timeout, not a capture cap:
+the Trigger capture ran ~18 s without a timeout.
 
-Trigger and Sync-error, one at a time, with the matching comm-debug segment.
-Sync-error needs either a safe induced sync loss or a documented no-event
-capture.
+## Next capture
+
+Sync-error (`0xF3`), with the matching comm-debug segment. It needs either a
+safe induced sync loss or a documented no-event capture.

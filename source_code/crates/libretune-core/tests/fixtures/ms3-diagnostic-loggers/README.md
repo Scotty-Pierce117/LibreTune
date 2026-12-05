@@ -20,7 +20,7 @@ unverified.
 |---|---|---|---|
 | Tooth | `0xF0` | `tooth/` | layout verified; Sync/Trigger flags verified |
 | Composite | `0xF2` | `composite/` | layout verified; 20-bit time and Sync/Trigger/SecLevel verified; PriLevel unexercised |
-| Trigger | `0xF1` | — | pending capture |
+| Trigger | `0xF1` | `trigger/` | layout verified; flag byte `0x00`; partially filled buffer |
 | Sync-error | `0xF3` | — | pending capture |
 
 Shared record geometry and flag positions: [`layout.md`](layout.md).

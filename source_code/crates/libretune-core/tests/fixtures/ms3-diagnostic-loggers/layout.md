@@ -1,8 +1,15 @@
 # Shared native-logger record layout (MS3 1.6.2)
 
-Derived from the raw `0xF0` (Tooth) and `0xF2` (Composite) captures on
-2026-12-05. Trigger (`0xF1`) and Sync-error (`0xF3`) are still to be captured;
-do not assume they share this layout until their fixtures say so.
+Derived from the raw `0xF0` (Tooth), `0xF1` (Trigger) and `0xF2` (Composite)
+captures on 2026-12-05. Sync-error (`0xF3`) is still to be captured; do not
+assume it shares this layout until its fixture says so.
+
+| Table | Logger | Fixture | Layout |
+|---|---|---|---|
+| `0xF0` | Tooth | `tooth/` | verified |
+| `0xF1` | Trigger | `trigger/` | verified; flag byte `0x00`; buffer partially filled |
+| `0xF2` | Composite | `composite/` | verified |
+| `0xF3` | Sync-error | — | pending |
 
 ## Buffer
 
@@ -70,8 +77,8 @@ across several consecutive teeth in Tooth.
 - the first read after Start is all zeros
 - consecutive data buffers are distinct and continuous; the read drains/resets
   the buffer rather than returning it again
-- Tooth ran ~11 s and is consistent with the 10 s timeout; Composite was
-  stopped at ~7.75 s, so its 10 s timeout was not exercised
+- captures are not capped at 10 s: Trigger ran ~18 s. `dataReadTimeout =
+  10000` is the **per-read timeout**, and no read timed out in any capture.
 - zero-filled payloads must be discarded
 
 ## Wire framing (observed, not fully decoded)
@@ -99,4 +106,5 @@ observed and not decoded.
 - `PriLevel` (bit 6): no positive record in either capture.
 - Sync-loss semantics: no sync loss was induced; Sync was 1 throughout.
 - The 4-byte trailer and the 3-byte status read.
-- Trigger (`0xF1`) and Sync-error (`0xF3`) layouts.
+- Trigger flag semantics: `0xF1` returned flag byte `0x00` throughout.
+- Sync-error (`0xF3`) layout.

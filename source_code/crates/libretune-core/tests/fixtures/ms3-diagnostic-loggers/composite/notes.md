@@ -129,8 +129,9 @@ the same `Trigger` bit can stay high across consecutive teeth there.
 - each buffer has 341 records; the marker interval (~166–262 ms) is the gap
   between buffers, so the read drained/reset the buffer rather than losing
   records
-- the user stopped before 10 s, so the 10 s timeout was **not exercised** in
-  this capture; the Tooth capture is the one that ran to ~11 s
+- the user stopped at ~7.75 s, so the 10 s per-read timeout was not exercised
+  here. (The later Trigger capture ran ~18 s, confirming the 10 s value is
+  per-read, not a capture cap.)
 
 ## Verdict
 
