@@ -1,0 +1,40 @@
+# Session — MS3 native diagnostic loggers, 2026-12-05
+
+Read-only session: no tune writes, burns or firmware flashing.
+
+## Hardware and software
+
+| Item | Value |
+|---|---|
+| ECU | MS3Pro PnP, `MS3 Format 0601.16P`, firmware 1.6.2 |
+| Firmware banner | `MS3 1.6.2 release      20251203 11:52GMT (c) JSM/KC *******` |
+| Vehicle | 2005 Mazda Miata, 36-1 crank wheel |
+| Port | COM6 @ 115200 |
+| TunerStudio | 3.3.01 (JRE 1.8.0_382, Windows 11) |
+| TS install | `C:\Program Files (x86)\EFIAnalytics\TunerStudioMS` |
+| TS project | `C:\Users\SPTuner\Documents\TunerStudioProjects\SPTuner_RevB` |
+| Comm-debug log | `C:\Users\SPTuner\Documents\TunerStudioProjects\TunerStudioAppDebug.txt` (2,659,904 bytes at close) |
+
+Only one program held COM6 at a time: LibreTune was closed while TunerStudio
+captured.
+
+## Captures
+
+| Logger | Table | Capture window | Reads | Records | Raw | Decoded | Verdict |
+|---|---|---|---|---|---|---|---|
+| Tooth | `0xF0` | 11:41:11–11:41:22 | 12 (1 zero + 11 data) | 3,751 | `tooth/raw/` | `tooth/decoded/tooth-idle-01.csv` | layout verified; flag semantics provisional |
+
+The 0x1A reads at 11:43:25 and 11:43:33 are kept separately under
+`other/table-1a-2026-12-05/`; they are not part of the Tooth capture.
+
+## Read-only note
+
+TunerStudio itself saved `CurrentTune.msq` at 11:41:12 and again on close at
+11:51:33 (normal TS autosave). No write, burn or flash was issued by
+LibreTune or the capture tooling.
+
+## Next captures
+
+Trigger, Composite and Sync-error, one at a time, with the matching
+comm-debug segment. The Composite capture is the one that should confirm
+the Tooth flag bit assignment (sync vs cam/secondary).
