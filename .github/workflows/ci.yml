@@ -1,10 +1,12 @@
 name: CI
 
 on:
+  # Cover the integration branch and every PR head, not just main: the month
+  # of work that accumulated on feature/gauge-engine never ran CI because
+  # pull_request was limited to main.
   push:
-    branches: [main]
+    branches: [main, "feature/**"]
   pull_request:
-    branches: [main]
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}

@@ -1,0 +1,55 @@
+name: Audit
+
+on:
+  # Advisories are published on their own schedule; the wasmtime RUSTSEC set
+  # landed the day before a release branch was merged. Check daily rather than
+  # discovering it at cutover.
+  schedule:
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+  push:
+    paths:
+      - "source_code/Cargo.lock"
+      - "source_code/Cargo.toml"
+      - "source_code/.cargo/audit.toml"
+
+permissions:
+  contents: read
+  issues: write
+
+defaults:
+  run:
+    working-directory: source_code
+
+jobs:
+  audit:
+    name: Security Audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master
+        with:
+          toolchain: stable
+
+      - name: Install cargo-audit
+        uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
+        with:
+          tool: cargo-audit
+
+      - name: Run security audit
+        run: cargo audit
+
+      - name: Open an audit-failure issue unless one is already open
+        if: failure()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          open_count="$(gh issue list --repo "$GITHUB_REPOSITORY" --state open \
+            --search 'Security audit failed in:title' --json number --jq length)"
+          if [ "$open_count" -eq 0 ]; then
+            gh issue create --repo "$GITHUB_REPOSITORY" \
+              --title 'Security audit failed' \
+              --body "Run: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          fi

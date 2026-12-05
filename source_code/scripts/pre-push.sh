@@ -15,7 +15,16 @@ set -o pipefail  # A failing command upstream of a pipe (e.g. `cargo build | tee
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 WORKSPACE_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 GIT_DIR_PATH="$(git -C "$WORKSPACE_ROOT" rev-parse --absolute-git-dir)"
+GIT_ROOT="$(git -C "$WORKSPACE_ROOT" rev-parse --show-toplevel)"
 cd "$WORKSPACE_ROOT"
+
+# GitHub only reads .github/workflows at the repo root; a move under
+# source_code/ silently disables CI. Fail the push instead.
+if [ ! -f "$GIT_ROOT/.github/workflows/ci.yml" ]; then
+    echo "ERROR: .github/workflows/ci.yml is missing from the repository root." >&2
+    echo "       GitHub cannot run CI while the workflows live under source_code/." >&2
+    exit 1
+fi
 
 echo "Workspace: $WORKSPACE_ROOT"
 
