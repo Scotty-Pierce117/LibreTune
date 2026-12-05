@@ -1857,6 +1857,67 @@ impl Connection {
         Ok(data)
     }
 
+    /// Build the bare `r <can> <table> <offset> <length>` command.
+    ///
+    /// The native MS3 diagnostic loggers are tables `0xF0`–`0xF3`, not INI
+    /// pages, so they cannot go through [`Connection::read_memory`].
+    fn native_table_read_command(can_id: u8, table: u8, offset: u16, length: u16) -> Vec<u8> {
+        let mut command = Vec::with_capacity(7);
+        command.push(b'r');
+        command.push(can_id);
+        command.push(table);
+        command.extend_from_slice(&offset.to_be_bytes());
+        command.extend_from_slice(&length.to_be_bytes());
+        command
+    }
+
+    /// Read `length` bytes from an arbitrary table on `can_id`.
+    ///
+    /// This is the transport for the firmware-native MS3 diagnostic loggers
+    /// (`0xF0`–`0xF3`). They are not INI pages, so the page-identifier path in
+    /// [`Connection::read_memory`] cannot address them. On the modern protocol
+    /// the command is wrapped in the standard CRC envelope, which is what
+    /// TunerStudio sends: `00 07 72 00 F0 00 00 04 00` plus CRC32.
+    pub fn read_table(
+        &mut self,
+        can_id: u8,
+        table: u8,
+        offset: u16,
+        length: u16,
+    ) -> Result<Vec<u8>, ProtocolError> {
+        let command = Self::native_table_read_command(can_id, table, offset, length);
+
+        let data = if self.use_modern_protocol {
+            let response = match self.send_packet(Packet::new(command)) {
+                Ok(response) => response,
+                Err(error) => {
+                    // A failed exchange can leave a partial frame in the RX
+                    // buffer; clear it before the next command is framed.
+                    self.clear_rx_buffer();
+                    return Err(error);
+                }
+            };
+
+            strip_status_byte(
+                &response.payload,
+                length as usize,
+                &format!("Read table 0x{table:02X}"),
+            )?
+        } else {
+            self.send_raw_command_expecting(&command, Some(length as usize))?
+        };
+
+        if data.len() != length as usize {
+            return Err(ProtocolError::ProtocolError(format!(
+                "wrong-length read on table 0x{table:02X} offset {offset}: got {} of {} bytes",
+                data.len(),
+                length
+            )));
+        }
+
+        Ok(data)
+    }
+
     /// Read a full page from ECU, respecting blocking factor
     pub fn read_page(&mut self, page: u8) -> Result<Vec<u8>, ProtocolError> {
         let page_size = self
@@ -3485,6 +3546,22 @@ mod tests {
             .build_read_command("r%2i%2o%2c", conn.get_page_identifier(0), 0, 1024)
             .expect("builds");
         assert_eq!(cmd, vec![0x72, 0x00, 0x04, 0x00, 0x00, 0x04, 0x00]);
+    }
+
+    /// A native logger is a bare `r` on a table ID, not an INI page.
+    ///
+    /// Ground truth from TunerStudio 3.3.01 on MS3 1.6.2 (2026-12-05): a
+    /// Tooth (`0xF0`) read of 1024 bytes was the 13-byte frame below.
+    #[test]
+    fn native_logger_table_read_matches_the_captured_frame() {
+        let command = Connection::native_table_read_command(0, 0xF0, 0, 1024);
+        assert_eq!(command, vec![0x72, 0x00, 0xF0, 0x00, 0x00, 0x04, 0x00]);
+
+        let frame = Packet::new(command).to_bytes_ordered(EnvelopeOrder::BigEndian);
+        assert_eq!(
+            frame,
+            vec![0x00, 0x07, 0x72, 0x00, 0xF0, 0x00, 0x00, 0x04, 0x00, 0xCA, 0xC3, 0x8B, 0x25]
+        );
     }
 
     /// The little-endian lineage must keep the exact bytes it always sent:
