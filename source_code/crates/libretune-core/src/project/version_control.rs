@@ -325,7 +325,7 @@ datalogs/
         let refname = branch
             .get()
             .name()
-            .ok_or_else(|| GitError::from_str("Invalid branch reference"))?;
+            .map_err(|_| GitError::from_str("Invalid branch reference"))?;
 
         let obj = self.repo.revparse_single(refname)?;
         self.repo.checkout_tree(&obj, None)?;
@@ -372,7 +372,7 @@ datalogs/
     pub fn get_current_branch_name(&self) -> Option<String> {
         let head = self.repo.head().ok()?;
         if head.is_branch() {
-            head.shorthand().map(|s| s.to_string())
+            head.shorthand().ok().map(|s| s.to_string())
         } else {
             None
         }

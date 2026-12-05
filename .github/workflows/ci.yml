@@ -116,6 +116,12 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # The app type-checks gauge-core source directly (its sandbox uses
+      # `acorn`), so the frontend job needs that package's node_modules too.
+      - name: Install gauge-core dependencies
+        working-directory: source_code/packages/gauge-core
+        run: npm ci
+
       # `tauri build` (nightly/release only) rejects mismatched major.minor
       # versions between the tauri Rust crates and the @tauri-apps npm
       # packages. Catch the drift here, at PR time, instead (issue #345).
@@ -192,6 +198,10 @@ jobs:
     needs: [format, rust-linux, rust-windows, rust-macos, frontend, gauge-core, security-audit]
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    # No checkout in this job; stay in the runner's workspace root.
+    defaults:
+      run:
+        working-directory: .
     steps:
       - name: All required jobs passed
         run: |
