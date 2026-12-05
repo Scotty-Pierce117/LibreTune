@@ -64,6 +64,32 @@ _Avoid_: datalog condition, field condition
 The pass over a drive log that finds and locates lost-sync events, CEL faults, resets, AFR excursions, and sensor dropouts, with the rule that fired. It reports evidence; it does not propose tune changes.
 _Avoid_: diagnostics, log analysis (as names for this pass)
 
+## AutoTune
+
+**Fuel table**:
+A 3-D table whose cells are fuel quantity — a VE table or a per-cylinder fuel trim. AutoTune may change a **fuel table** from measured AFR; it may not change an ignition table, an **AFR target table**, or another role.
+_Avoid_: VE table (as a generic name), fuel map
+
+**AFR target table**:
+A 3-D table stating the desired AFR or lambda at each operating point. AutoTune reads it but never writes it.
+_Avoid_: AFR table (alone), target map
+
+**Live target**:
+The ECU's current AFR or lambda target for the operating point, read from a realtime channel rather than looked up in an **AFR target table**. It stays correct when target tables are switched or blended.
+_Avoid_: target channel, AFR target value
+
+**Table role**:
+The classification of a 3-D table as a **fuel table**, ignition table, **AFR target table**, warm-up enrichment, per-cylinder trim, or other. AutoTune may change only a **fuel table**.
+_Avoid_: table type, category
+
+**Fuel-table mode**:
+The tune's arrangement of fuel tables — single, switching, blended/combined, or dual table — which decides whether a **fuel table** can be attributed from the wideband.
+_Avoid_: table mode (alone)
+
+**Fuel table switching**:
+An MS3 mode that selects between fuel table families at runtime (VE1/VE3). Only the active table may be tuned, and only while it is active.
+_Avoid_: dual fuel (a separate mode), table blending
+
 ## Search
 
 **Command palette**:
