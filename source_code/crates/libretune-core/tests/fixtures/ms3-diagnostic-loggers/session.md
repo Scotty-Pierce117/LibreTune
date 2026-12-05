@@ -25,6 +25,7 @@ captured.
 | Tooth | `0xF0` | 11:41:11–11:41:22 | 12 (1 zero + 11 data) | 3,751 | `tooth/raw/` | `tooth/decoded/tooth-idle-01.csv` | layout verified; bit 4 Sync, bit 5 Trigger |
 | Composite | `0xF2` | 12:23:36–12:23:44 | 11 (1 zero + 10 data) | 3,410 | `composite/raw/` | `composite/decoded/composite-idle-01.csv` | layout verified; 20-bit time; Sync/Trigger/SecLevel positions verified; PriLevel unexercised |
 | Trigger | `0xF1` | 12:36:21–12:36:39 | 19 (1 zero + 18 data) | 6,138 slots / 486 events | `trigger/raw/` | `trigger/decoded/trigger-idle-01.csv` | layout verified; flag byte `0x00`; zero tail written as `0.0` |
+| Sync-error | `0xF3` | 12:57:54 | 1 | 0 (payload all zero) | `sync-error/raw/` | none — TS writes no CSV for empty data | **no-event capture; layout unverifiable** |
 
 The 0x1A reads at 11:43:25 and 11:43:33 are kept separately under
 `other/table-1a-2026-12-05/`; they are not part of the Tooth capture.
@@ -45,5 +46,8 @@ the Trigger capture ran ~18 s without a timeout.
 
 ## Next capture
 
-Sync-error (`0xF3`), with the matching comm-debug segment. It needs either a
-safe induced sync loss or a documented no-event capture.
+Sync-error (`0xF3`) needs a capture containing an actual sync-loss event to
+verify its layout. The 2026-12-05 12:57:54 attempt is a documented no-event
+capture: the `0xF3` payload was all zero and TS wrote no CSV. Induce a sync
+loss only if it is safe and explicitly agreed; otherwise #48 closes with this
+logger recorded as unverifiable.

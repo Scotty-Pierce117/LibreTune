@@ -9,7 +9,7 @@ assume it shares this layout until its fixture says so.
 | `0xF0` | Tooth | `tooth/` | verified |
 | `0xF1` | Trigger | `trigger/` | verified; flag byte `0x00`; buffer partially filled |
 | `0xF2` | Composite | `composite/` | verified |
-| `0xF3` | Sync-error | — | pending |
+| `0xF3` | Sync-error | `sync-error/` | **unverified**: no-event capture only (all-zero payload, no CSV) |
 
 ## Buffer
 
@@ -107,4 +107,7 @@ observed and not decoded.
 - Sync-loss semantics: no sync loss was induced; Sync was 1 throughout.
 - The 4-byte trailer and the 3-byte status read.
 - Trigger flag semantics: `0xF1` returned flag byte `0x00` throughout.
-- Sync-error (`0xF3`) layout.
+- Sync-error (`0xF3`) layout: the only capture so far is a no-event (all-zero
+  payload) capture; do not assume the shared layout.
+- The 4-byte trailer: deterministic (zero payload → `0E 3B 57 ED`) but no
+  standard CRC32 variant matched; treated as opaque.
