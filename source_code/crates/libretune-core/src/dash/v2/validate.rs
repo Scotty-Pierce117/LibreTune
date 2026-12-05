@@ -188,7 +188,11 @@ pub fn validate_gauge(g: &GaugeFile) -> ValidationReport {
     // guard, pinned the frame loop at full rate for nothing.
     if g.renderer.source.is_none()
         && g.renderer.id != "led"
-        && g.motion.blink.as_ref().and_then(|b| b.enabled).unwrap_or(false)
+        && g.motion
+            .blink
+            .as_ref()
+            .and_then(|b| b.enabled)
+            .unwrap_or(false)
     {
         r.warning(
             "motion.blink.enabled",
@@ -230,8 +234,7 @@ pub fn validate_gauge(g: &GaugeFile) -> ValidationReport {
                 }
             }
         }
-        if lamp.text_only.unwrap_or(false)
-            && (lamp.on_image.is_some() || lamp.off_image.is_some())
+        if lamp.text_only.unwrap_or(false) && (lamp.on_image.is_some() || lamp.off_image.is_some())
         {
             r.warning(
                 "style.lamp.text_only",
@@ -244,9 +247,7 @@ pub fn validate_gauge(g: &GaugeFile) -> ValidationReport {
                 "a text lamp draws its name, and the name is empty — nothing is rendered",
             );
         }
-        if !lamp.text_only.unwrap_or(false)
-            && lamp.on_image.is_some() != lamp.off_image.is_some()
-        {
+        if !lamp.text_only.unwrap_or(false) && lamp.on_image.is_some() != lamp.off_image.is_some() {
             r.warning(
                 "style.lamp",
                 "on_image and off_image should be set together — the missing state \
@@ -402,15 +403,15 @@ fn validate_on_when(r: &mut ValidationReport, data: &GaugeData) {
     match rule.value {
         Some(v) => {
             if !v.is_finite() {
-                r.error(
-                    "data.on_when.value",
-                    format!("{v} is not a finite number"),
-                );
+                r.error("data.on_when.value", format!("{v} is not a finite number"));
             }
             if !needs_value {
                 r.warning(
                     "data.on_when.value",
-                    format!("ignored by op \"{}\" — truthy only tests for non-zero", op_id(rule.op)),
+                    format!(
+                        "ignored by op \"{}\" — truthy only tests for non-zero",
+                        op_id(rule.op)
+                    ),
                 );
             }
         }
@@ -788,11 +789,7 @@ fn validate_svg(r: &mut ValidationReport, path: &str, bytes: &[u8]) {
     for attribute in svg_attributes(&lower) {
         // Namespace prefixes (`xlink:href`, `ev:onload`) do not change what
         // the attribute means.
-        let name = attribute
-            .name
-            .rsplit(':')
-            .next()
-            .unwrap_or(attribute.name);
+        let name = attribute.name.rsplit(':').next().unwrap_or(attribute.name);
         if is_event_attribute(name) {
             r.error(
                 &format!("{path}.data"),
@@ -1137,10 +1134,7 @@ mod tests {
         g.name = "OIL".into();
         g.renderer.id = "led".into();
         g.renderer.api = None;
-        g.data.range = Range {
-            min: 0.0,
-            max: 1.0,
-        };
+        g.data.range = Range { min: 0.0, max: 1.0 };
         g.data.warn = None;
         g.data.crit = None;
         g.data.on_when = Some(OnWhen {
@@ -1236,9 +1230,7 @@ mod tests {
             r.errors
         );
         assert!(
-            r.warnings
-                .iter()
-                .any(|f| f.path == "style.lamp.text_only"),
+            r.warnings.iter().any(|f| f.path == "style.lamp.text_only"),
             "{:?}",
             r.warnings
         );
@@ -1257,9 +1249,7 @@ mod tests {
         // The empty name is already an error of its own; the warning explains
         // the consequence for the lamp, which the name error does not.
         assert!(
-            r.warnings
-                .iter()
-                .any(|f| f.path == "style.lamp.text_only"),
+            r.warnings.iter().any(|f| f.path == "style.lamp.text_only"),
             "{:?}",
             r.warnings
         );
@@ -1271,14 +1261,8 @@ mod tests {
         g.style.lamp.as_mut().unwrap().glow = Some(1.5);
         g.style.lamp.as_mut().unwrap().off_dim = Some(-0.1);
         let r = validate_gauge(&g);
-        assert!(r
-            .errors
-            .iter()
-            .any(|f| f.path == "style.lamp.glow"));
-        assert!(r
-            .errors
-            .iter()
-            .any(|f| f.path == "style.lamp.off_dim"));
+        assert!(r.errors.iter().any(|f| f.path == "style.lamp.glow"));
+        assert!(r.errors.iter().any(|f| f.path == "style.lamp.off_dim"));
     }
 
     #[test]
@@ -1384,9 +1368,7 @@ mod tests {
         });
         let r = validate_gauge(&g);
         assert!(
-            r.warnings
-                .iter()
-                .any(|f| f.path == "motion.blink.enabled"),
+            r.warnings.iter().any(|f| f.path == "motion.blink.enabled"),
             "{:?}",
             r.warnings
         );
@@ -1413,9 +1395,7 @@ mod tests {
         });
         let r = validate_gauge(&g);
         assert!(
-            r.errors
-                .iter()
-                .any(|f| f.path == "style.needle.image"),
+            r.errors.iter().any(|f| f.path == "style.needle.image"),
             "{:?}",
             r.errors
         );
@@ -1445,8 +1425,7 @@ mod tests {
             r#"<svg><use href="JAVASCRIPT:alert(1)"/></svg>"#,
         ] {
             let mut g = lamp_gauge();
-            g.assets.images[0].data =
-                base64::engine::general_purpose::STANDARD.encode(payload);
+            g.assets.images[0].data = base64::engine::general_purpose::STANDARD.encode(payload);
             g.assets.images[0].kind = ImageKind::Svg;
             let r = validate_gauge(&g);
             assert!(
@@ -1495,8 +1474,8 @@ mod tests {
         use base64::Engine as _;
         let mut g = lamp_gauge();
         g.assets.images[0].kind = ImageKind::Png;
-        g.assets.images[0].data = base64::engine::general_purpose::STANDARD
-            .encode(vec![0u8; MAX_IMAGE_BYTES + 1]);
+        g.assets.images[0].data =
+            base64::engine::general_purpose::STANDARD.encode(vec![0u8; MAX_IMAGE_BYTES + 1]);
         let r = validate_gauge(&g);
         assert!(
             r.errors
@@ -1508,21 +1487,20 @@ mod tests {
 
         let mut g = lamp_gauge();
         g.assets.images[0].kind = ImageKind::Png;
-        g.assets.images[0].data = base64::engine::general_purpose::STANDARD
-            .encode(vec![0u8; IMAGE_WARN_BYTES + 1]);
+        g.assets.images[0].data =
+            base64::engine::general_purpose::STANDARD.encode(vec![0u8; IMAGE_WARN_BYTES + 1]);
         let r = validate_gauge(&g);
         assert!(r.is_ok());
         assert!(
-            r.warnings
-                .iter()
-                .any(|f| f.path == "assets.images[0].data"),
+            r.warnings.iter().any(|f| f.path == "assets.images[0].data"),
             "{:?}",
             r.warnings
         );
     }
 
     #[test]
-    fn reversed_range_is_an_error_with_path() {        let mut g = valid_gauge();
+    fn reversed_range_is_an_error_with_path() {
+        let mut g = valid_gauge();
         g.data.range = Range {
             min: 100.0,
             max: 0.0,

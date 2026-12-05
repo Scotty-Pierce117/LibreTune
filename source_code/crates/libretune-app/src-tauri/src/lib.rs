@@ -114,8 +114,8 @@ use commands::load_pages::load_all_pages;
 use commands::load_tune::load_tune;
 use commands::lt_files::{
     lt_defaults, lt_delete_file, lt_library, lt_list_files, lt_new_id, lt_read_image_asset,
-    lt_read_text_file, lt_write_text_file,
-    ltdash_read, ltdash_validate, ltdash_write, ltgauge_read, ltgauge_validate, ltgauge_write,
+    lt_read_text_file, lt_write_text_file, ltdash_read, ltdash_validate, ltdash_write,
+    ltgauge_read, ltgauge_validate, ltgauge_write,
 };
 use commands::lua::run_lua_script;
 use commands::math_channels::{
