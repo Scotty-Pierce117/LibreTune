@@ -131,8 +131,14 @@ export function TabBar({
     }
     let unMoved: (() => void) | undefined;
     let unResized: (() => void) | undefined;
-    void win.onMoved(publish).then((u) => { unMoved = u; }).catch(() => {});
-    void win.onResized(publish).then((u) => { unResized = u; }).catch(() => {});
+    // Older webviews / test doubles may not expose these window events; the
+    // strip still publishes once and tracks size via the ResizeObserver.
+    if (typeof win.onMoved === 'function') {
+      void win.onMoved(publish).then((u) => { unMoved = u; }).catch(() => {});
+    }
+    if (typeof win.onResized === 'function') {
+      void win.onResized(publish).then((u) => { unResized = u; }).catch(() => {});
+    }
     return () => {
       observer?.disconnect();
       unMoved?.();
@@ -199,7 +205,7 @@ export function TabBar({
     ghost.style.top = '-1000px';
     document.body.appendChild(ghost);
     e.dataTransfer.setDragImage(ghost, 0, 0);
-    setTimeout(() => document.body.removeChild(ghost), 0);
+    setTimeout(() => ghost.remove(), 0);
   }, []);
 
   const handleDrag = useCallback((e: DragEvent) => {

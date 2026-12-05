@@ -37,8 +37,8 @@ These ECUs use compatible INI format and should work:
 
 ### MegaSquirt
 - **MS2**: Basic compatibility
-- **MS3**: Basic compatibility
-- **MS3 Pro**: Basic compatibility
+- **MS3**: MS3 1.6.2 reads, table writes and burns verified on hardware (2026-12-04); advanced features still partial
+- **MS3 Pro**: Same MS3 path — verified on an MS3Pro PnP running `MS3 Format 0601.16P`
 
 **Note**: Some advanced MS features may not be fully supported.
 

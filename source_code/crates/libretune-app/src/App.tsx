@@ -142,6 +142,11 @@ interface SerialPortEntry {
 async function fetchSerialPorts(): Promise<{ names: string[]; details: Record<string, PortDetail> }> {
   try {
     const entries = await invoke<SerialPortEntry[]>("get_serial_ports_detailed");
+    // A backend that predates the detailed command resolves to nothing; treat
+    // that as a failed query so the name-only fallback below runs.
+    if (!Array.isArray(entries)) {
+      throw new Error("get_serial_ports_detailed returned no port list");
+    }
     const details: Record<string, PortDetail> = {};
     for (const e of entries) {
       details[e.name] = { kind: e.kind, manufacturer: e.manufacturer, product: e.product };
@@ -149,7 +154,7 @@ async function fetchSerialPorts(): Promise<{ names: string[]; details: Record<st
     return { names: entries.map((e) => e.name), details };
   } catch {
     const names = await invoke<string[]>("get_serial_ports");
-    return { names, details: {} };
+    return { names: Array.isArray(names) ? names : [], details: {} };
   }
 }
 
@@ -797,7 +802,7 @@ function AppContent() {
       // Load settings
       let settings: any = {};
       try {
-        settings = await invoke("get_settings");
+        settings = (await invoke("get_settings")) ?? {};
         if (settings.units_system) setUnitsSystem(settings.units_system as 'metric' | 'imperial');
         if (settings.auto_burn_on_close !== undefined) setAutoBurnOnClose(settings.auto_burn_on_close);
         if (settings.confirm_burn !== undefined) setBurnConfirm(!!settings.confirm_burn);
@@ -854,7 +859,7 @@ function AppContent() {
       }
       
       // Check if there's already a project open (backend memory)
-      let project = await invoke<CurrentProject | null>("get_current_project");
+      let project = (await invoke<CurrentProject | null>("get_current_project")) ?? null;
 
       // If no project in memory, try restoring last opened project from settings
       if (!project && settings.last_project_path) {
