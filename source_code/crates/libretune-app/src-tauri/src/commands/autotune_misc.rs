@@ -461,6 +461,12 @@ pub async fn burn_autotune_recommendations(
     state: tauri::State<'_, AppState>,
     table_name: String,
 ) -> Result<(), String> {
+    // Applying recommendations is exempt from the engine-off guard because it
+    // writes RAM while the engine runs by design. The burn that persists them
+    // is not: it is a flash erase/program cycle, so it keeps the same
+    // engine-off constraint as every other burn.
+    crate::commands::engine_guard::require_engine_stopped(&state).await?;
+
     let session_signature = state
         .autotune_config
         .lock()
