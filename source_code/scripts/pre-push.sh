@@ -3,19 +3,21 @@
 # pre-push.sh - Local CI checks before pushing to GitHub
 # Mirrors the GitHub Actions CI workflow to catch failures before they reach CI
 #
-# Usage: ./scripts/pre-push.sh
-# Or install as Git hook: ./scripts/pre-push.sh --install-hook
+# Usage (from the repo root): ./source_code/scripts/pre-push.sh
+# Or install as Git hook: ./source_code/scripts/pre-push.sh --install-hook
 
 set -e  # Exit on first error
 set -o pipefail  # A failing command upstream of a pipe (e.g. `cargo build | tee log`)
                  # must fail the pipeline, not be masked by tee/tail's own success
 
-# Ensure we're in the repository root
+# The Cargo workspace lives under source_code/; run its commands there. The
+# Git hooks live in the repository root's .git directory.
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
-cd "$REPO_ROOT"
+WORKSPACE_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+GIT_DIR_PATH="$(git -C "$WORKSPACE_ROOT" rev-parse --absolute-git-dir)"
+cd "$WORKSPACE_ROOT"
 
-echo "Working directory: $REPO_ROOT"
+echo "Workspace: $WORKSPACE_ROOT"
 
 # Colors for output
 RED='\033[0;31m'
@@ -48,13 +50,15 @@ print_warning() {
 
 # Install as Git pre-push hook
 if [[ "$1" == "--install-hook" ]]; then
-    HOOK_PATH=".git/hooks/pre-push"
+    HOOK_DIR="$GIT_DIR_PATH/hooks"
+    mkdir -p "$HOOK_DIR"
+    HOOK_PATH="$HOOK_DIR/pre-push"
     cat > "$HOOK_PATH" << 'EOF'
 #!/usr/bin/env bash
 # Auto-installed pre-push hook - runs local CI checks before pushing
 
 echo "Running pre-push checks..."
-./scripts/pre-push.sh
+./source_code/scripts/pre-push.sh
 
 if [ $? -ne 0 ]; then
     echo ""

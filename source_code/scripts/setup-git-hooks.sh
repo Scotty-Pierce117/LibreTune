@@ -3,8 +3,8 @@
 # One-time setup: point Git at the repo's shared hooks (.githooks/) so the
 # pre-commit rustfmt check runs on every commit.
 #
-# Usage (from repo root):
-#   ./scripts/setup-git-hooks.sh
+# Usage (from repo root, where .githooks/ lives):
+#   ./source_code/scripts/setup-git-hooks.sh
 
 set -euo pipefail
 

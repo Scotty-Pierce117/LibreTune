@@ -14,6 +14,13 @@ env:
   CARGO_TERM_COLOR: always
   CARGO_INCREMENTAL: "0"
 
+# The Rust workspace, frontend and gauge engine all live under source_code/.
+# Run steps default there; paths consumed by actions (cache, artifacts, job
+# working-directory) are prefixed explicitly below.
+defaults:
+  run:
+    working-directory: source_code
+
 jobs:
   format:
     name: Format
@@ -95,7 +102,7 @@ jobs:
     timeout-minutes: 15
     defaults:
       run:
-        working-directory: crates/libretune-app
+        working-directory: source_code/crates/libretune-app
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -104,7 +111,7 @@ jobs:
         with:
           node-version: "24"
           cache: npm
-          cache-dependency-path: crates/libretune-app/package-lock.json
+          cache-dependency-path: source_code/crates/libretune-app/package-lock.json
 
       - name: Install dependencies
         run: npm ci
@@ -133,7 +140,7 @@ jobs:
     timeout-minutes: 10
     defaults:
       run:
-        working-directory: packages/gauge-core
+        working-directory: source_code/packages/gauge-core
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -142,7 +149,7 @@ jobs:
         with:
           node-version: "24"
           cache: npm
-          cache-dependency-path: packages/gauge-core/package-lock.json
+          cache-dependency-path: source_code/packages/gauge-core/package-lock.json
 
       - name: Install dependencies
         run: npm ci

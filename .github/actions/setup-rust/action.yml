@@ -25,5 +25,7 @@ runs:
       with:
         shared-key: ${{ inputs.cache_key }}
         cache-targets: "true"
+        # The Cargo workspace lives under source_code/ now.
+        workspaces: source_code
         # Key includes Cargo.lock + workspace fingerprint; safe incremental reuse
         # within the same lockfile revision (unlike hashing target/ on lock alone).

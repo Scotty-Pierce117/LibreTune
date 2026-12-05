@@ -6,8 +6,8 @@
 # the AppDir is the minimum glibc a user's distro must have. This catches
 # the build runner silently moving to a newer Ubuntu.
 #
-# Usage: scripts/check-appimage-glibc.sh <max-glibc-version> [AppImage]
-#   e.g. scripts/check-appimage-glibc.sh 2.35
+# Usage (from the repo root): source_code/scripts/check-appimage-glibc.sh <max-glibc-version> [AppImage]
+#   e.g. source_code/scripts/check-appimage-glibc.sh 2.35
 
 set -euo pipefail
 
@@ -15,7 +15,12 @@ MAX="${1:?usage: $0 <max-glibc-version> [AppImage]}"
 APPIMAGE="${2:-}"
 
 if [ -z "$APPIMAGE" ]; then
-  ROOT="${GITHUB_WORKSPACE:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
+  # In CI GITHUB_WORKSPACE is the repo root; the workspace is under source_code/.
+  if [ -n "${GITHUB_WORKSPACE:-}" ]; then
+    ROOT="$GITHUB_WORKSPACE/source_code"
+  else
+    ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+  fi
   APPIMAGE=$(find "$ROOT/target" "$ROOT/crates/libretune-app/src-tauri/target" \
     -path '*/bundle/appimage/*.AppImage' -type f 2>/dev/null | head -n1 || true)
 fi

@@ -7,7 +7,7 @@ REM  LibreTune in development mode with hot reload. The first run compiles the
 REM  whole Rust workspace and takes several minutes; later runs start in
 REM  seconds because only changed code is rebuilt.
 REM
-REM  Requirements (see README.md / CONTRIBUTING.md):
+REM  Requirements (see ..\README.md / ..\CONTRIBUTING.md):
 REM    - Node.js 20+
 REM    - Rust stable (rustup) with the MSVC toolchain
 REM    - Visual Studio Build Tools (C++ workload) + WebView2 runtime
