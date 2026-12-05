@@ -10,9 +10,21 @@ unverified.
 ## Capture conditions
 
 - ECU: MS3Pro PnP, `MS3 Format 0601.16P`, firmware 1.6.2
-- Vehicle: 2005 Mazda Miata
+- Vehicle: 2005 Mazda Miata, 36-2 crank wheel (34 crank teeth/rev)
 - Port: COM6 @ 115200
 - Session: read-only; no tune writes, burns or firmware flashing
+
+## Status
+
+| Logger | Table | Fixture | Verdict |
+|---|---|---|---|
+| Tooth | `0xF0` | `tooth/` | layout verified; Sync/Trigger flags verified |
+| Composite | `0xF2` | `composite/` | layout verified; 20-bit time and Sync/Trigger/SecLevel verified; PriLevel unexercised |
+| Trigger | `0xF1` | — | pending capture |
+| Sync-error | `0xF3` | — | pending capture |
+
+Shared record geometry and flag positions: [`layout.md`](layout.md).
+Capture metadata: [`session.md`](session.md).
 
 ## Layout
 

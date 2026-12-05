@@ -8,7 +8,7 @@ Read-only session: no tune writes, burns or firmware flashing.
 |---|---|
 | ECU | MS3Pro PnP, `MS3 Format 0601.16P`, firmware 1.6.2 |
 | Firmware banner | `MS3 1.6.2 release      20251203 11:52GMT (c) JSM/KC *******` |
-| Vehicle | 2005 Mazda Miata, 36-1 crank wheel |
+| Vehicle | 2005 Mazda Miata, 36-2 crank wheel (34 crank teeth/rev) |
 | Port | COM6 @ 115200 |
 | TunerStudio | 3.3.01 (JRE 1.8.0_382, Windows 11) |
 | TS install | `C:\Program Files (x86)\EFIAnalytics\TunerStudioMS` |
@@ -22,7 +22,8 @@ captured.
 
 | Logger | Table | Capture window | Reads | Records | Raw | Decoded | Verdict |
 |---|---|---|---|---|---|---|---|
-| Tooth | `0xF0` | 11:41:11–11:41:22 | 12 (1 zero + 11 data) | 3,751 | `tooth/raw/` | `tooth/decoded/tooth-idle-01.csv` | layout verified; flag semantics provisional |
+| Tooth | `0xF0` | 11:41:11–11:41:22 | 12 (1 zero + 11 data) | 3,751 | `tooth/raw/` | `tooth/decoded/tooth-idle-01.csv` | layout verified; bit 4 Sync, bit 5 Trigger |
+| Composite | `0xF2` | 12:23:36–12:23:44 | 11 (1 zero + 10 data) | 3,410 | `composite/raw/` | `composite/decoded/composite-idle-01.csv` | layout verified; 20-bit time; Sync/Trigger/SecLevel positions verified; PriLevel unexercised |
 
 The 0x1A reads at 11:43:25 and 11:43:33 are kept separately under
 `other/table-1a-2026-12-05/`; they are not part of the Tooth capture.
@@ -33,8 +34,13 @@ TunerStudio itself saved `CurrentTune.msq` at 11:41:12 and again on close at
 11:51:33 (normal TS autosave). No write, burn or flash was issued by
 LibreTune or the capture tooling.
 
+The Composite capture confirmed the shared status byte: bit 4 Sync, bit 5
+Trigger, bit 6 PriLevel (never set), bit 7 SecLevel. Bits 0–3 are the high
+nibble of a 20-bit microsecond time; the first record of each Composite
+buffer is a boundary marker that uses it.
+
 ## Next captures
 
-Trigger, Composite and Sync-error, one at a time, with the matching
-comm-debug segment. The Composite capture is the one that should confirm
-the Tooth flag bit assignment (sync vs cam/secondary).
+Trigger and Sync-error, one at a time, with the matching comm-debug segment.
+Sync-error needs either a safe induced sync loss or a documented no-event
+capture.

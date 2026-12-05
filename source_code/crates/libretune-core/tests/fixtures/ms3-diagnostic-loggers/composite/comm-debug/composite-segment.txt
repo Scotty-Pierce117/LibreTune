@@ -1,0 +1,2641 @@
+# TunerStudio comm-debug segment: MS3 composite logger (table 0xF2)
+# Source: C:\Users\SPTuner\Documents\TunerStudioProjects\TunerStudioAppDebug.txt
+# Extracted lines 51368-54002 (1-based), capture 2026-12-05 12:23:36-12:23:45.
+# Request: 00 07 72 00 F2 00 00 04 00 <crc32> (CRC-framed r, CAN 0, table 0xF2, offset 0, 1024 bytes).
+# Each 1028-byte READ is 1024 payload bytes + a 4-byte trailer whose algorithm is not yet identified.
+
+12/5/26 12:23:36 PM :Time: 0:35.795: SENT 13 bytes, 13 bytes
+x00 x07 x72 x00 xF2 x00 x00 x04 x00 xB0 x03 xD8 x45                   ..r.........E
+
+12/5/26 12:23:36 PM :Time: 0:35.959: READ 3 bytes, 3 bytes
+x04 x01 x00                                                           ...
+
+12/5/26 12:23:36 PM :Debug: Time:35.962s. All processing complete for RawWrite
+12/5/26 12:23:36 PM :Debug: Time:35.962s. Processing Complete: RawWrite
+12/5/26 12:23:36 PM :Debug: Time:35.962s. Processing Instruction: Write Chunk, Page: 16
+12/5/26 12:23:36 PM :Time: 0:35.959: READ 1028 bytes, 1028 bytes
+x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00       ................
+x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00       ................
+x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00       ................
+x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00       ................
+x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00       ................
+x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00       ................
+x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00       ................
+x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00       ................
+x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00       ................
+x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00       ................
+x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00       ................
+x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00       ................
+x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00       ................
+x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00       ................
+x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00       ................
+x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00       ................
+x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00       ................
+x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00       ................
+x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00       ................
+x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00       ................
+x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00       ................
+x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00       ................
+x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00       ................
+x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00       ................
+x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00       ................
+x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00       ................
+x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00       ................
+x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00       ................
+x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00       ................
+x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00       ................
+x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00       ................
+x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00       ................
+x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00       ................
+x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00       ................
+x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00       ................
+x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00       ................
+x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00       ................
+x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00       ................
+x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00       ................
+x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00       ................
+x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00       ................
+x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00       ................
+x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00       ................
+x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00       ................
+x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00       ................
+x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00       ................
+x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00       ................
+x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00       ................
+x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00       ................
+x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00       ................
+x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00       ................
+x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00       ................
+x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00       ................
+x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00       ................
+x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00       ................
+x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00       ................
+x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00       ................
+x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00       ................
+x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00       ................
+x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00       ................
+x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00       ................
+x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00       ................
+x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00       ................
+x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00       ................
+x0E x3B x57 xED                                                       .;W.
+
+12/5/26 12:23:36 PM :Time: 0:36.000: SENT 525 bytes, 525 bytes
+x02 x07 x77 x00 x1A x00 x00 x02 x00 x40 x00 x40 x02 x40 x06 x40       ..w......@.@.@.@
+x08 x20 x0B x20 x0C x40 x10 x40 x12 x40 x14 x40 x16 x40 x18 x40       .....@.@.@.@.@.@
+x1A x40 x28 x40 x2A x40 x30 x40 x32 x40 x36 x40 x42 x20 x46 x20       .@(@*@0@2@6@B.F.
+x4E x20 x4F x20 x50 x20 x52 x20 x53 x20 x56 x20 x57 x20 x5E x40       N.O.P.R.S.V.W.^@
+x68 x40 x6A x40 x6C x20 x8B x20 xE8 x20 xFC x41 x2C x41 x2E x21       h@j@l......A,A.!
+x4A x21 x4B x41 x50 x21 x5F x21 xBF x21 xE7 x21 xFC x00 x00 x00       J!KAP!_!.!.!....
+x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00       ................
+x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00       ................
+x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00       ................
+x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00       ................
+x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00       ................
+x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00       ................
+x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00       ................
+x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00       ................
+x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00       ................
+x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00       ................
+x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00       ................
+x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00       ................
+x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00       ................
+x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00       ................
+x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00       ................
+x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00       ................
+x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00       ................
+x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00       ................
+x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00       ................
+x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00       ................
+x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00       ................
+x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00       ................
+x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00       ................
+x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00       ................
+x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00       ................
+x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00 x00       ................
+x00 x00 x00 x00 x00 x00 x00 x00 x00 x7F x21 x67 xCE                   ..........!g.
+
+12/5/26 12:23:36 PM :Time: 0:36.008: READ 3 bytes, 3 bytes
+x00 x01 x00                                                           ...
+
+12/5/26 12:23:36 PM :Time: 0:36.009: READ 4 bytes, 4 bytes
+xD2 x02 xEF x8D                                                       ....
+
+12/5/26 12:23:36 PM :Debug: Time:36.012s. Processing Complete: Write Chunk
+12/5/26 12:23:36 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:36 PM :Time: 0:36.010: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:36 PM :Time: 0:36.012: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:36 PM :Debug: time to read scattered outpc: 8 ms.
+12/5/26 12:23:36 PM :Time: 0:36.018: READ 68 bytes, 68 bytes
+x00 x1B x08 x01 x03 x7D x00 x92 x09 x8A x03 xF3 x01 x6D x02 xB0       .....}.......m..
+x05 x8C x00 x01 x00 x91 x00 x67 x00 x00 x00 x68 x02 x6F x00 x42       .......g...h.o.B
+x01 x6D x6B x88 x80 x00 x20 x00 x00 x00 x00 x02 x28 x04 x6B x00       .mk.........(.k.
+x00 x00 x00 x86 x03 xB6 x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+xFC x32 xB5 x9C                                                       .2..
+
+12/5/26 12:23:36 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:36 PM :Time: 0:36.019: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:36 PM :Time: 0:36.021: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:36 PM :Time: 0:36.027: READ 68 bytes, 68 bytes
+x00 x1B x08 x01 x03 x7D x00 x92 x09 x8A x03 xF3 x01 x6D x02 xB0       .....}.......m..
+x05 x8C x00 x01 x00 x91 x00 x67 x00 x00 x00 x68 x02 x6F x00 x42       .......g...h.o.B
+x01 x6D x6B x88 x80 x00 x20 x00 x00 x00 x00 x02 x2F x04 x6B x00       .mk........./.k.
+x00 x00 x00 x86 x03 xB6 x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+x1D x76 x13 x0F                                                       .v..
+
+12/5/26 12:23:36 PM :Debug: time to read scattered outpc: 8 ms.
+12/5/26 12:23:36 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:36 PM :Time: 0:36.086: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:36 PM :Time: 0:36.088: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:36 PM :Debug: time to read scattered outpc: 8 ms.
+12/5/26 12:23:36 PM :Time: 0:36.094: READ 68 bytes, 68 bytes
+x00 x1B x08 x01 x03 x7C x00 x93 x09 x8A x03 xF3 x01 x6D x02 xB0       .....|.......m..
+x05 x8C x00 x01 x00 x91 x00 x67 x00 x00 x00 x68 x02 x6F x00 x43       .......g...h.o.C
+x01 x6D x6B x88 x80 x00 x20 x00 x00 x00 x00 x02 x2E x04 x6B x00       .mk...........k.
+x00 x00 x00 x86 x03 xB6 x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+x3F x05 x6F x2F                                                       ?.o/
+
+12/5/26 12:23:36 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:36 PM :Time: 0:36.153: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:36 PM :Time: 0:36.155: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:36 PM :Debug: time to read scattered outpc: 8 ms.
+12/5/26 12:23:36 PM :Time: 0:36.161: READ 68 bytes, 68 bytes
+x00 x1B x08 x01 x03 x7E x00 x92 x09 x8A x03 xF3 x01 x6D x02 xB0       .....~.......m..
+x05 x90 x00 x01 x00 x91 x00 x67 x00 x00 x00 x68 x02 x6F x00 x43       .......g...h.o.C
+x01 x6D x6B x88 x80 x00 x20 x00 x00 x00 x00 x02 x2D x04 x6A x00       .mk.........-.j.
+x00 x00 x00 x87 x03 xB6 x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+xCA xC0 x41 x6D                                                       ..Am
+
+12/5/26 12:23:36 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:36 PM :Time: 0:36.220: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:36 PM :Time: 0:36.222: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:36 PM :Debug: time to read scattered outpc: 8 ms.
+12/5/26 12:23:36 PM :Time: 0:36.228: READ 68 bytes, 68 bytes
+x00 x1B x08 x01 x03 x7D x00 x91 x09 x8A x03 xF3 x01 x6D x02 xB0       .....}.......m..
+x05 x90 x00 x01 x00 x91 x00 x67 x00 x00 x00 x68 x02 x6F x00 x43       .......g...h.o.C
+x01 x6D x6B x88 x80 x00 x20 x00 x00 x00 x00 x02 x2E x04 x6B x00       .mk...........k.
+x00 x00 x00 x87 x03 xB6 x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+x18 x10 xC2 xF9                                                       ....
+
+12/5/26 12:23:37 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:37 PM :Time: 0:36.286: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:37 PM :Time: 0:36.288: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:37 PM :Debug: time to read scattered outpc: 8 ms.
+12/5/26 12:23:37 PM :Time: 0:36.294: READ 68 bytes, 68 bytes
+x00 x1B x08 x01 x03 x75 x00 x98 x09 x8A x03 xF3 x01 x6D x02 xB0       .....u.......m..
+x05 x90 x00 x01 x00 x91 x00 x67 x00 x00 x00 x68 x02 x6E x00 x43       .......g...h.n.C
+x01 x6D x6B x88 x80 x00 x20 x00 x00 x00 x00 x02 x2B x04 x6B x00       .mk.........+.k.
+x00 x00 x00 x87 x03 xB6 x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+xDD x7A x67 x60                                                       .zg`
+
+12/5/26 12:23:37 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:37 PM :Time: 0:36.353: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:37 PM :Time: 0:36.355: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:37 PM :Debug: time to read scattered outpc: 8 ms.
+12/5/26 12:23:37 PM :Time: 0:36.361: READ 68 bytes, 68 bytes
+x00 x1B x07 xFE x03 x75 x00 x98 x09 x8A x03 xF3 x01 x6D x02 xB0       .....u.......m..
+x05 x90 x00 x01 x00 x91 x00 x67 x00 x00 x00 x68 x02 x6E x00 x43       .......g...h.n.C
+x01 x6D x6B x88 x80 x00 x20 x00 x00 x00 x00 x02 x2F x04 x6B x00       .mk........./.k.
+x00 x00 x00 x87 x03 xB6 x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+x4C x64 x8D x03                                                       Ld..
+
+12/5/26 12:23:37 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:37 PM :Time: 0:36.419: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:37 PM :Time: 0:36.421: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:37 PM :Debug: time to read scattered outpc: 8 ms.
+12/5/26 12:23:37 PM :Time: 0:36.427: READ 68 bytes, 68 bytes
+x00 x1B x07 xFE x03 x78 x00 x95 x09 x8A x03 xF3 x01 x6D x02 xB0       .....x.......m..
+x05 x90 x00 x01 x00 x91 x00 x67 x00 x00 x00 x68 x02 x6E x00 x43       .......g...h.n.C
+x01 x6D x6B x88 x80 x00 x20 x00 x00 x00 x00 x02 x28 x04 x6C x00       .mk.........(.l.
+x00 x00 x00 x88 x03 xB6 x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+x3F xA6 xCB x6B                                                       ?..k
+
+12/5/26 12:23:37 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:37 PM :Time: 0:36.486: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:37 PM :Time: 0:36.488: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:37 PM :Debug: time to read scattered outpc: 8 ms.
+12/5/26 12:23:37 PM :Time: 0:36.494: READ 68 bytes, 68 bytes
+x00 x1B x07 xFE x03 x79 x00 x94 x09 x8A x03 xF3 x01 x6D x02 xB0       .....y.......m..
+x05 x90 x00 x01 x00 x91 x00 x67 x00 x00 x00 x68 x02 x6E x00 x43       .......g...h.n.C
+x01 x6D x6B x88 x80 x00 x20 x00 x00 x00 x00 x02 x2E x04 x6B x00       .mk...........k.
+x00 x00 x00 x88 x03 xB6 x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+x2B x4D x8B x4F                                                       +M.O
+
+12/5/26 12:23:37 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:37 PM :Time: 0:36.553: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:37 PM :Time: 0:36.555: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:37 PM :Debug: time to read scattered outpc: 8 ms.
+12/5/26 12:23:37 PM :Time: 0:36.561: READ 68 bytes, 68 bytes
+x00 x1B x07 xFE x03 x79 x00 x94 x09 x8A x03 xF3 x01 x6D x02 xB0       .....y.......m..
+x05 x90 x00 x01 x00 x91 x00 x67 x00 x00 x00 x68 x02 x6E x00 x43       .......g...h.n.C
+x01 x6D x6B x88 x80 x02 x20 x00 x00 x00 x00 x02 x26 x04 x6C x00       .mk.........&.l.
+x00 x00 x00 x88 x03 xB6 x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+x8A xA0 x61 x1B                                                       ..a.
+
+12/5/26 12:23:37 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:37 PM :Time: 0:36.620: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:37 PM :Time: 0:36.622: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:37 PM :Debug: time to read scattered outpc: 8 ms.
+12/5/26 12:23:37 PM :Time: 0:36.628: READ 68 bytes, 68 bytes
+x00 x1B x07 xFE x03 x75 x00 x98 x09 x8A x03 xF3 x01 x6D x02 xB0       .....u.......m..
+x05 x90 x00 x01 x00 x91 x00 x67 x00 x00 x00 x68 x02 x6E x00 x43       .......g...h.n.C
+x01 x6D x6B x88 x80 x02 x20 x00 x00 x00 x00 x02 x25 x04 x6B x00       .mk.........%.k.
+x00 x00 x00 x88 x03 xB6 x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+xE1 x19 xCE x8A                                                       ....
+
+12/5/26 12:23:37 PM :Debug: Time:36.631s. Received Instruction: RawWrite, Page: 0
+12/5/26 12:23:37 PM :Debug: Time:36.632s. Received Instruction: Burn, Page: 16
+12/5/26 12:23:37 PM :Debug: CommManager got a burn for page 16, cleared lastWritePage
+12/5/26 12:23:37 PM :Info: Queueing burn to page:16
+12/5/26 12:23:37 PM :Debug: Time:36.688s. Processing Instruction: Burn, Page: 16
+12/5/26 12:23:37 PM :Debug: No Remaining Queue Write instructions
+12/5/26 12:23:37 PM :Debug: Time:36.688s. Processing Complete: Burn
+12/5/26 12:23:37 PM :Debug: Time:36.688s. Processing Instruction: RawWrite, Page: 0
+12/5/26 12:23:37 PM :Time: 0:36.688: SENT 13 bytes, 13 bytes
+x00 x07 x72 x00 xF2 x00 x00 x04 x00 xB0 x03 xD8 x45                   ..r.........E
+
+12/5/26 12:23:37 PM :Debug: Time:36.841s. All processing complete for RawWrite
+12/5/26 12:23:37 PM :Debug: Time:36.841s. Processing Complete: RawWrite
+12/5/26 12:23:37 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:37 PM :Time: 0:36.838: READ 3 bytes, 3 bytes
+x04 x01 x00                                                           ...
+
+12/5/26 12:23:37 PM :Time: 0:36.839: READ 1028 bytes, 1028 bytes
+x1A xB0 x8A x10 x06 xEA x10 x07 x76 x10 x07 x55 x10 x07 x5F x10       ........v..U.._.
+x06 xDA x10 x07 x61 x10 x06 xD7 x10 x07 x79 x10 x07 x42 x10 x07       ....a.....y..B..
+x4B x10 x07 x56 x10 x06 xF6 x90 x07 x9B x90 x07 x4A x90 x07 x29       K..V........J..)
+x90 x07 x85 x30 x01 x61 x10 x05 xEE x10 x06 xFE x90 x07 x79 x90       ...0.a........y.
+x07 x40 x30 x02 x96 x10 x04 x9D x10 x07 x58 x10 x07 x23 x10 x07       .@0.......X..#..
+x4B x10 x07 x2C x10 x07 x49 x10 x07 x6A x10 x07 x62 x10 x07 x58       K..,..I..j..b..X
+x10 x07 x1E x10 x16 x2E x10 x07 xB0 x10 x07 x45 x10 x06 xE9 x10       ...........E....
+x07 x0D x10 x07 x9F x10 x07 x58 x10 x07 x63 x10 x06 xD7 x10 x07       .......X..c.....
+x89 x10 x06 xDF x10 x07 x78 x10 x07 x56 x10 x07 x69 x10 x07 x5B       ......x..V..i..[
+x10 x06 xF7 x10 x07 xBE x10 x07 x55 x10 x07 x40 x10 x07 x83 x90       ........U..@....
+x07 x50 x90 x06 xFC x90 x07 x6F x90 x07 x50 x30 x02 x98 x10 x04       .P.....o..P0....
+x9D x10 x07 x52 x10 x07 x1D x10 x07 x6A x10 x07 x15 x10 x07 x5B       ...R.....j.....[
+x10 x07 x64 x10 x07 x6C x10 x07 x5D x10 x07 x19 x10 x16 x44 x10       ..d..l..].....D.
+x07 xA8 x10 x07 x3D x10 x06 xF3 x10 x07 x09 x10 x07 x7C x10 x07       ....=........|..
+x74 x10 x07 x6C x10 x06 xDF x10 x07 x79 x10 x06 xDD x10 x07 x8B       t..l.....y......
+x10 x07 x53 x10 x07 x6B x10 x07 x5D x10 x06 xFE x90 x07 xAD x90       ..S..k..].......
+x07 x60 x90 x07 x3D x90 x07 x93 x30 x01 xD6 x10 x05 x73 x10 x06       .`..=...0....s..
+xFE x90 x07 x6C x90 x07 x43 x30 x02 xEA x10 x04 x3E x10 x07 x5E       ...l..C0....>..^
+x10 x07 x0A x10 x07 x5D x10 x07 x01 x10 x07 x69 x10 x07 x6C x10       .....].....i..l.
+x07 x54 x10 x07 x60 x10 x07 x17 x10 x16 x2B x10 x07 xA8 x10 x07       .T..`.....+.....
+x23 x10 x07 x08 x10 x06 xFF x10 x07 x9B x10 x07 x53 x10 x07 x68       #...........S..h
+x10 x06 xEB x10 x07 x61 x10 x06 xF8 x10 x07 x6D x10 x07 x56 x10       .....a.....m..V.
+x07 x6C x10 x07 x56 x10 x06 xF9 x10 x07 xA9 x10 x07 x5C x10 x07       .l..V........\..
+x2F x10 x07 x7E x90 x07 x40 x90 x06 xF8 x90 x07 x5D x90 x07 x30       /..~..@.....]..0
+x30 x02 xFA x10 x04 x46 x10 x07 x41 x10 x07 x11 x10 x07 x36 x10       0....F..A.....6.
+x07 x21 x10 x07 x4F x10 x07 x5B x10 x07 x55 x10 x07 x59 x10 x07       .!..O..[..U..Y..
+x19 x10 x16 x14 x10 x07 x99 x10 x07 x2F x10 x07 x12 x10 x07 x07       ........./......
+x10 x07 x92 x10 x07 x60 x10 x07 x65 x10 x06 xF0 x10 x07 x66 x10       .....`..e.....f.
+x06 xFD x10 x07 x86 x10 x07 x50 x10 x07 x5A x10 x07 x55 x10 x07       .......P..Z..U..
+x20 x90 x07 x9C x90 x07 x52 x90 x07 x41 x90 x07 xA1 x30 x01 xFA       ......R..A...0..
+x10 x05 x5D x10 x07 x11 x90 x07 x7E x90 x07 x55 x30 x03 x1F x10       ..].....~..U0...
+x04 x2E x10 x07 x54 x10 x07 x24 x10 x07 x71 x10 x07 x19 x10 x07       ....T..$..q.....
+x75 x10 x07 x6D x10 x07 x66 x10 x07 x79 x10 x07 x28 x10 x16 x67       u..m..f..y..(..g
+x10 x07 xB7 x10 x07 x55 x10 x07 x10 x10 x07 x11 x10 x07 xA7 x10       .....U..........
+x07 x7E x10 x07 x76 x10 x07 x08 x10 x07 x84 x10 x07 x05 x10 x07       .~..v...........
+x9A x10 x07 x6A x10 x07 x75 x10 x07 x6B x10 x07 x22 x10 x07 xA9       ...j..u..k.."...
+x10 x07 x9B x10 x07 x3C x10 x07 x95 x90 x07 x58 x90 x07 x0B x90       .....<.....X....
+x07 x73 x90 x07 x55 x30 x03 x1B x10 x04 x2D x10 x07 x5E x10 x07       .s..U0....-..^..
+x27 x10 x07 x62 x10 x07 x2C x10 x07 x59 x10 x07 x87 x10 x07 x74       '..b..,..Y.....t
+x10 x07 x6D x10 x07 x48 x10 x16 x48 x10 x07 xBA x10 x07 x44 x10       ..m..H..H.....D.
+x07 x05 x10 x07 x02 x10 x07 x90 x10 x07 x78 x10 x07 x7B x10 x06       ..........x..{..
+xF4 x10 x07 x81 x10 x06 xEB x10 x07 x92 x10 x07 x56 x10 x07 x69       ............V..i
+x10 x07 x6C x10 x07 x0E x90 x07 xB2 x90 x07 x76 x90 x07 x43 x90       ..l........v..C.
+x07 x92 x30 x01 xD7 x10 x05 x7D x10 x07 x0A x90 x07 x75 x90 x07       ..0....}.....u..
+x42 x30 x02 xE1 x10 x04 x5B x10 x07 x55 x10 x07 x15 x10 x07 x68       B0....[..U.....h
+x10 x07 x34 x10 x07 x4D x10 x07 x72 x10 x07 x68 x10 x07 x60 x10       ..4..M..r..h..`.
+x07 x27 x10 x16 x3E x10 x07 xB2 x10 x07 x56 x10 x06 xE7 x10 x06       .'..>.....V.....
+xF4 x10 x07 x9B x10 x07 x5D x10 x07 x5E x10 x06 xFE x10 x07 x68       ......]..^.....h
+x10 x07 x03 x10 x07 x7B x10 x07 x52 x10 x07 x61 x10 x07 x6C x10       .....{..R..a..l.
+x07 x04 x10 x07 xAC x10 x07 x5A x10 x07 x3F x10 x07 x8F x90 x07       .......Z..?.....
+x4F x90 x06 xF8 x90 x07 x7A x90 x07 x38 x30 x02 xFC x10 x04 x53       O.....z..80....S
+x10 x07 x48 x10 x07 x01 x10 x07 x7A x10 x07 x12 x10 x07 x6D x10       ..H.....z.....m.
+x07 x4B x10 x07 x7F x10 x07 x5C x10 x07 x14 x10 x16 x4F x10 x07       .K.....\.....O..
+xA6 x10 x07 x54 x10 x06 xF7 x10 x06 xF7 x10 x07 x9D x10 x07 x6C       ...T...........l
+x10 x07 x65 x10 x06 xF9 x10 x07 x6F x10 x06 xF9 x10 x07 x80 x10       ..e.....o.......
+x07 x61 x10 x07 x5E x10 x07 x6D x10 x07 x00 x90 x07 xBB x90 x07       .a..^..m........
+x5E x90 x07 x3F x90 x07 x9E x30 x02 x0C x10 x05 x4B x10 x07 x0D       ^..?...0....K...
+x90 x07 x78 x90 x07 x51 x30 x03 x1A x10 x04 x23 x10 x07 x6C x10       ..x..Q0....#..l.
+x07 x24 x10 x07 x53 x10 x07 x36 x10 x07 x5A x10 x07 x88 x10 x07       .$..S..6..Z.....
+x5D x10 x07 x6F x10 x07 x29 x10 x16 x54 x10 x07 xB5 x10 x07 x3B       ]..o..)..T.....;
+x10 x06 xF6 x10 x06 xEF x10 x07 xA1 x10 x07 x63 x10 x07 x66 x10       ...........c..f.
+x06 xF4 x10 x07 x67 x10 x06 xF0 x10 x07 x85 x10 x07 x53 x10 x07       ....g........S..
+x63 x10 x07 x60 x10 x07 x0C x10 x07 xB4 x10 x07 x57 x10 x07 x4A       c..`........W..J
+x10 x07 x8F x90 x07 x53 x90 x07 x0F x90 x07 x7D x90 x07 x4F x01       .....S.....}..O.
+x5B xDC xA0 x0A                                                       [...
+
+12/5/26 12:23:37 PM :Time: 0:36.840: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:37 PM :Debug: time to read scattered outpc: 12 ms.
+12/5/26 12:23:37 PM :Time: 0:36.842: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:37 PM :Time: 0:36.852: READ 68 bytes, 68 bytes
+x00 x1B x08 x05 x03 x7E x00 x90 x09 x8A x03 xF3 x01 x6F x02 xB0       .....~.......o..
+x05 x90 x00 x01 x00 x91 x00 x67 x00 x00 x00 x68 x02 x6E x00 x43       .......g...h.n.C
+x01 x6F x6B x88 x80 x00 x20 x00 x00 x00 x00 x02 x26 x04 x6B x00       .ok.........&.k.
+x00 x00 x00 x88 x03 xB6 x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+xB0 xDC x08 xB9                                                       ....
+
+12/5/26 12:23:37 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:37 PM :Time: 0:36.853: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:37 PM :Time: 0:36.855: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:37 PM :Debug: time to read scattered outpc: 8 ms.
+12/5/26 12:23:37 PM :Time: 0:36.861: READ 68 bytes, 68 bytes
+x00 x1B x08 x05 x03 x7E x00 x90 x09 x8A x03 xF3 x01 x6F x02 xB0       .....~.......o..
+x05 x90 x00 x01 x00 x91 x00 x67 x00 x00 x00 x68 x02 x6E x00 x43       .......g...h.n.C
+x01 x6F x6B x88 x80 x00 x20 x00 x00 x00 x00 x02 x2A x04 x6B x00       .ok.........*.k.
+x00 x00 x00 x88 x03 xB6 x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+x63 xEA x35 x52                                                       c.5R
+
+12/5/26 12:23:37 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:37 PM :Time: 0:36.919: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:37 PM :Time: 0:36.922: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:37 PM :Time: 0:36.928: READ 68 bytes, 68 bytes
+x00 x1B x08 x07 x03 x7C x00 x92 x09 x8A x03 xF3 x01 x6F x02 xB0       .....|.......o..
+x05 x90 x00 x01 x00 x91 x00 x67 x00 x00 x00 x68 x02 x6E x00 x42       .......g...h.n.B
+x01 x6F x6B x88 x80 x00 x20 x00 x00 x00 x00 x02 x25 x04 x6B x00       .ok.........%.k.
+x00 x00 x00 x89 x03 xB6 x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+xEC x46 x39 x51                                                       .F9Q
+
+12/5/26 12:23:37 PM :Debug: time to read scattered outpc: 8 ms.
+12/5/26 12:23:37 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:37 PM :Time: 0:36.986: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:37 PM :Time: 0:36.988: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:37 PM :Debug: time to read scattered outpc: 8 ms.
+12/5/26 12:23:37 PM :Time: 0:36.994: READ 68 bytes, 68 bytes
+x00 x1B x08 x07 x03 x7F x00 x90 x09 x8A x03 xF3 x01 x6F x02 xB0       .............o..
+x05 x90 x00 x01 x00 x91 x00 x67 x00 x00 x00 x68 x02 x6E x00 x42       .......g...h.n.B
+x01 x6F x6B x88 x80 x00 x20 x00 x00 x00 x00 x02 x26 x04 x6C x00       .ok.........&.l.
+x00 x00 x00 x89 x03 xB6 x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+x28 x40 xD4 x24                                                       (@.$
+
+12/5/26 12:23:37 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:37 PM :Time: 0:37.053: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:37 PM :Time: 0:37.055: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:37 PM :Debug: time to read scattered outpc: 8 ms.
+12/5/26 12:23:37 PM :Time: 0:37.061: READ 68 bytes, 68 bytes
+x00 x1C x08 x07 x03 x7D x00 x91 x09 x8A x03 xF3 x01 x6F x02 xB0       .....}.......o..
+x05 x90 x00 x01 x00 x91 x00 x67 x00 x00 x00 x68 x02 x6E x00 x42       .......g...h.n.B
+x01 x6F x6B x88 x80 x00 x20 x00 x00 x00 x00 x02 x25 x04 x6C x00       .ok.........%.l.
+x00 x00 x00 x89 x03 xB6 x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+x25 xB2 x52 x3D                                                       %.R=
+
+12/5/26 12:23:37 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:37 PM :Time: 0:37.119: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:37 PM :Time: 0:37.122: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:37 PM :Debug: time to read scattered outpc: 7 ms.
+12/5/26 12:23:37 PM :Time: 0:37.127: READ 68 bytes, 68 bytes
+x00 x1C x08 x07 x03 x80 x00 x8F x09 x8A x03 xF3 x01 x6F x02 xB0       .............o..
+x05 x90 x00 x01 x00 x91 x00 x67 x00 x00 x00 x68 x02 x6E x00 x42       .......g...h.n.B
+x01 x6F x6B x88 x80 x00 x20 x00 x00 x00 x00 x02 x25 x04 x6C x00       .ok.........%.l.
+x00 x00 x00 x89 x03 xB6 x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+x2E xD8 xFE x78                                                       ...x
+
+12/5/26 12:23:37 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:37 PM :Time: 0:37.185: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:37 PM :Time: 0:37.187: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:37 PM :Debug: time to read scattered outpc: 8 ms.
+12/5/26 12:23:37 PM :Time: 0:37.193: READ 68 bytes, 68 bytes
+x00 x1C x08 x07 x03 x80 x00 x8F x09 x8A x03 xF3 x01 x6F x02 xB0       .............o..
+x05 x90 x00 x01 x00 x91 x00 x67 x00 x00 x00 x68 x02 x6E x00 x42       .......g...h.n.B
+x01 x6F x6B x88 x80 x00 x20 x00 x00 x00 x00 x02 x2C x04 x6B x00       .ok.........,.k.
+x00 x00 x00 x89 x03 xB6 x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+x37 x4A x19 xE8                                                       7J..
+
+12/5/26 12:23:37 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:37 PM :Time: 0:37.251: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:37 PM :Time: 0:37.254: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:37 PM :Time: 0:37.260: READ 68 bytes, 68 bytes
+x00 x1C x08 x07 x03 x83 x00 x8C x09 x8A x03 xF3 x01 x6F x02 xB0       .............o..
+x05 x90 x00 x01 x00 x91 x00 x67 x00 x00 x00 x68 x02 x6F x00 x42       .......g...h.o.B
+x01 x6F x6B x88 x80 x00 x20 x00 x00 x00 x00 x02 x2F x04 x6D x00       .ok........./.m.
+x00 x00 x00 x8A x03 xB6 x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+x76 xE0 xEB x1E                                                       v...
+
+12/5/26 12:23:37 PM :Debug: time to read scattered outpc: 8 ms.
+12/5/26 12:23:38 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:38 PM :Time: 0:37.318: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:38 PM :Time: 0:37.321: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:38 PM :Time: 0:37.326: READ 68 bytes, 68 bytes
+x00 x1C x08 x0A x03 x87 x00 x89 x09 x8A x03 xF3 x01 x6B x02 xB0       .............k..
+x05 x94 x00 x01 x00 x91 x00 x67 x00 x00 x00 x68 x02 x70 x00 x42       .......g...h.p.B
+x01 x6B x6B x88 x80 x00 x20 x00 x00 x00 x00 x02 x36 x04 x6B x00       .kk.........6.k.
+x00 x00 x00 x8A x03 xB6 x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+x30 x42 x43 x69                                                       0BCi
+
+12/5/26 12:23:38 PM :Debug: time to read scattered outpc: 8 ms.
+12/5/26 12:23:38 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:38 PM :Time: 0:37.385: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:38 PM :Time: 0:37.388: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:38 PM :Debug: time to read scattered outpc: 9 ms.
+12/5/26 12:23:38 PM :Time: 0:37.394: READ 68 bytes, 68 bytes
+x00 x1C x07 xFD x03 x8C x00 x85 x09 x8A x03 xF3 x01 x6B x02 xB0       .............k..
+x05 x94 x00 x01 x00 x91 x00 x67 x00 x00 x00 x68 x02 x71 x00 x42       .......g...h.q.B
+x01 x6B x6B x88 x80 x00 x20 x00 x00 x00 x00 x02 x34 x04 x6D x00       .kk.........4.m.
+x00 x00 x00 x8A x03 xB6 x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+x5C xBE x0D x41                                                       \..A
+
+12/5/26 12:23:38 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:38 PM :Time: 0:37.452: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:38 PM :Time: 0:37.455: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:38 PM :Debug: time to read scattered outpc: 8 ms.
+12/5/26 12:23:38 PM :Time: 0:37.461: READ 68 bytes, 68 bytes
+x00 x1C x07 xFD x03 x88 x00 x88 x09 x8A x03 xF3 x01 x6B x02 xB0       .............k..
+x05 x94 x00 x01 x00 x91 x00 x67 x00 x00 x00 x68 x02 x71 x00 x42       .......g...h.q.B
+x01 x6B x6B x88 x80 x02 x20 x00 x00 x00 x00 x02 x2F x04 x6D x00       .kk........./.m.
+x00 x00 x00 x8A x03 xB6 x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+x92 x04 x12 xCF                                                       ....
+
+12/5/26 12:23:38 PM :Debug: Time:37.465s. Received Instruction: RawWrite, Page: 0
+12/5/26 12:23:38 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:38 PM :Time: 0:37.519: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:38 PM :Time: 0:37.522: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:38 PM :Debug: time to read scattered outpc: 9 ms.
+12/5/26 12:23:38 PM :Time: 0:37.528: READ 68 bytes, 68 bytes
+x00 x1C x07 xFD x03 x86 x00 x8A x09 x8A x03 xF3 x01 x6B x02 xB2       .............k..
+x05 x94 x00 x01 x00 x91 x00 x67 x00 x00 x00 x68 x02 x70 x00 x42       .......g...h.p.B
+x01 x6B x6B x88 x80 x02 x20 x00 x00 x00 x00 x02 x2C x04 x6D x00       .kk.........,.m.
+x00 x00 x00 x8A x03 xB6 x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+x56 xFC x8D x0F                                                       V...
+
+12/5/26 12:23:38 PM :Debug: Time:37.588s. Processing Instruction: RawWrite, Page: 0
+12/5/26 12:23:38 PM :Time: 0:37.587: SENT 13 bytes, 13 bytes
+x00 x07 x72 x00 xF2 x00 x00 x04 x00 xB0 x03 xD8 x45                   ..r.........E
+
+12/5/26 12:23:38 PM :Time: 0:37.737: READ 3 bytes, 3 bytes
+x04 x01 x00                                                           ...
+
+12/5/26 12:23:38 PM :Debug: Time:37.74s. All processing complete for RawWrite
+12/5/26 12:23:38 PM :Time: 0:37.737: READ 1028 bytes, 1028 bytes
+x13 xC4 xCF x10 x07 x65 x10 x07 x56 x10 x07 x5E x10 x07 x00 x10       .....e..V..^....
+x07 xAA x10 x07 x54 x10 x07 x3B x10 x07 x75 x90 x07 x43 x90 x06       ....T..;..u..C..
+xDE x90 x07 x67 x90 x07 x2B x30 x02 xD4 x10 x04 x5C x10 x07 x3F       ...g..+0....\..?
+x10 x07 x07 x10 x07 x4C x10 x07 x0A x10 x07 x49 x10 x07 x69 x10       .....L.....I..i.
+x07 x3A x10 x07 x64 x10 x07 x0E x10 x16 x0C x10 x07 x9F x10 x07       .:..d...........
+x3C x10 x06 xE4 x10 x06 xF6 x10 x07 x7E x10 x07 x62 x10 x07 x5A       <........~..b..Z
+x10 x06 xDC x10 x07 x78 x10 x06 xD4 x10 x07 x6F x10 x07 x46 x10       .....x.....o..F.
+x07 x60 x10 x07 x4D x10 x06 xF1 x90 x07 xA7 x90 x07 x50 x90 x07       .`..M........P..
+x40 x90 x07 x85 x30 x01 xD7 x10 x05 x7C x10 x07 x03 x90 x07 x75       @...0....|.....u
+x90 x07 x4E x30 x02 xFE x10 x04 x3E x10 x07 x51 x10 x07 x2F x10       ..N0....>..Q../.
+x07 x53 x10 x07 x26 x10 x07 x63 x10 x07 x5E x10 x07 x6E x10 x07       .S..&..c..^..n..
+x71 x10 x07 x1F x10 x16 x3F x10 x07 xB0 x10 x07 x48 x10 x06 xF7       q.....?.....H...
+x10 x06 xF1 x10 x07 x6F x10 x07 x81 x10 x07 x64 x10 x06 xF1 x10       .....o.....d....
+x07 x70 x10 x06 xF0 x10 x07 x6A x10 x07 x4B x10 x07 x75 x10 x07       .p.....j..K..u..
+x65 x10 x07 x08 x10 x07 xA2 x10 x07 x59 x10 x07 x2E x10 x07 x7C       e........Y.....|
+x90 x07 x36 x90 x06 xF5 x90 x07 x5A x90 x07 x2A x30 x03 x03 x10       ..6.....Z..*0...
+x04 x2F x10 x07 x3D x10 x07 x0F x10 x07 x3E x10 x07 x20 x10 x07       ./..=.....>.....
+x44 x10 x07 x52 x10 x07 x62 x10 x07 x4A x10 x07 x17 x10 x16 x0D       D..R..b..J......
+x10 x07 x97 x10 x07 x4A x10 x06 xDF x10 x06 xFB x10 x07 x8A x10       .....J..........
+x07 x78 x10 x07 x64 x10 x06 xD3 x10 x07 x7E x10 x06 xEB x10 x07       .x..d.....~.....
+x6E x10 x07 x5F x10 x07 x52 x10 x07 x59 x10 x07 x0C x90 x07 x99       n.._..R..Y......
+x90 x07 x61 x90 x07 x3E x90 x07 x89 x30 x02 x15 x10 x05 x3A x10       ..a..>...0....:.
+x07 x04 x90 x07 x6D x90 x07 x44 x30 x03 x18 x10 x04 x1D x10 x07       ....m..D0.......
+x58 x10 x07 x22 x10 x07 x52 x10 x07 x1B x10 x07 x57 x10 x07 x69       X.."..R.....W..i
+x10 x07 x5E x10 x07 x5E x10 x07 x06 x10 x16 x3C x10 x07 xAA x10       ..^..^.....<....
+x07 x3D x10 x06 xE9 x10 x06 xED x10 x07 x7A x10 x07 x66 x10 x07       .=........z..f..
+x6D x10 x06 xE0 x10 x07 x65 x10 x06 xF2 x10 x07 x62 x10 x07 x57       m.....e.....b..W
+x10 x07 x5B x10 x07 x5F x10 x06 xF1 x10 x07 xA9 x10 x07 x57 x10       ..[.._........W.
+x07 x23 x10 x07 x7C x90 x07 x3B x90 x06 xF3 x90 x07 x5B x90 x07       .#..|..;.....[..
+x2F x30 x03 x0D x10 x04 x17 x10 x07 x43 x10 x07 x10 x10 x07 x3E       /0.......C.....>
+x10 x07 x0A x10 x07 x56 x10 x07 x5D x10 x07 x48 x10 x07 x59 x10       .....V..]..H..Y.
+x07 x15 x10 x16 x03 x10 x07 x98 x10 x07 x2F x10 x06 xFA x10 x06       ........../.....
+xEC x10 x07 x7C x10 x07 x5B x10 x07 x6E x10 x06 xE4 x10 x07 x5A       ...|..[..n.....Z
+x10 x06 xF0 x10 x07 x74 x10 x07 x47 x10 x07 x57 x10 x07 x43 x10       .....t..G..W..C.
+x07 x04 x90 x07 xA0 x90 x07 x41 x90 x07 x37 x90 x07 x8D x30 x01       .......A..7...0.
+xD7 x10 x05 x6C x10 x06 xFB x90 x07 x63 x90 x07 x38 x30 x02 xE4       ...l.....c..80..
+x10 x04 x4C x10 x07 x38 x10 x06 xFD x10 x07 x60 x10 x07 x06 x10       ..L..8.....`....
+x07 x57 x10 x07 x61 x10 x07 x49 x10 x07 x52 x10 x07 x08 x10 x16       .W..a..I..R.....
+x1D x10 x07 x9E x10 x07 x2D x10 x06 xEE x10 x07 x02 x10 x07 x7D       ......-........}
+x10 x07 x62 x10 x07 x67 x10 x06 xE2 x10 x07 x5C x10 x06 xE7 x10       ..b..g.....\....
+x07 x82 x10 x07 x5C x10 x07 x41 x10 x07 x56 x10 x07 x06 x10 x07       ....\..A..V.....
+xA0 x10 x07 x56 x10 x07 x1E x10 x07 x70 x90 x07 x2A x90 x06 xE9       ...V.....p..*...
+x90 x07 x4C x90 x07 x2F x30 x02 xA0 x10 x04 x78 x10 x07 x41 x10       ..L../0....x..A.
+x06 xFA x10 x07 x3D x10 x07 x12 x10 x07 x41 x10 x07 x42 x10 x07       ....=.....A..B..
+x56 x10 x07 x4C x10 x07 x0C x10 x15 xE5 x10 x07 x91 x10 x07 x2C       V..L...........,
+x10 x06 xD9 x10 x06 xDE x10 x07 x69 x10 x07 x56 x10 x07 x4E x10       ........i..V..N.
+x06 xD6 x10 x07 x54 x10 x06 xE0 x10 x07 x52 x10 x07 x3C x10 x07       ....T.....R..<..
+x54 x10 x07 x3F x10 x06 xE4 x90 x07 x9A x90 x07 x43 x90 x07 x1D       T..?........C...
+x90 x07 x6B x30 x01 xA7 x10 x05 x92 x10 x06 xDE x90 x07 x5C x90       ..k0..........\.
+x07 x18 x30 x02 xBD x10 x04 x62 x10 x07 x2A x10 x06 xEF x10 x07       ..0....b..*.....
+x4C x10 x06 xE6 x10 x07 x3F x10 x07 x4A x10 x07 x39 x10 x07 x48       L.....?..J..9..H
+x10 x06 xFD x10 x15 xDB x10 x07 x8D x10 x07 x1E x10 x06 xDF x10       ................
+x06 xCD x10 x07 x80 x10 x07 x50 x10 x07 x43 x10 x06 xD1 x10 x07       .......P..C.....
+x57 x10 x06 xC1 x10 x07 x5B x10 x07 x43 x10 x07 x34 x10 x07 x4B       W.....[..C..4..K
+x10 x06 xF2 x10 x07 x85 x10 x07 x29 x10 x07 x21 x10 x07 x55 x90       ........)..!..U.
+x07 x23 x90 x06 xD0 x90 x07 x47 x90 x07 x15 x30 x02 xD9 x10 x04       .#.....G...0....
+x27 x10 x07 x31 x10 x06 xF7 x10 x07 x27 x10 x06 xFF x10 x07 x3B       '..1.....'.....;
+x10 x07 x2D x10 x07 x3B x10 x07 x34 x10 x06 xF0 x10 x15 xC3 x10       ..-..;..4.......
+x07 x84 x10 x07 x36 x10 x06 xC4 x10 x06 xEB x10 x07 x49 x10 x07       ....6........I..
+x5F x10 x07 x42 x10 x06 xD3 x10 x07 x4A x10 x06 xCB x10 x07 x6B       _..B.....J.....k
+x10 x07 x37 x10 x07 x2D x10 x07 x48 x10 x06 xD9 x90 x07 x90 x90       ..7..-..H.......
+x07 x39 x90 x07 x21 x90 x07 x63 x30 x01 xF3 x10 x05 x4B x10 x06       .9..!..c0....K..
+xEE x90 x07 x60 x90 x07 x28 x30 x03 x06 x10 x04 x2F x10 x07 x43       ...`..(0..../..C
+x10 x07 x04 x10 x07 x40 x10 x07 x14 x10 x07 x49 x10 x07 x3F x01       .....@.....I..?.
+xC7 xA4 x4E xA7                                                       ..N.
+
+12/5/26 12:23:38 PM :Debug: Time:37.741s. Processing Complete: RawWrite
+12/5/26 12:23:38 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:38 PM :Time: 0:37.739: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:38 PM :Time: 0:37.741: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:38 PM :Debug: time to read scattered outpc: 8 ms.
+12/5/26 12:23:38 PM :Time: 0:37.747: READ 68 bytes, 68 bytes
+x00 x1C x07 xFA x03 x73 x00 x99 x09 x8A x03 xF3 x01 x6B x02 xB2       .....s.......k..
+x05 x94 x00 x01 x00 x91 x00 x67 x00 x00 x00 x68 x02 x6F x00 x42       .......g...h.o.B
+x01 x6B x6B x88 x80 x00 x20 x00 x00 x00 x00 x02 x22 x04 x6D x00       .kk.........".m.
+x00 x00 x00 x8A x03 xB6 x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+xF6 x46 x1A x78                                                       .F.x
+
+12/5/26 12:23:38 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:38 PM :Time: 0:37.747: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:38 PM :Time: 0:37.750: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:38 PM :Time: 0:37.756: READ 68 bytes, 68 bytes
+x00 x1C x07 xFA x03 x73 x00 x99 x09 x8A x03 xF3 x01 x6B x02 xB2       .....s.......k..
+x05 x94 x00 x01 x00 x91 x00 x67 x00 x00 x00 x68 x02 x6F x00 x42       .......g...h.o.B
+x01 x6B x6B x88 x80 x00 x20 x00 x00 x00 x00 x02 x1B x04 x6D x00       .kk...........m.
+x00 x00 x00 x8A x03 xB6 x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+xF4 xC0 x0C xA2                                                       ....
+
+12/5/26 12:23:38 PM :Debug: time to read scattered outpc: 8 ms.
+12/5/26 12:23:38 PM :Info: Time to save msq: 122.2908
+12/5/26 12:23:38 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:38 PM :Time: 0:37.814: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:38 PM :Time: 0:37.816: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:38 PM :Time: 0:37.822: READ 68 bytes, 68 bytes
+x00 x1C x07 xF8 x03 x71 x00 x9B x09 x8A x03 xF3 x01 x6B x02 xB2       .....q.......k..
+x05 x94 x00 x01 x00 x91 x00 x67 x00 x00 x00 x68 x02 x6F x00 x43       .......g...h.o.C
+x01 x6B x6B x88 x80 x00 x20 x00 x00 x00 x00 x02 x1A x04 x6D x00       .kk...........m.
+x00 x00 x00 x8A x03 xB6 x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+xBF x02 x92 x43                                                       ...C
+
+12/5/26 12:23:38 PM :Debug: time to read scattered outpc: 8 ms.
+12/5/26 12:23:38 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:38 PM :Time: 0:37.881: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:38 PM :Time: 0:37.883: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:38 PM :Debug: time to read scattered outpc: 8 ms.
+12/5/26 12:23:38 PM :Time: 0:37.889: READ 68 bytes, 68 bytes
+x00 x1C x07 xF8 x03 x70 x00 x9C x09 x8A x03 xF3 x01 x6B x02 xB2       .....p.......k..
+x05 x94 x00 x01 x00 x91 x00 x67 x00 x00 x00 x68 x02 x6E x00 x43       .......g...h.n.C
+x01 x6B x6B x88 x80 x00 x20 x00 x00 x00 x00 x02 x18 x04 x6D x00       .kk...........m.
+x00 x00 x00 x8A x03 xB6 x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+x98 x4A xC9 xCA                                                       .J..
+
+12/5/26 12:23:38 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:38 PM :Time: 0:37.948: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:38 PM :Time: 0:37.950: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:38 PM :Time: 0:37.956: READ 68 bytes, 68 bytes
+x00 x1C x07 xF5 x03 x6C x00 x9F x09 x8A x03 xF3 x01 x6D x02 xB2       .....l.......m..
+x05 x94 x00 x01 x00 x91 x00 x67 x00 x00 x00 x68 x02 x6D x00 x43       .......g...h.m.C
+x01 x6D x6B x88 x80 x00 x20 x00 x00 x00 x00 x02 x15 x04 x6D x00       .mk...........m.
+x00 x00 x00 x8B x03 xB6 x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+x0F x53 x67 x3A                                                       .Sg:
+
+12/5/26 12:23:38 PM :Debug: time to read scattered outpc: 8 ms.
+12/5/26 12:23:38 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:38 PM :Time: 0:38.014: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:38 PM :Time: 0:38.017: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:38 PM :Debug: time to read scattered outpc: 8 ms.
+12/5/26 12:23:38 PM :Time: 0:38.023: READ 68 bytes, 68 bytes
+x00 x1D x07 xFB x03 x69 x00 xA1 x09 x8A x03 xF3 x01 x6D x02 xB2       .....i.......m..
+x05 x94 x00 x01 x00 x91 x00 x67 x00 x00 x00 x68 x02 x6D x00 x43       .......g...h.m.C
+x01 x6D x6B x88 x80 x00 x20 x00 x00 x00 x00 x02 x17 x04 x6D x00       .mk...........m.
+x00 x00 x00 x8B x03 xB9 x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+xFA x41 x48 x1A                                                       .AH.
+
+12/5/26 12:23:38 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:38 PM :Time: 0:38.082: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:38 PM :Time: 0:38.085: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:38 PM :Debug: time to read scattered outpc: 8 ms.
+12/5/26 12:23:38 PM :Time: 0:38.091: READ 68 bytes, 68 bytes
+x00 x1D x08 x00 x03 x68 x00 xA2 x09 x8A x03 xF3 x01 x6D x02 xB2       .....h.......m..
+x05 x94 x00 x01 x00 x91 x00 x67 x00 x00 x00 x68 x02 x6D x00 x43       .......g...h.m.C
+x01 x6D x6B x88 x80 x00 x20 x00 x00 x00 x00 x02 x1C x04 x6C x00       .mk...........l.
+x00 x00 x00 x8B x03 xB9 x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+x94 x65 x25 x59                                                       .e%Y
+
+12/5/26 12:23:38 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:38 PM :Time: 0:38.149: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:38 PM :Time: 0:38.150: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:38 PM :Time: 0:38.156: READ 68 bytes, 68 bytes
+x00 x1D x08 x00 x03 x6C x00 x9F x09 x8A x03 xF3 x01 x71 x02 xB2       .....l.......q..
+x05 x94 x00 x01 x00 x91 x00 x67 x00 x00 x00 x68 x02 x6A x00 x43       .......g...h.j.C
+x01 x71 x6B x88 x80 x00 x20 x00 x00 x00 x00 x02 x19 x04 x6C x00       .qk...........l.
+x00 x00 x00 x8B x03 xB9 x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+x41 xA5 xC9 x9B                                                       A...
+
+12/5/26 12:23:38 PM :Debug: time to read scattered outpc: 8 ms.
+12/5/26 12:23:38 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:38 PM :Time: 0:38.215: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:38 PM :Time: 0:38.217: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:38 PM :Time: 0:38.222: READ 68 bytes, 68 bytes
+x00 x1D x08 x0D x03 x6E x00 x9D x09 x8A x03 xF3 x01 x71 x02 xB2       .....n.......q..
+x05 x94 x00 x01 x00 x91 x00 x67 x00 x00 x00 x68 x02 x6B x00 x43       .......g...h.k.C
+x01 x71 x6B x88 x80 x00 x20 x00 x00 x00 x00 x02 x23 x04 x6D x00       .qk.........#.m.
+x00 x00 x00 x8B x03 xB9 x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+x26 x8A x86 x70                                                       &..p
+
+12/5/26 12:23:38 PM :Debug: time to read scattered outpc: 8 ms.
+12/5/26 12:23:39 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:39 PM :Time: 0:38.281: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:39 PM :Time: 0:38.283: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:39 PM :Time: 0:38.289: READ 68 bytes, 68 bytes
+x00 x1D x08 x0D x03 x6F x00 x9C x09 x8A x03 xF3 x01 x71 x02 xB2       .....o.......q..
+x05 x94 x00 x01 x00 x91 x00 x67 x00 x00 x00 x68 x02 x6B x00 x43       .......g...h.k.C
+x01 x71 x6B x88 x80 x00 x20 x00 x00 x00 x00 x02 x25 x04 x6D x00       .qk.........%.m.
+x00 x00 x00 x8B x03 xB9 x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+xD3 x4F xCC x30                                                       .O.0
+
+12/5/26 12:23:39 PM :Debug: time to read scattered outpc: 8 ms.
+12/5/26 12:23:39 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:39 PM :Time: 0:38.348: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:39 PM :Time: 0:38.351: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:39 PM :Debug: time to read scattered outpc: 7 ms.
+12/5/26 12:23:39 PM :Time: 0:38.355: READ 68 bytes, 68 bytes
+x00 x1D x08 x12 x03 x72 x00 x9A x09 x8A x03 xF3 x01 x71 x02 xB2       .....r.......q..
+x05 x94 x00 x01 x00 x91 x00 x67 x00 x00 x00 x68 x02 x6C x00 x43       .......g...h.l.C
+x01 x71 x6B x88 x80 x02 x20 x00 x00 x00 x00 x02 x23 x04 x6D x00       .qk.........#.m.
+x00 x00 x00 x8B x03 xBA x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+xC9 x50 xBC xDC                                                       .P..
+
+12/5/26 12:23:39 PM :Debug: Time:38.358s. Received Instruction: RawWrite, Page: 0
+12/5/26 12:23:39 PM :Debug: Time:38.417s. Processing Instruction: RawWrite, Page: 0
+12/5/26 12:23:39 PM :Time: 0:38.415: SENT 13 bytes, 13 bytes
+x00 x07 x72 x00 xF2 x00 x00 x04 x00 xB0 x03 xD8 x45                   ..r.........E
+
+12/5/26 12:23:39 PM :Debug: Time:38.568s. All processing complete for RawWrite
+12/5/26 12:23:39 PM :Debug: Time:38.568s. Processing Complete: RawWrite
+12/5/26 12:23:39 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:39 PM :Time: 0:38.565: READ 3 bytes, 3 bytes
+x04 x01 x00                                                           ...
+
+12/5/26 12:23:39 PM :Time: 0:38.565: READ 1028 bytes, 1028 bytes
+x14 x00 xE2 x10 x07 x6E x10 x07 x8A x10 x07 x86 x10 x07 x70 x10       .....n........p.
+x07 x51 x10 x16 x77 x10 x07 xCC x10 x07 x4D x10 x07 x1B x10 x07       .Q..w.....M.....
+x03 x10 x07 xAD x10 x07 x76 x10 x07 x8B x10 x07 x04 x10 x07 x8B       ......v.........
+x10 x06 xFA x10 x07 x9A x10 x07 x77 x10 x07 x74 x10 x07 x67 x10       ........w..t..g.
+x07 x1C x10 x07 xC9 x10 x07 x82 x10 x07 x5B x10 x07 x9F x90 x07       ..........[.....
+x5B x90 x07 x14 x90 x07 x88 x90 x07 x58 x30 x02 xB2 x10 x04 x9E       [........X0.....
+x10 x07 x5D x10 x07 x28 x10 x07 x70 x10 x07 x26 x10 x07 x70 x10       ..]..(..p..&..p.
+x07 x8D x10 x07 x7C x10 x07 x78 x10 x07 x25 x10 x16 x8E x10 x07       ....|..x..%.....
+xBB x10 x07 x58 x10 x07 x10 x10 x07 x19 x10 x07 x95 x10 x07 x97       ...X............
+x10 x07 x79 x10 x07 x0D x10 x07 x89 x10 x07 x01 x10 x07 xB3 x10       ..y.............
+x07 x64 x10 x07 x76 x10 x07 x85 x10 x07 x10 x90 x07 xD9 x90 x07       .d..v...........
+x71 x90 x07 x62 x90 x07 xA5 x30 x01 xB3 x10 x05 xB0 x10 x07 x1F       q..b...0........
+x90 x07 x82 x90 x07 x5F x30 x02 xDF x10 x04 x75 x10 x07 x6E x10       ....._0....u..n.
+x07 x34 x10 x07 x71 x10 x07 x4B x10 x07 x62 x10 x07 x8D x10 x07       .4..q..K..b.....
+x84 x10 x07 x78 x10 x07 x3A x10 x16 x90 x10 x07 xC6 x10 x07 x5E       ...x..:........^
+x10 x07 x06 x10 x07 x15 x10 x07 xA6 x10 x07 x88 x10 x07 x77 x10       ..............w.
+x07 x04 x10 x07 xA2 x10 x06 xEE x10 x07 xA2 x10 x07 x74 x10 x07       .............t..
+x6C x10 x07 x8E x10 x07 x1A x10 x07 xCC x10 x07 x79 x10 x07 x62       l...........y..b
+x10 x07 xA1 x90 x07 x68 x90 x07 x26 x90 x07 x99 x90 x07 x65 x30       .....h..&.....e0
+x03 x07 x10 x04 x50 x10 x07 x89 x10 x07 x35 x10 x07 x81 x10 x07       ....P.....5.....
+x3E x10 x07 x95 x10 x07 x82 x10 x07 x94 x10 x07 x82 x10 x07 x4E       >..............N
+x10 x16 xBD x10 x07 xCD x10 x07 x5B x10 x07 x1B x10 x07 x27 x10       ........[.....'.
+x07 xAD x10 x07 x85 x10 x07 x84 x10 x07 x15 x10 x07 x93 x10 x07       ................
+x0F x10 x07 x99 x10 x07 x97 x10 x07 x7C x10 x07 x85 x10 x07 x2D       .........|.....-
+x90 x07 xCB x90 x07 x80 x90 x07 x67 x90 x07 xB5 x30 x01 xCB x10       ........g...0...
+x05 xB2 x10 x07 x32 x90 x07 xA3 x90 x07 x69 x30 x02 xFB x10 x04       ....2.....i0....
+x54 x10 x07 x8F x10 x07 x40 x10 x07 x96 x10 x07 x47 x10 x07 x7A       T.....@.....G..z
+x10 x07 x95 x10 x07 x99 x10 x07 x8B x10 x07 x50 x10 x16 xBF x10       ...........P....
+x07 xD3 x10 x07 x6E x10 x07 x08 x10 x07 x24 x10 x07 xB4 x10 x07       ....n.....$.....
+x8D x10 x07 x99 x10 x07 x16 x10 x07 x95 x10 x07 x07 x10 x07 xA3       ................
+x10 x07 x99 x10 x07 x7D x10 x07 x89 x10 x07 x35 x10 x07 xD5 x10       .....}.....5....
+x07 x8B x10 x07 x59 x10 x07 xAF x90 x07 x7C x90 x07 x29 x90 x07       ....Y.....|..)..
+x93 x90 x07 x61 x30 x02 xC8 x10 x04 xA7 x10 x07 x73 x10 x07 x41       ...a0.......s..A
+x10 x07 x8C x10 x07 x33 x10 x07 x7E x10 x07 x9E x10 x07 x99 x10       .....3..~.......
+x07 x89 x10 x07 x3F x10 x16 xC6 x10 x07 xD1 x10 x07 x5D x10 x07       ....?........]..
+x34 x10 x07 x20 x10 x07 xAB x10 x07 xA4 x10 x07 x83 x10 x07 x12       4...............
+x10 x07 xA3 x10 x07 x05 x10 x07 xBF x10 x07 x88 x10 x07 x86 x10       ................
+x07 x71 x10 x07 x32 x90 x07 xEC x90 x07 x7B x90 x07 x74 x90 x07       .q..2.....{..t..
+xB1 x30 x01 xB9 x10 x05 xC2 x10 x07 x18 x90 x07 x7A x90 x07 x71       .0..........z..q
+x30 x02 xDD x10 x04 x77 x10 x07 x6C x10 x07 x3A x10 x07 x73 x10       0....w..l..:..s.
+x07 x3D x10 x07 x89 x10 x07 x82 x10 x07 x6D x10 x07 x99 x10 x07       .=........m.....
+x32 x10 x16 xB0 x10 x07 xC1 x10 x07 x5F x10 x07 x14 x10 x07 x18       2........_......
+x10 x07 xA8 x10 x07 x6D x10 x07 x86 x10 x07 x14 x10 x07 x7D x10       .....m........}.
+x07 x17 x10 x07 x8E x10 x07 x7E x10 x07 x75 x10 x07 x8B x10 x07       .......~..u.....
+x19 x10 x07 xCA x10 x07 x71 x10 x07 x4E x10 x07 xB0 x90 x07 x64       ......q..N.....d
+x90 x07 x0D x90 x07 x83 x90 x07 x4E x30 x02 xF9 x10 x04 x54 x10       ........N0....T.
+x07 x79 x10 x07 x1D x10 x07 x76 x10 x07 x29 x10 x07 x7F x10 x07       .y.....v..).....
+x7D x10 x07 x7B x10 x07 x68 x10 x07 x47 x10 x16 x78 x10 x07 xC6       }..{..h..G..x...
+x10 x07 x67 x10 x07 x09 x10 x07 x17 x10 x07 xAE x10 x07 x7D x10       ..g...........}.
+x07 x8D x10 x06 xFF x10 x07 x86 x10 x07 x1A x10 x07 x9F x10 x07       ................
+x6C x10 x07 x76 x10 x07 x81 x10 x07 x25 x90 x07 xC8 x90 x07 x7A       l..v.....%.....z
+x90 x07 x57 x90 x07 xAA x30 x01 xF0 x10 x05 x84 x10 x07 x20 x90       ..W...0.........
+x07 x91 x90 x07 x65 x30 x03 x26 x10 x04 x2C x10 x07 x6C x10 x07       ....e0.&..,..l..
+x2A x10 x07 x82 x10 x07 x4B x10 x07 x63 x10 x07 x8F x10 x07 x90       *.....K..c......
+x10 x07 x7B x10 x07 x44 x10 x16 x93 x10 x07 xBA x10 x07 x12 x10       ..{..D..........
+x07 x46 x10 x07 x12 x10 x07 xAB x10 x07 x60 x10 x07 x8B x10 x06       .F........`.....
+xFD x10 x07 x90 x10 x06 xF2 x10 x07 xA2 x10 x07 x56 x10 x07 x84       ............V...
+x10 x07 x6D x10 x07 x16 x10 x07 xCC x10 x07 x4B x10 x07 x7A x10       ..m........K..z.
+x07 x8D x90 x07 x54 x90 x07 x09 x90 x07 x71 x90 x07 x3F x30 x03       ....T.....q..?0.
+x35 x10 x04 x28 x10 x07 x5C x10 x07 x1B x10 x07 x5C x10 x07 x31       5..(..\.....\..1
+x10 x07 x50 x10 x07 x91 x10 x07 x6C x10 x07 x60 x10 x07 x34 x10       ..P.....l..`..4.
+x16 x62 x10 x07 xB7 x10 x07 x55 x10 x07 x10 x10 x07 x12 x10 x07       .b.....U........
+xA4 x10 x07 x8F x10 x07 x71 x10 x06 xFC x10 x07 x7A x10 x07 x10       ......q.....z...
+x10 x07 x8D x10 x07 x77 x10 x07 x70 x10 x07 x73 x10 x07 x0C x01       .....w..p..s....
+x3C xF8 x4B x37                                                       <.K7
+
+12/5/26 12:23:39 PM :Time: 0:38.566: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:39 PM :Time: 0:38.569: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:39 PM :Debug: time to read scattered outpc: 8 ms.
+12/5/26 12:23:39 PM :Time: 0:38.574: READ 68 bytes, 68 bytes
+x00 x1D x08 x15 x03 x76 x00 x97 x09 x8A x03 xF3 x01 x71 x02 xB2       .....v.......q..
+x05 x94 x00 x01 x00 x91 x00 x67 x00 x00 x00 x68 x02 x6C x00 x43       .......g...h.l.C
+x01 x71 x6B x88 x80 x00 x20 x00 x00 x00 x00 x02 x1D x04 x6D x00       .qk...........m.
+x00 x00 x00 x8B x03 xBA x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+x9C x8F xC6 xBA                                                       ....
+
+12/5/26 12:23:39 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:39 PM :Time: 0:38.575: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:39 PM :Time: 0:38.577: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:39 PM :Debug: time to read scattered outpc: 8 ms.
+12/5/26 12:23:39 PM :Time: 0:38.584: READ 68 bytes, 68 bytes
+x00 x1D x08 x15 x03 x76 x00 x97 x09 x8A x03 xF3 x01 x71 x02 xB2       .....v.......q..
+x05 x94 x00 x01 x00 x91 x00 x67 x00 x00 x00 x68 x02 x6C x00 x43       .......g...h.l.C
+x01 x71 x6B x88 x80 x00 x20 x00 x00 x00 x00 x02 x28 x04 x6D x00       .qk.........(.m.
+x00 x00 x00 x8B x03 xBA x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+x4D x3F xED x8B                                                       M?..
+
+12/5/26 12:23:39 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:39 PM :Time: 0:38.642: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:39 PM :Time: 0:38.644: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:39 PM :Time: 0:38.650: READ 68 bytes, 68 bytes
+x00 x1D x08 x15 x03 x7D x00 x91 x09 x8A x03 xF3 x01 x71 x02 xB2       .....}.......q..
+x05 x94 x00 x01 x00 x91 x00 x67 x00 x00 x00 x68 x02 x6C x00 x43       .......g...h.l.C
+x01 x71 x6B x88 x80 x00 x20 x00 x00 x00 x00 x02 x23 x04 x6D x00       .qk.........#.m.
+x00 x00 x00 x8B x03 xBB x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+xAA x6B x69 x72                                                       .kir
+
+12/5/26 12:23:39 PM :Debug: time to read scattered outpc: 8 ms.
+12/5/26 12:23:39 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:39 PM :Time: 0:38.709: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:39 PM :Time: 0:38.712: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:39 PM :Time: 0:38.717: READ 68 bytes, 68 bytes
+x00 x1D x08 x17 x03 x7E x00 x90 x09 x8A x03 xF3 x01 x6F x02 xB2       .....~.......o..
+x05 x94 x00 x01 x00 x91 x00 x67 x00 x00 x00 x68 x02 x6E x00 x42       .......g...h.n.B
+x01 x6F x6B x88 x80 x00 x20 x00 x00 x00 x00 x02 x2C x04 x6D x00       .ok.........,.m.
+x00 x00 x00 x8B x03 xBB x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+x60 x1D xFE x89                                                       `...
+
+12/5/26 12:23:39 PM :Debug: time to read scattered outpc: 8 ms.
+12/5/26 12:23:39 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:39 PM :Time: 0:38.775: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:39 PM :Time: 0:38.777: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:39 PM :Time: 0:38.783: READ 68 bytes, 68 bytes
+x00 x1D x08 x11 x03 x82 x00 x8D x09 x8A x03 xF3 x01 x6F x02 xB2       .............o..
+x05 x97 x00 x01 x00 x91 x00 x66 x00 x00 x00 x67 x02 x6E x00 x42       .......f...g.n.B
+x01 x6F x6B x88 x80 x00 x20 x00 x00 x00 x00 x02 x27 x04 x6D x00       .ok.........'.m.
+x00 x00 x00 x8B x03 xBB x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+x75 x60 x5B x85                                                       u`[.
+
+12/5/26 12:23:39 PM :Debug: time to read scattered outpc: 8 ms.
+12/5/26 12:23:39 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:39 PM :Time: 0:38.842: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:39 PM :Time: 0:38.844: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:39 PM :Time: 0:38.850: READ 68 bytes, 68 bytes
+x00 x1D x08 x04 x03 x84 x00 x8C x09 x8A x03 xF3 x01 x6F x02 xB2       .............o..
+x05 x97 x00 x01 x00 x91 x00 x66 x00 x00 x00 x67 x02 x6F x00 x42       .......f...g.o.B
+x01 x6F x6B x88 x80 x00 x20 x00 x00 x00 x00 x02 x2A x04 x6D x00       .ok.........*.m.
+x00 x00 x00 x8B x03 xBB x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+x58 x45 x37 x95                                                       XE7.
+
+12/5/26 12:23:39 PM :Debug: time to read scattered outpc: 8 ms.
+12/5/26 12:23:39 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:39 PM :Time: 0:38.909: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:39 PM :Time: 0:38.910: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:39 PM :Debug: time to read scattered outpc: 7 ms.
+12/5/26 12:23:39 PM :Time: 0:38.916: READ 68 bytes, 68 bytes
+x00 x1D x08 x04 x03 x86 x00 x8A x09 x8A x03 xF3 x01 x6F x02 xB2       .............o..
+x05 x97 x00 x01 x00 x91 x00 x66 x00 x00 x00 x67 x02 x6F x00 x42       .......f...g.o.B
+x01 x6F x6B x88 x80 x00 x20 x00 x00 x00 x00 x02 x26 x04 x6D x00       .ok.........&.m.
+x00 x00 x00 x8B x03 xBB x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+x0A x15 xEC xC4                                                       ....
+
+12/5/26 12:23:39 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:39 PM :Time: 0:38.976: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:39 PM :Time: 0:38.978: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:39 PM :Debug: time to read scattered outpc: 8 ms.
+12/5/26 12:23:39 PM :Time: 0:38.984: READ 68 bytes, 68 bytes
+x00 x1D x08 x04 x03 x85 x00 x8B x09 x8A x03 xF3 x01 x6F x02 xB2       .............o..
+x05 x97 x00 x01 x00 x91 x00 x66 x00 x00 x00 x67 x02 x6F x00 x42       .......f...g.o.B
+x01 x6F x6B x88 x80 x00 x20 x00 x00 x00 x00 x02 x2E x04 x6D x00       .ok...........m.
+x00 x00 x00 x8A x03 xBC x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+xC0 x1D x2A x07                                                       ..*.
+
+12/5/26 12:23:39 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:39 PM :Time: 0:39.042: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:39 PM :Time: 0:39.045: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:39 PM :Debug: time to read scattered outpc: 8 ms.
+12/5/26 12:23:39 PM :Time: 0:39.051: READ 68 bytes, 68 bytes
+x00 x1E x08 x04 x03 x87 x00 x89 x09 x8A x03 xF3 x01 x6F x02 xB2       .............o..
+x05 x97 x00 x01 x00 x91 x00 x66 x00 x00 x00 x67 x02 x6F x00 x42       .......f...g.o.B
+x01 x6F x6B x88 x80 x00 x20 x00 x00 x00 x00 x02 x2F x04 x6E x00       .ok........./.n.
+x00 x00 x00 x8A x03 xBC x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+x5D xE4 xDC x6D                                                       ]..m
+
+12/5/26 12:23:39 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:39 PM :Time: 0:39.109: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:39 PM :Time: 0:39.112: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:39 PM :Debug: time to read scattered outpc: 9 ms.
+12/5/26 12:23:39 PM :Time: 0:39.118: READ 68 bytes, 68 bytes
+x00 x1E x07 xF8 x03 x84 x00 x8C x09 x8A x03 xF3 x01 x6B x02 xB2       .............k..
+x05 x97 x00 x01 x00 x91 x00 x66 x00 x00 x00 x67 x02 x70 x00 x42       .......f...g.p.B
+x01 x6B x6B x88 x80 x00 x20 x00 x00 x00 x00 x02 x2E x04 x6D x00       .kk...........m.
+x00 x00 x00 x8A x03 xBC x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+x69 x04 x90 xAA                                                       i...
+
+12/5/26 12:23:39 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:39 PM :Time: 0:39.176: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:39 PM :Time: 0:39.179: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:39 PM :Debug: time to read scattered outpc: 9 ms.
+12/5/26 12:23:39 PM :Time: 0:39.185: READ 68 bytes, 68 bytes
+x00 x1E x07 xF8 x03 x86 x00 x8A x09 x8A x03 xF3 x01 x6B x02 xB2       .............k..
+x05 x97 x00 x01 x00 x91 x00 x66 x00 x00 x00 x67 x02 x70 x00 x42       .......f...g.p.B
+x01 x6B x6B x88 x80 x02 x20 x00 x00 x00 x00 x02 x2F x04 x6E x00       .kk........./.n.
+x00 x00 x00 x8A x03 xBC x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+xBA x9B xA6 xB6                                                       ....
+
+12/5/26 12:23:39 PM :Debug: Time:39.189s. Received Instruction: RawWrite, Page: 0
+12/5/26 12:23:39 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:39 PM :Time: 0:39.243: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:39 PM :Time: 0:39.246: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:39 PM :Debug: time to read scattered outpc: 8 ms.
+12/5/26 12:23:39 PM :Time: 0:39.252: READ 68 bytes, 68 bytes
+x00 x1E x07 xF8 x03 x85 x00 x8B x09 x8A x03 xF3 x01 x6B x02 xB2       .............k..
+x05 x97 x00 x01 x00 x91 x00 x66 x00 x00 x00 x67 x02 x70 x00 x42       .......f...g.p.B
+x01 x6B x6B x88 x80 x02 x20 x00 x00 x00 x00 x02 x31 x04 x6D x00       .kk.........1.m.
+x00 x00 x00 x8A x03 xBA x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+xE2 xE8 x8D xA2                                                       ....
+
+12/5/26 12:23:40 PM :Debug: Time:39.312s. Processing Instruction: RawWrite, Page: 0
+12/5/26 12:23:40 PM :Time: 0:39.311: SENT 13 bytes, 13 bytes
+x00 x07 x72 x00 xF2 x00 x00 x04 x00 xB0 x03 xD8 x45                   ..r.........E
+
+12/5/26 12:23:40 PM :Time: 0:39.461: READ 3 bytes, 3 bytes
+x04 x01 x00                                                           ...
+
+12/5/26 12:23:40 PM :Debug: Time:39.463s. All processing complete for RawWrite
+12/5/26 12:23:40 PM :Debug: Time:39.464s. Processing Complete: RawWrite
+12/5/26 12:23:40 PM :Time: 0:39.461: READ 1028 bytes, 1028 bytes
+x12 x88 xEA x10 x07 x36 x10 x16 x4D x10 x07 xAE x10 x07 x47 x10       .....6..M.....G.
+x06 xFC x10 x07 x01 x10 x07 x8E x10 x07 x67 x10 x07 x71 x10 x06       ..........g..q..
+xDC x10 x07 x7F x10 x06 xFF x10 x07 x77 x10 x07 x55 x10 x07 x63       .........w..U..c
+x10 x07 x62 x10 x07 x07 x10 x07 xAA x10 x07 x65 x10 x07 x39 x10       ..b........e..9.
+x07 x79 x90 x07 x43 x90 x06 xFF x90 x07 x59 x90 x07 x3B x30 x02       .y..C.....Y..;0.
+xB2 x10 x04 x75 x10 x07 x53 x10 x07 x02 x10 x07 x60 x10 x07 x20       ...u..S.....`...
+x10 x07 x37 x10 x07 x67 x10 x07 x60 x10 x07 x5D x10 x07 x09 x10       ..7..g..`..]....
+x16 x23 x10 x07 x99 x10 x07 x46 x10 x06 xEC x10 x06 xE8 x10 x07       .#.....F........
+x85 x10 x07 x64 x10 x07 x54 x10 x06 xD1 x10 x07 x7E x10 x06 xD6       ...d..T.....~...
+x10 x07 x71 x10 x07 x54 x10 x07 x59 x10 x07 x4C x10 x07 x06 x90       ..q..T..Y..L....
+x07 x94 x90 x07 x61 x90 x07 x26 x90 x07 x8B x30 x01 xD2 x10 x05       ....a..&...0....
+x72 x10 x07 x08 x90 x07 x70 x90 x07 x46 x30 x02 xE3 x10 x04 x5A       r.....p..F0....Z
+x10 x07 x46 x10 x07 x2C x10 x07 x5F x10 x07 x0C x10 x07 x62 x10       ..F..,.._.....b.
+x07 x63 x10 x07 x5D x10 x07 x61 x10 x07 x22 x10 x16 x2E x10 x07       .c..]..a..".....
+xA1 x10 x07 x4F x10 x06 xD3 x10 x06 xFA x10 x07 x6D x10 x07 x73       ...O........m..s
+x10 x07 x5A x10 x06 xEF x10 x07 x60 x10 x06 xE5 x10 x07 x5B x10       ..Z.....`.....[.
+x07 x5E x10 x07 x5C x10 x07 x52 x10 x06 xF6 x10 x07 xAF x10 x07       .^..\..R........
+x56 x10 x07 x28 x10 x07 x7A x90 x07 x31 x90 x06 xEF x90 x07 x57       V..(..z..1.....W
+x90 x07 x35 x30 x02 xE6 x10 x04 x3A x10 x07 x48 x10 x07 x09 x10       ..50....:..H....
+x07 x42 x10 x07 x07 x10 x07 x40 x10 x07 x59 x10 x07 x41 x10 x07       .B.....@..Y..A..
+x52 x10 x07 x09 x10 x16 x02 x10 x07 x95 x10 x07 x25 x10 x06 xF7       R...........%...
+x10 x06 xF8 x10 x07 x78 x10 x07 x59 x10 x07 x54 x10 x06 xC8 x10       .....x..Y..T....
+x07 x79 x10 x06 xD7 x10 x07 x73 x10 x07 x4D x10 x07 x4D x10 x07       .y.....s..M..M..
+x4E x10 x06 xE9 x90 x07 x9F x90 x07 x4B x90 x07 x30 x90 x07 x77       N........K..0..w
+x30 x01 xE7 x10 x05 x59 x10 x06 xFB x90 x07 x51 x90 x07 x47 x30       0....Y.....Q..G0
+x02 xEF x10 x04 x2D x10 x07 x44 x10 x07 x13 x10 x07 x39 x10 x07       ....-..D.....9..
+x05 x10 x07 x3F x10 x07 x55 x10 x07 x4F x10 x07 x4D x10 x07 x0B       ...?..U..O..M...
+x10 x15 xFC x10 x07 x95 x10 x07 x3C x10 x06 xDA x10 x06 xE7 x10       ........<.......
+x07 x92 x10 x07 x44 x10 x07 x55 x10 x06 xD1 x10 x07 x65 x10 x06       ....D..U.....e..
+xE8 x10 x07 x4A x10 x07 x52 x10 x07 x4F x10 x07 x4A x10 x06 xF1       ...J..R..O..J...
+x10 x07 x8F x10 x07 x3A x10 x07 x30 x10 x07 x69 x90 x07 x2F x90       .....:..0..i../.
+x06 xE9 x90 x07 x44 x90 x07 x34 x30 x02 xDC x10 x04 x39 x10 x07       ....D..40....9..
+x31 x10 x06 xF2 x10 x07 x49 x10 x06 xF9 x10 x07 x4B x10 x07 x3E       1.....I.....K..>
+x10 x07 x56 x10 x07 x36 x10 x07 x05 x10 x15 xDA x10 x07 x97 x10       ..V..6..........
+x07 x28 x10 x06 xDF x10 x06 xE8 x10 x07 x64 x10 x07 x60 x10 x07       .(........d..`..
+x49 x10 x06 xDB x10 x07 x5B x10 x06 xC7 x10 x07 x6D x10 x07 x36       I.....[.....m..6
+x10 x07 x52 x10 x07 x46 x10 x06 xE9 x90 x07 x92 x90 x07 x41 x90       ..R..F........A.
+x07 x2A x90 x07 x7B x30 x01 xB3 x10 x05 x93 x10 x06 xF4 x90 x07       .*..{0..........
+x54 x90 x07 x47 x30 x02 xBD x10 x04 x6C x10 x07 x38 x10 x07 x0D       T..G0....l..8...
+x10 x07 x45 x10 x06 xF9 x10 x07 x60 x10 x07 x42 x10 x07 x59 x10       ..E.....`..B..Y.
+x07 x57 x10 x06 xFB x10 x16 x0B x10 x07 x92 x10 x07 x39 x10 x06       .W...........9..
+xD1 x10 x06 xEC x10 x07 x68 x10 x07 x62 x10 x07 x5D x10 x06 xD9       ......h..b..]...
+x10 x07 x56 x10 x06 xE2 x10 x07 x66 x10 x07 x4D x10 x07 x41 x10       ..V.....f..M..A.
+x07 x47 x10 x06 xEF x10 x07 x9D x10 x07 x3E x10 x07 x23 x10 x07       .G........>..#..
+x79 x90 x07 x30 x90 x06 xE6 x90 x07 x56 x90 x07 x28 x30 x02 xDE       y..0.....V..(0..
+x10 x04 x38 x10 x07 x41 x10 x07 x03 x10 x07 x38 x10 x07 x09 x10       ..8..A.....8....
+x07 x37 x10 x07 x5C x10 x07 x3B x10 x07 x4F x10 x06 xF4 x10 x15       .7..\..;..O.....
+xFD x10 x07 x7B x10 x07 x2B x10 x06 xEA x10 x06 xD9 x10 x07 x7C       ...{..+........|
+x10 x07 x4C x10 x07 x40 x10 x06 xE7 x10 x07 x54 x10 x06 xCC x10       ..L..@.....T....
+x07 x63 x10 x07 x39 x10 x07 x48 x10 x07 x46 x10 x06 xEE x90 x07       .c..9..H..F.....
+x8B x90 x07 x44 x90 x07 x17 x90 x07 x83 x30 x02 x06 x10 x05 x37       ...D......0....7
+x10 x06 xEB x90 x07 x69 x90 x07 x2D x30 x03 x0A x10 x04 x1D x10       .....i..-0......
+x07 x39 x10 x06 xEE x10 x07 x63 x10 x06 xFE x10 x07 x53 x10 x07       .9.....c.....S..
+x47 x10 x07 x50 x10 x07 x4A x10 x07 x10 x10 x15 xF8 x10 x07 x93       G..P..J.........
+x10 x07 x20 x10 x06 xFA x10 x06 xF6 x10 x07 x80 x10 x07 x65 x10       ..............e.
+x07 x59 x10 x06 xD0 x10 x07 x64 x10 x06 xD9 x10 x07 x7D x10 x07       .Y.....d.....}..
+x52 x10 x07 x4E x10 x07 x52 x10 x07 x03 x10 x07 x83 x10 x07 x59       R..N..R........Y
+x10 x07 x22 x10 x07 x6A x90 x07 x35 x90 x06 xDC x90 x07 x4C x90       .."..j..5.....L.
+x07 x25 x30 x03 x1A x10 x04 x03 x10 x07 x41 x10 x06 xF0 x10 x07       .%0.......A.....
+x47 x10 x07 x09 x10 x07 x41 x10 x07 x48 x10 x07 x41 x10 x07 x50       G.....A..H..A..P
+x10 x06 xEB x10 x15 xF9 x10 x07 x91 x10 x07 x06 x10 x06 xF7 x10       ................
+x06 xEC x10 x07 x6F x10 x07 x41 x10 x07 x58 x10 x06 xD5 x10 x07       ....o..A..X.....
+x52 x10 x06 xE4 x10 x07 x60 x10 x07 x3B x10 x07 x4A x10 x07 x4D       R.....`..;..J..M
+x10 x06 xE6 x90 x07 x8F x90 x07 x46 x90 x07 x29 x90 x07 x6C x01       ........F..)..l.
+x09 x90 x94 x70                                                       ...p
+
+12/5/26 12:23:40 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:40 PM :Time: 0:39.463: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:40 PM :Time: 0:39.464: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:40 PM :Debug: time to read scattered outpc: 8 ms.
+12/5/26 12:23:40 PM :Time: 0:39.470: READ 68 bytes, 68 bytes
+x00 x1E x07 xF4 x03 x7E x00 x90 x09 x8A x03 xF3 x01 x6B x02 xB2       .....~.......k..
+x05 x97 x00 x01 x00 x91 x00 x66 x00 x00 x00 x67 x02 x70 x00 x42       .......f...g.p.B
+x01 x6B x6B x88 x80 x00 x20 x00 x00 x00 x00 x02 x2C x04 x6E x00       .kk.........,.n.
+x00 x00 x00 x8A x03 xBA x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+x2A x9F xB1 xDB                                                       *...
+
+12/5/26 12:23:40 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:40 PM :Time: 0:39.471: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:40 PM :Time: 0:39.473: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:40 PM :Debug: time to read scattered outpc: 8 ms.
+12/5/26 12:23:40 PM :Time: 0:39.479: READ 68 bytes, 68 bytes
+x00 x1E x07 xF4 x03 x7E x00 x90 x09 x8A x03 xF3 x01 x6B x02 xB2       .....~.......k..
+x05 x97 x00 x01 x00 x91 x00 x66 x00 x00 x00 x67 x02 x70 x00 x42       .......f...g.p.B
+x01 x6B x6B x88 x80 x00 x20 x00 x00 x00 x00 x02 x2A x04 x6E x00       .kk.........*.n.
+x00 x00 x00 x8A x03 xBA x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+xAE xBC x2C x0E                                                       ..,.
+
+12/5/26 12:23:40 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:40 PM :Time: 0:39.538: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:40 PM :Time: 0:39.539: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:40 PM :Debug: time to read scattered outpc: 8 ms.
+12/5/26 12:23:40 PM :Time: 0:39.545: READ 68 bytes, 68 bytes
+x00 x1E x07 xF4 x03 x7F x00 x90 x09 x8A x03 xF3 x01 x6B x02 xB2       .............k..
+x05 x97 x00 x01 x00 x91 x00 x66 x00 x00 x00 x67 x02 x70 x00 x42       .......f...g.p.B
+x01 x6B x6B x88 x80 x00 x20 x00 x00 x00 x00 x02 x28 x04 x6D x00       .kk.........(.m.
+x00 x00 x00 x8A x03 xBA x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+xE7 xB8 x82 x11                                                       ....
+
+12/5/26 12:23:40 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:40 PM :Time: 0:39.604: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:40 PM :Time: 0:39.607: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:40 PM :Debug: time to read scattered outpc: 8 ms.
+12/5/26 12:23:40 PM :Time: 0:39.612: READ 68 bytes, 68 bytes
+x00 x1E x07 xF4 x03 x79 x00 x94 x09 x8A x03 xF3 x01 x6B x02 xB2       .....y.......k..
+x05 x97 x00 x01 x00 x91 x00 x66 x00 x00 x00 x67 x02 x70 x00 x42       .......f...g.p.B
+x01 x6B x6B x88 x80 x00 x20 x00 x00 x00 x00 x02 x2B x04 x6E x00       .kk.........+.n.
+x00 x00 x00 x8A x03 xBA x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+x6C xE5 x41 x4E                                                       l.AN
+
+12/5/26 12:23:40 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:40 PM :Time: 0:39.670: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:40 PM :Time: 0:39.672: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:40 PM :Time: 0:39.678: READ 68 bytes, 68 bytes
+x00 x1E x07 xF1 x03 x7A x00 x94 x09 x8A x03 xF3 x01 x6B x02 xB2       .....z.......k..
+x05 x97 x00 x01 x00 x91 x00 x66 x00 x00 x00 x67 x02 x6F x00 x42       .......f...g.o.B
+x01 x6B x6B x88 x80 x00 x20 x00 x00 x00 x00 x02 x23 x04 x6E x00       .kk.........#.n.
+x00 x00 x00 x8A x03 xBA x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+x9D x95 x6E x98                                                       ..n.
+
+12/5/26 12:23:40 PM :Debug: time to read scattered outpc: 8 ms.
+12/5/26 12:23:40 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:40 PM :Time: 0:39.737: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:40 PM :Time: 0:39.739: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:40 PM :Debug: time to read scattered outpc: 8 ms.
+12/5/26 12:23:40 PM :Time: 0:39.746: READ 68 bytes, 68 bytes
+x00 x1E x07 xF1 x03 x78 x00 x95 x09 x8A x03 xF3 x01 x6B x02 xB2       .....x.......k..
+x05 x97 x00 x01 x00 x91 x00 x66 x00 x00 x00 x67 x02 x6F x00 x42       .......f...g.o.B
+x01 x6B x6B x88 x80 x00 x20 x00 x00 x00 x00 x02 x24 x04 x6D x00       .kk.........$.m.
+x00 x00 x00 x8A x03 xBA x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+x5C x65 xCC xEF                                                       \e..
+
+12/5/26 12:23:40 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:40 PM :Time: 0:39.804: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:40 PM :Time: 0:39.806: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:40 PM :Time: 0:39.812: READ 68 bytes, 68 bytes
+x00 x1E x07 xF1 x03 x79 x00 x94 x09 x8A x03 xF3 x01 x6B x02 xB2       .....y.......k..
+x05 x97 x00 x01 x00 x91 x00 x66 x00 x00 x00 x67 x02 x6F x00 x42       .......f...g.o.B
+x01 x6B x6B x88 x80 x00 x20 x00 x00 x00 x00 x02 x21 x04 x6D x00       .kk.........!.m.
+x00 x00 x00 x8A x03 xBA x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+x06 x09 xCB x65                                                       ...e
+
+12/5/26 12:23:40 PM :Debug: time to read scattered outpc: 8 ms.
+12/5/26 12:23:40 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:40 PM :Time: 0:39.870: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:40 PM :Time: 0:39.872: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:40 PM :Time: 0:39.878: READ 68 bytes, 68 bytes
+x00 x1E x07 xF1 x03 x76 x00 x97 x09 x8A x03 xF3 x01 x6B x02 xB2       .....v.......k..
+x05 x97 x00 x01 x00 x91 x00 x66 x00 x00 x00 x67 x02 x6F x00 x42       .......f...g.o.B
+x01 x6B x6B x88 x80 x00 x20 x00 x00 x00 x00 x02 x1B x04 x6E x00       .kk...........n.
+x00 x00 x00 x8A x03 xBA x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+x51 x48 x07 x27                                                       QH.'
+
+12/5/26 12:23:40 PM :Debug: time to read scattered outpc: 9 ms.
+12/5/26 12:23:40 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:40 PM :Time: 0:39.958: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:40 PM :Time: 0:39.960: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:40 PM :Debug: time to read scattered outpc: 8 ms.
+12/5/26 12:23:40 PM :Time: 0:39.966: READ 68 bytes, 68 bytes
+x00 x1E x07 xF1 x03 x76 x00 x95 x09 x8A x03 xF3 x01 x6B x02 xB2       .....v.......k..
+x05 x97 x00 x01 x00 x91 x00 x66 x00 x00 x00 x67 x02 x6F x00 x42       .......f...g.o.B
+x01 x6B x6B x88 x80 x00 x20 x00 x00 x00 x00 x02 x23 x04 x6D x00       .kk.........#.m.
+x00 x00 x00 x8A x03 xBA x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+xED x7A x53 x11                                                       .zS.
+
+12/5/26 12:23:40 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:40 PM :Time: 0:40.015: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:40 PM :Time: 0:40.017: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:40 PM :Debug: time to read scattered outpc: 8 ms.
+12/5/26 12:23:40 PM :Time: 0:40.022: READ 68 bytes, 68 bytes
+x00 x1F x07 xF1 x03 x77 x00 x96 x09 x8A x03 xF3 x01 x6D x02 xB2       .....w.......m..
+x05 x97 x00 x01 x00 x91 x00 x66 x00 x00 x00 x67 x02 x6E x00 x42       .......f...g.n.B
+x01 x6D x6B x88 x80 x00 x20 x00 x00 x00 x00 x02 x1E x04 x6E x00       .mk...........n.
+x00 x00 x00 x8A x03 xBA x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+x63 x4C x2C xF6                                                       cL,.
+
+12/5/26 12:23:40 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:40 PM :Time: 0:40.076: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:40 PM :Time: 0:40.078: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:40 PM :Debug: time to read scattered outpc: 9 ms.
+12/5/26 12:23:40 PM :Time: 0:40.084: READ 68 bytes, 68 bytes
+x00 x1F x07 xF8 x03 x7B x00 x93 x09 x8A x03 xF3 x01 x6D x02 xB2       .....{.......m..
+x05 x97 x00 x01 x00 x91 x00 x66 x00 x00 x00 x67 x02 x6F x00 x42       .......f...g.o.B
+x01 x6D x6B x88 x80 x02 x20 x00 x00 x00 x00 x02 x20 x04 x6E x00       .mk...........n.
+x00 x00 x00 x8A x03 xBA x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+x4F x8F x3C xCB                                                       O.<.
+
+12/5/26 12:23:40 PM :Debug: Time:40.089s. Received Instruction: RawWrite, Page: 0
+12/5/26 12:23:40 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:40 PM :Time: 0:40.141: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:40 PM :Time: 0:40.143: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:40 PM :Debug: time to read scattered outpc: 8 ms.
+12/5/26 12:23:40 PM :Time: 0:40.149: READ 68 bytes, 68 bytes
+x00 x1F x07 xFA x03 x78 x00 x95 x09 x8A x03 xF3 x01 x6D x02 xB2       .....x.......m..
+x05 x97 x00 x01 x00 x91 x00 x66 x00 x00 x00 x67 x02 x6F x00 x42       .......f...g.o.B
+x01 x6D x6B x88 x80 x02 x20 x00 x00 x00 x00 x02 x23 x04 x6D x00       .mk.........#.m.
+x00 x00 x00 x8A x03 xBA x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+x19 x10 xD5 x56                                                       ...V
+
+12/5/26 12:23:40 PM :Debug: Time:40.209s. Processing Instruction: RawWrite, Page: 0
+12/5/26 12:23:40 PM :Time: 0:40.209: SENT 13 bytes, 13 bytes
+x00 x07 x72 x00 xF2 x00 x00 x04 x00 xB0 x03 xD8 x45                   ..r.........E
+
+12/5/26 12:23:41 PM :Time: 0:40.360: READ 3 bytes, 3 bytes
+x04 x01 x00                                                           ...
+
+12/5/26 12:23:41 PM :Debug: Time:40.363s. All processing complete for RawWrite
+12/5/26 12:23:41 PM :Debug: Time:40.365s. Processing Complete: RawWrite
+12/5/26 12:23:41 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:41 PM :Time: 0:40.360: READ 1028 bytes, 1028 bytes
+x13 xDF x7F x10 x07 x60 x10 x07 x69 x10 x06 xFB x90 x07 xA9 x90       .....`..i.......
+x07 x59 x90 x07 x38 x90 x07 x8B x30 x01 xC9 x10 x05 x7E x10 x07       .Y..8...0....~..
+x01 x90 x07 x67 x90 x07 x40 x30 x02 xD8 x10 x04 x59 x10 x07 x4D       ...g..@0....Y..M
+x10 x07 x12 x10 x07 x52 x10 x07 x07 x10 x07 x66 x10 x07 x68 x10       .....R.....f..h.
+x07 x68 x10 x07 x58 x10 x07 x10 x10 x16 x2E x10 x07 xA3 x10 x07       .h..X...........
+x21 x10 x06 xF8 x10 x06 xF8 x10 x07 x81 x10 x07 x53 x10 x07 x54       !...........S..T
+x10 x06 xE2 x10 x07 x74 x10 x06 xF1 x10 x07 x6A x10 x07 x5D x10       .....t.....j..].
+x07 x47 x10 x07 x51 x10 x07 x00 x10 x07 x9A x10 x07 x5C x10 x07       .G..Q........\..
+x1F x10 x07 x7D x90 x07 x4A x90 x06 xFD x90 x07 x5B x90 x07 x36       ...}..J.....[..6
+x30 x02 xE2 x10 x04 x55 x10 x07 x45 x10 x07 x10 x10 x07 x53 x10       0....U..E.....S.
+x07 x21 x10 x07 x38 x10 x07 x69 x10 x07 x59 x10 x07 x59 x10 x07       .!..8..i..Y..Y..
+x10 x10 x16 x23 x10 x07 xA8 x10 x07 x4F x10 x06 xFF x10 x06 xF5       ...#.....O......
+x10 x07 x97 x10 x07 x79 x10 x07 x6F x10 x06 xEA x10 x07 x7F x10       .....y..o.......
+x06 xE5 x10 x07 x6B x10 x07 x8A x10 x07 x4A x10 x07 x7B x10 x07       ....k.....J..{..
+x12 x90 x07 xAD x90 x07 x5F x90 x07 x4F x90 x07 x9A x30 x02 x00       ......_..O...0..
+x10 x05 x5C x10 x07 x02 x90 x07 x77 x90 x07 x50 x30 x03 x33 x10       ..\.....w..P0.3.
+x04 x10 x10 x07 x5F x10 x07 x13 x10 x07 x6E x10 x07 x28 x10 x07       ...._.....n..(..
+x72 x10 x07 x73 x10 x07 x6A x10 x07 x65 x10 x07 x1B x10 x16 x5C       r..s..j..e.....\
+x10 x07 xB2 x10 x07 x4F x10 x07 x09 x10 x06 xF2 x10 x07 x9D x10       .....O..........
+x07 x69 x10 x07 x6D x10 x06 xE8 x10 x07 x85 x10 x06 xF3 x10 x07       .i..m...........
+x97 x10 x07 x55 x10 x07 x6B x10 x07 x70 x10 x07 x0C x10 x07 xAB       ...U..k..p......
+x10 x07 x66 x10 x07 x3C x10 x07 x8E x90 x07 x4D x90 x07 x00 x90       ..f..<.....M....
+x07 x6D x90 x07 x38 x30 x03 x0D x10 x04 x1F x10 x07 x59 x10 x07       .m..80.......Y..
+x1B x10 x07 x66 x10 x07 x1C x10 x07 x3A x10 x07 x70 x10 x07 x6E       ...f.....:..p..n
+x10 x07 x6E x10 x07 x0E x10 x16 x44 x10 x07 xAB x10 x07 x11 x10       ..n.....D.......
+x07 x30 x10 x07 x06 x10 x07 xA1 x10 x07 x6B x10 x07 x5F x10 x06       .0........k.._..
+xF1 x10 x07 x8E x10 x06 xED x10 x07 x86 x10 x07 x67 x10 x07 x52       ............g..R
+x10 x07 x80 x10 x06 xF4 x90 x07 xC3 x90 x07 x5B x90 x07 x51 x90       ...........[..Q.
+x07 x8B x30 x01 xFA x10 x05 x6A x10 x07 x03 x90 x07 x81 x90 x07       ..0....j........
+x48 x30 x02 xF2 x10 x04 x53 x10 x07 x52 x10 x07 x29 x10 x07 x5D       H0....S..R..)..]
+x10 x07 x4A x10 x07 x3C x10 x07 x86 x10 x07 x65 x10 x07 x7B x10       ..J..<.....e..{.
+x07 x2B x10 x16 x53 x10 x07 xA5 x10 x07 x4A x10 x07 x01 x10 x07       .+..S.....J.....
+x01 x10 x07 x86 x10 x07 x7C x10 x07 x71 x10 x06 xEA x10 x07 x79       ......|..q.....y
+x10 x06 xFC x10 x07 x8C x10 x07 x57 x10 x07 x64 x10 x07 x66 x10       ........W..d..f.
+x07 x08 x10 x07 xBB x10 x07 x59 x10 x07 x4D x10 x07 x8D x90 x07       .......Y..M.....
+x4F x90 x07 x07 x90 x07 x71 x90 x07 x3E x30 x02 xE5 x10 x04 x54       O.....q..>0....T
+x10 x07 x58 x10 x07 x19 x10 x07 x56 x10 x07 x1B x10 x07 x5E x10       ..X.....V.....^.
+x07 x74 x10 x07 x66 x10 x07 x5B x10 x07 x20 x10 x16 x42 x10 x07       .t..f..[.....B..
+xC6 x10 x07 x66 x10 x06 xEA x10 x07 x20 x10 x07 x8C x10 x07 x8C       ...f............
+x10 x07 x7E x10 x06 xF9 x10 x07 x81 x10 x06 xF6 x10 x07 xA1 x10       ..~.............
+x07 x67 x10 x07 x69 x10 x07 x7A x10 x07 x0C x90 x07 xCF x90 x07       .g..i..z........
+x7E x90 x07 x4E x90 x07 x90 x30 x01 xF8 x10 x05 x6A x10 x07 x0E       ~..N...0....j...
+x90 x07 x7D x90 x07 x4E x30 x03 x0F x10 x04 x35 x10 x07 x66 x10       ..}..N0....5..f.
+x07 x1F x10 x07 x63 x10 x07 x2D x10 x07 x6C x10 x07 x73 x10 x07       ....c..-..l..s..
+x77 x10 x07 x68 x10 x07 x3B x10 x16 x4D x10 x07 xB0 x10 x07 x47       w..h..;..M.....G
+x10 x06 xFA x10 x07 x0A x10 x07 x84 x10 x07 x77 x10 x07 x68 x10       ...........w..h.
+x06 xF7 x10 x07 x79 x10 x07 x0C x10 x07 x72 x10 x07 x66 x10 x07       ....y.....r..f..
+x62 x10 x07 x5F x10 x07 x17 x10 x07 xAE x10 x07 x63 x10 x07 x44       b.._........c..D
+x10 x07 x8E x90 x07 x47 x90 x07 x0F x90 x07 x6F x90 x07 x41 x30       .....G.....o..A0
+x03 x2C x10 x04 x18 x10 x07 x51 x10 x07 x17 x10 x07 x62 x10 x07       .,.....Q.....b..
+x19 x10 x07 x65 x10 x07 x71 x10 x07 x72 x10 x07 x56 x10 x07 x21       ...e..q..r..V..!
+x10 x16 x4C x10 x07 xBB x10 x07 x48 x10 x07 x0D x10 x07 x07 x10       ..L.....H.......
+x07 x9C x10 x07 x85 x10 x07 x7C x10 x06 xF6 x10 x07 x7F x10 x06       .......|........
+xDF x10 x07 x9E x10 x07 x72 x10 x07 x5E x10 x07 x80 x10 x07 x0F       ......r..^......
+x90 x07 xBF x90 x07 x61 x90 x07 x49 x90 x07 x9F x30 x02 x2F x10       .....a..I...0./.
+x05 x23 x10 x07 x11 x90 x07 x69 x90 x07 x4E x30 x03 x41 x10 x03       .#.....i..N0.A..
+xFD x10 x07 x5D x10 x07 x12 x10 x07 x6B x10 x07 x1A x10 x07 x4E       ...].....k.....N
+x10 x07 x85 x10 x07 x63 x10 x07 x6A x10 x07 x24 x10 x16 x44 x10       .....c..j..$..D.
+x07 xA3 x10 x07 x4F x10 x06 xE6 x10 x06 xFC x10 x07 x82 x10 x07       ....O...........
+x76 x10 x07 x6B x10 x06 xE0 x10 x07 x8A x10 x06 xE9 x10 x07 x84       v..k............
+x10 x07 x5E x10 x07 x57 x10 x07 x6E x10 x07 x06 x10 x07 xA7 x10       ..^..W..n.......
+x07 x62 x10 x07 x34 x10 x07 x7E x90 x07 x40 x90 x06 xFA x90 x07       .b..4..~..@.....
+x66 x90 x07 x35 x30 x03 x1E x10 x04 x25 x10 x07 x4A x10 x07 x00       f..50....%..J...
+x10 x07 x69 x10 x07 x14 x10 x07 x64 x10 x07 x4D x10 x07 x62 x01       ..i.....d..M..b.
+xB4 xEA x41 xA2                                                       ..A.
+
+12/5/26 12:23:41 PM :Time: 0:40.363: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:41 PM :Time: 0:40.365: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:41 PM :Debug: time to read scattered outpc: 8 ms.
+12/5/26 12:23:41 PM :Time: 0:40.370: READ 68 bytes, 68 bytes
+x00 x1F x07 xF8 x03 x7A x00 x94 x09 x8A x03 xF3 x01 x6D x02 xB2       .....z.......m..
+x05 x97 x00 x01 x00 x91 x00 x66 x00 x00 x00 x67 x02 x6E x00 x42       .......f...g.n.B
+x01 x6D x6B x88 x80 x00 x20 x00 x00 x00 x00 x02 x29 x04 x6F x00       .mk.........).o.
+x00 x00 x00 x8A x03 xBA x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+x68 xFF x7C x59                                                       h.|Y
+
+12/5/26 12:23:41 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:41 PM :Time: 0:40.371: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:41 PM :Time: 0:40.373: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:41 PM :Debug: time to read scattered outpc: 8 ms.
+12/5/26 12:23:41 PM :Time: 0:40.379: READ 68 bytes, 68 bytes
+x00 x1F x07 xF8 x03 x78 x00 x95 x09 x8A x03 xF3 x01 x6D x02 xB2       .....x.......m..
+x05 x97 x00 x01 x00 x91 x00 x66 x00 x00 x00 x67 x02 x6E x00 x42       .......f...g.n.B
+x01 x6D x6B x88 x80 x00 x20 x00 x00 x00 x00 x02 x1E x04 x6F x00       .mk...........o.
+x00 x00 x00 x8A x03 xBA x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+xB9 xB3 xF8 x62                                                       ...b
+
+12/5/26 12:23:41 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:41 PM :Time: 0:40.437: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:41 PM :Time: 0:40.439: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:41 PM :Time: 0:40.445: READ 68 bytes, 68 bytes
+x00 x1F x07 xF8 x03 x78 x00 x95 x09 x8A x03 xF3 x01 x6D x02 xB2       .....x.......m..
+x05 x97 x00 x01 x00 x91 x00 x66 x00 x00 x00 x67 x02 x6E x00 x42       .......f...g.n.B
+x01 x6D x6B x88 x80 x00 x20 x00 x00 x00 x00 x02 x29 x04 x6F x00       .mk.........).o.
+x00 x00 x00 x8A x03 xBA x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+xA2 xCD xA5 xDF                                                       ....
+
+12/5/26 12:23:41 PM :Debug: time to read scattered outpc: 9 ms.
+12/5/26 12:23:41 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:41 PM :Time: 0:40.504: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:41 PM :Time: 0:40.506: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:41 PM :Time: 0:40.512: READ 68 bytes, 68 bytes
+x00 x1F x07 xF8 x03 x74 x00 x98 x09 x8A x03 xF3 x01 x6D x02 xB2       .....t.......m..
+x05 x97 x00 x01 x00 x91 x00 x66 x00 x00 x00 x67 x02 x6E x00 x42       .......f...g.n.B
+x01 x6D x6B x88 x80 x00 x20 x00 x00 x00 x00 x02 x25 x04 x6F x00       .mk.........%.o.
+x00 x00 x00 x8A x03 xBA x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+x4C x6F xA2 x6F                                                       Lo.o
+
+12/5/26 12:23:41 PM :Debug: time to read scattered outpc: 9 ms.
+12/5/26 12:23:41 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:41 PM :Time: 0:40.570: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:41 PM :Time: 0:40.572: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:41 PM :Debug: time to read scattered outpc: 8 ms.
+12/5/26 12:23:41 PM :Time: 0:40.578: READ 68 bytes, 68 bytes
+x00 x1F x07 xF8 x03 x6F x00 x9C x09 x8A x03 xF3 x01 x6D x02 xB2       .....o.......m..
+x05 x97 x00 x01 x00 x91 x00 x66 x00 x00 x00 x67 x02 x6D x00 x43       .......f...g.m.C
+x01 x6D x6B x88 x80 x00 x20 x00 x00 x00 x00 x02 x1C x04 x6F x00       .mk...........o.
+x00 x00 x00 x8A x03 xBA x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+xF4 x40 x3E x83                                                       .@>.
+
+12/5/26 12:23:41 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:41 PM :Time: 0:40.636: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:41 PM :Time: 0:40.638: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:41 PM :Debug: time to read scattered outpc: 8 ms.
+12/5/26 12:23:41 PM :Time: 0:40.644: READ 68 bytes, 68 bytes
+x00 x1F x07 xF5 x03 x70 x00 x9C x09 x8A x03 xF3 x01 x6D x02 xB2       .....p.......m..
+x05 x97 x00 x01 x00 x91 x00 x66 x00 x00 x00 x67 x02 x6D x00 x43       .......f...g.m.C
+x01 x6D x6B x88 x80 x00 x20 x00 x00 x00 x00 x02 x25 x04 x6E x00       .mk.........%.n.
+x00 x00 x00 x8A x03 xBA x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+x0B xF7 xF8 x89                                                       ....
+
+12/5/26 12:23:41 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:41 PM :Time: 0:40.704: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:41 PM :Time: 0:40.706: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:41 PM :Debug: time to read scattered outpc: 8 ms.
+12/5/26 12:23:41 PM :Time: 0:40.712: READ 68 bytes, 68 bytes
+x00 x1F x07 xF5 x03 x6F x00 x9D x09 x8A x03 xF3 x01 x6D x02 xB2       .....o.......m..
+x05 x97 x00 x01 x00 x91 x00 x66 x00 x00 x00 x67 x02 x6D x00 x43       .......f...g.m.C
+x01 x6D x6B x88 x80 x00 x20 x00 x00 x00 x00 x02 x1F x04 x6E x00       .mk...........n.
+x00 x00 x00 x8A x03 xBA x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+xA5 x10 x0D x34                                                       ...4
+
+12/5/26 12:23:41 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:41 PM :Time: 0:40.771: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:41 PM :Time: 0:40.773: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:41 PM :Debug: time to read scattered outpc: 8 ms.
+12/5/26 12:23:41 PM :Time: 0:40.779: READ 68 bytes, 68 bytes
+x00 x1F x07 xF5 x03 x6F x00 x9C x09 x8A x03 xF3 x01 x6D x02 xB2       .....o.......m..
+x05 x97 x00 x01 x00 x91 x00 x66 x00 x00 x00 x67 x02 x6D x00 x43       .......f...g.m.C
+x01 x6D x6B x88 x80 x00 x20 x00 x00 x00 x00 x02 x1B x04 x6E x00       .mk...........n.
+x00 x00 x00 x8A x03 xBA x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+xF3 x57 x34 x09                                                       .W4.
+
+12/5/26 12:23:41 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:41 PM :Time: 0:40.837: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:41 PM :Time: 0:40.839: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:41 PM :Debug: time to read scattered outpc: 8 ms.
+12/5/26 12:23:41 PM :Time: 0:40.845: READ 68 bytes, 68 bytes
+x00 x1F x07 xF5 x03 x6D x00 x9E x09 x8A x03 xF3 x01 x6D x02 xB2       .....m.......m..
+x05 x9B x00 x01 x00 x91 x00 x66 x00 x00 x00 x67 x02 x6D x00 x43       .......f...g.m.C
+x01 x6D x6B x88 x80 x00 x20 x00 x00 x00 x00 x02 x19 x04 x6F x00       .mk...........o.
+x00 x00 x00 x8A x03 xBA x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+xB6 xB9 x27 x31                                                       ..'1
+
+12/5/26 12:23:41 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:41 PM :Time: 0:40.904: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:41 PM :Time: 0:40.906: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:41 PM :Debug: time to read scattered outpc: 8 ms.
+12/5/26 12:23:41 PM :Time: 0:40.912: READ 68 bytes, 68 bytes
+x00 x1F x07 xF5 x03 x71 x00 x9A x09 x8A x03 xF3 x01 x6D x02 xB2       .....q.......m..
+x05 x9B x00 x01 x00 x91 x00 x66 x00 x00 x00 x67 x02 x6D x00 x43       .......f...g.m.C
+x01 x6D x6B x88 x80 x00 x20 x00 x00 x00 x00 x02 x21 x04 x6F x00       .mk.........!.o.
+x00 x00 x00 x8A x03 xBA x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+x13 x45 x31 xE7                                                       .E1.
+
+12/5/26 12:23:41 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:41 PM :Time: 0:40.970: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:41 PM :Time: 0:40.972: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:41 PM :Debug: time to read scattered outpc: 9 ms.
+12/5/26 12:23:41 PM :Time: 0:40.978: READ 68 bytes, 68 bytes
+x00 x1F x07 xF8 x03 x75 x00 x97 x09 x8A x03 xF3 x01 x71 x02 xB2       .....u.......q..
+x05 x9B x00 x01 x00 x91 x00 x66 x00 x00 x00 x67 x02 x6C x00 x42       .......f...g.l.B
+x01 x71 x6B x88 x80 x02 x20 x00 x00 x00 x00 x02 x25 x04 x6F x00       .qk.........%.o.
+x00 x00 x00 x8A x03 xBA x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+x7F xBA x40 x9A                                                       ..@.
+
+12/5/26 12:23:41 PM :Debug: Time:40.981s. Received Instruction: RawWrite, Page: 0
+12/5/26 12:23:41 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:41 PM :Time: 0:41.037: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:41 PM :Time: 0:41.039: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:41 PM :Debug: time to read scattered outpc: 8 ms.
+12/5/26 12:23:41 PM :Time: 0:41.045: READ 68 bytes, 68 bytes
+x00 x20 x08 x05 x03 x7D x00 x90 x09 x8A x03 xF3 x01 x71 x02 xB2       .....}.......q..
+x05 x9B x00 x01 x00 x91 x00 x66 x00 x00 x00 x67 x02 x6C x00 x42       .......f...g.l.B
+x01 x71 x6B x88 x80 x02 x20 x00 x00 x00 x00 x02 x28 x04 x6F x00       .qk.........(.o.
+x00 x00 x00 x8A x03 xBA x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+xC7 x97 x4D x3A                                                       ..M:
+
+12/5/26 12:23:41 PM :Debug: Time:41.106s. Processing Instruction: RawWrite, Page: 0
+12/5/26 12:23:41 PM :Time: 0:41.105: SENT 13 bytes, 13 bytes
+x00 x07 x72 x00 xF2 x00 x00 x04 x00 xB0 x03 xD8 x45                   ..r.........E
+
+12/5/26 12:23:41 PM :Debug: Time:41.259s. All processing complete for RawWrite
+12/5/26 12:23:41 PM :Debug: Time:41.259s. Processing Complete: RawWrite
+12/5/26 12:23:41 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:41 PM :Time: 0:41.256: READ 3 bytes, 3 bytes
+x04 x01 x00                                                           ...
+
+12/5/26 12:23:41 PM :Time: 0:41.256: READ 1028 bytes, 1028 bytes
+x93 xD6 xCD x90 x07 x44 x30 x02 xA2 x10 x04 x91 x10 x07 x4F x10       .....D0.......O.
+x07 x0E x10 x07 x4D x10 x07 x23 x10 x07 x68 x10 x07 x60 x10 x07       ....M..#..h..`..
+x61 x10 x07 x61 x10 x07 x16 x10 x16 x3B x10 x07 xB6 x10 x07 x4D       a..a.....;.....M
+x10 x06 xFB x10 x07 x0D x10 x07 x93 x10 x07 x84 x10 x07 x6F x10       ..............o.
+x06 xF6 x10 x07 x7D x10 x06 xE9 x10 x07 x8B x10 x07 x76 x10 x07       ....}........v..
+x65 x10 x07 x60 x10 x07 x1F x90 x07 xBA x90 x07 x5D x90 x07 x57       e..`........]..W
+x90 x07 x8E x30 x01 xA8 x10 x05 xB4 x10 x07 x0A x90 x07 x72 x90       ...0..........r.
+x07 x47 x30 x02 xD5 x10 x04 x78 x10 x07 x56 x10 x07 x24 x10 x07       .G0....x..V..$..
+x60 x10 x07 x22 x10 x07 x54 x10 x07 x8B x10 x07 x5E x10 x07 x76       `.."..T.....^..v
+x10 x07 x17 x10 x16 x60 x10 x07 xA6 x10 x07 x04 x10 x07 x39 x10       .....`........9.
+x06 xFA x10 x07 x88 x10 x07 x83 x10 x07 x63 x10 x06 xFD x10 x07       ..........c.....
+x73 x10 x06 xF1 x10 x07 x78 x10 x07 x5D x10 x07 x65 x10 x07 x55       s.....x..]..e..U
+x10 x07 x14 x10 x07 xAC x10 x07 x61 x10 x07 x50 x10 x07 x8C x90       ........a..P....
+x07 x5E x90 x07 x13 x90 x07 x78 x90 x07 x56 x30 x02 xDA x10 x04       .^.....x..V0....
+x5F x10 x07 x5D x10 x07 x1F x10 x07 x81 x10 x07 x26 x10 x07 x64       _..]........&..d
+x10 x07 x6D x10 x07 x8A x10 x07 x68 x10 x07 x14 x10 x16 x82 x10       ..m.....h.......
+x07 xBC x10 x07 x54 x10 x07 x10 x10 x07 x13 x10 x07 x93 x10 x07       ....T...........
+x94 x10 x07 x71 x10 x06 xF7 x10 x07 x9D x10 x07 x03 x10 x07 x91       ...q............
+x10 x07 x5D x10 x07 x86 x10 x07 x6E x10 x07 x22 x90 x07 xB8 x90       ..].....n.."....
+x07 x7B x90 x07 x50 x90 x07 xA8 x30 x01 xD3 x10 x05 x9A x10 x07       .{..P...0.......
+x25 x90 x07 x8D x90 x07 x69 x30 x02 xE1 x10 x04 x71 x10 x07 x82       %.....i0....q...
+x10 x07 x23 x10 x07 x7E x10 x07 x47 x10 x07 x75 x10 x07 x8A x10       ..#..~..G..u....
+x07 x86 x10 x07 x7F x10 x07 x38 x10 x16 x94 x10 x07 xCE x10 x07       .......8........
+x71 x10 x07 x04 x10 x07 x23 x10 x07 x9F x10 x07 x8A x10 x07 x7D       q.....#........}
+x10 x06 xFE x10 x07 x94 x10 x07 x01 x10 x07 xB6 x10 x07 x79 x10       ..............y.
+x07 x83 x10 x07 x81 x10 x07 x0A x10 x07 xDD x10 x07 x76 x10 x07       .............v..
+x50 x10 x07 xBA x90 x07 x63 x90 x07 x16 x90 x07 x7E x90 x07 x5F       P.....c.....~.._
+x30 x02 xB5 x10 x04 x9C x10 x07 x72 x10 x07 x2D x10 x07 x75 x10       0.......r..-..u.
+x07 x28 x10 x07 x8A x10 x07 x81 x10 x07 x77 x10 x07 x77 x10 x07       .(........w..w..
+x48 x10 x16 x88 x10 x07 xC1 x10 x07 x64 x10 x07 x0B x10 x07 x04       H........d......
+x10 x07 xA6 x10 x07 x78 x10 x07 x79 x10 x07 x08 x10 x07 x83 x10       .....x..y.......
+x06 xFF x10 x07 x90 x10 x07 x65 x10 x07 x84 x10 x07 x70 x10 x07       .......e.....p..
+x25 x90 x07 xBC x90 x07 x80 x90 x07 x45 x90 x07 xAD x30 x01 xDB       %........E...0..
+x10 x05 x8C x10 x07 x20 x90 x07 x83 x90 x07 x76 x30 x02 xF8 x10       ...........v0...
+x04 x54 x10 x07 x77 x10 x07 x32 x10 x07 x87 x10 x07 x3B x10 x07       .T..w..2.....;..
+x6E x10 x07 x8B x10 x07 x83 x10 x07 x7A x10 x07 x4B x10 x16 x80       n........z..K...
+x10 x07 xCD x10 x07 x34 x10 x07 x33 x10 x07 x10 x10 x07 xAD x10       .....4..3.......
+x07 x6E x10 x07 x7F x10 x07 x08 x10 x07 x92 x10 x06 xE4 x10 x07       .n..............
+x9E x10 x07 x7D x10 x07 x7C x10 x07 x71 x10 x07 x14 x10 x07 xCB       ...}..|..q......
+x10 x07 x69 x10 x07 x58 x10 x07 xAF x90 x07 x67 x90 x07 x0F x90       ..i..X.....g....
+x07 x8D x90 x07 x5B x30 x03 x1C x10 x04 x3D x10 x07 x6F x10 x07       ....[0....=..o..
+x1F x10 x07 x83 x10 x07 x32 x10 x07 x6F x10 x07 x98 x10 x07 x69       ......2..o.....i
+x10 x07 x85 x10 x07 x39 x10 x16 x86 x10 x07 xBF x10 x07 x5C x10       .....9........\.
+x07 x0A x10 x07 x14 x10 x07 xBE x10 x07 x6D x10 x07 x90 x10 x06       ..........m.....
+xF8 x10 x07 x9D x10 x07 x10 x10 x07 xA0 x10 x07 x57 x10 x07 x8F       ............W...
+x10 x07 x7E x10 x07 x26 x90 x07 xB6 x90 x07 x8D x90 x07 x57 x90       ..~..&........W.
+x07 xA8 x30 x02 x15 x10 x05 x66 x10 x07 x1D x90 x07 x9C x90 x07       ..0....f........
+x67 x30 x03 x2C x10 x04 x26 x10 x07 x7D x10 x07 x2F x10 x07 x7A       g0.,..&..}../..z
+x10 x07 x48 x10 x07 x82 x10 x07 x83 x10 x07 x8E x10 x07 x82 x10       ..H.............
+x07 x4B x10 x16 xA2 x10 x07 xC3 x10 x07 x62 x10 x07 x06 x10 x07       .K........b.....
+x0E x10 x07 xB4 x10 x07 x83 x10 x07 x78 x10 x06 xE8 x10 x07 xB8       .........x......
+x10 x06 xED x10 x07 x94 x10 x07 x81 x10 x07 x7D x10 x07 x7D x10       ...........}..}.
+x07 x1C x10 x07 xCF x10 x07 x80 x10 x07 x49 x10 x07 xA0 x90 x07       ..........I.....
+x51 x90 x07 x08 x90 x07 x7E x90 x07 x50 x30 x03 x3D x10 x03 xFD       Q.....~..P0.=...
+x10 x07 x66 x10 x07 x0A x10 x07 x71 x10 x07 x40 x10 x07 x51 x10       ..f.....q..@..Q.
+x07 x7B x10 x07 x77 x10 x07 x7E x10 x07 x10 x10 x16 x76 x10 x07       .{..w..~.....v..
+xB5 x10 x07 x5B x10 x06 xF8 x10 x07 x0B x10 x07 x88 x10 x07 x94       ...[............
+x10 x07 x51 x10 x07 x03 x10 x07 x79 x10 x06 xEF x10 x07 x95 x10       ..Q.....y.......
+x07 x62 x10 x07 x63 x10 x07 x80 x10 x07 x05 x90 x07 xAF x90 x07       .b..c...........
+x73 x90 x07 x3D x90 x07 x97 x30 x02 x4A x10 x05 x0A x10 x07 x0D       s..=...0.J......
+x90 x07 x73 x90 x07 x3E x30 x03 x3F x10 x04 x05 x10 x07 x59 x10       ..s..>0.?.....Y.
+x07 x0E x10 x07 x60 x10 x07 x2B x10 x07 x5B x10 x07 x66 x10 x07       ....`..+..[..f..
+x60 x10 x07 x6F x10 x07 x22 x10 x16 x41 x10 x07 xA8 x10 x07 x46       `..o.."..A.....F
+x10 x06 xF7 x10 x06 xF7 x10 x07 x7D x10 x07 x7F x10 x07 x64 x01       ........}.....d.
+x59 x50 xC7 xA1                                                       YP..
+
+12/5/26 12:23:41 PM :Time: 0:41.258: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:41 PM :Time: 0:41.260: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:41 PM :Debug: time to read scattered outpc: 8 ms.
+12/5/26 12:23:41 PM :Time: 0:41.266: READ 68 bytes, 68 bytes
+x00 x20 x07 xFE x03 x75 x00 x97 x09 x8A x03 xF3 x01 x6F x02 xB2       .....u.......o..
+x05 x9B x00 x01 x00 x91 x00 x66 x00 x00 x00 x67 x02 x6D x00 x42       .......f...g.m.B
+x01 x6F x6B x88 x80 x00 x20 x00 x00 x00 x00 x02 x1A x04 x6E x00       .ok...........n.
+x00 x00 x00 x8A x03 xBA x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+xD2 x64 x60 x73                                                       .d`s
+
+12/5/26 12:23:41 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:41 PM :Time: 0:41.267: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:41 PM :Time: 0:41.269: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:42 PM :Debug: time to read scattered outpc: 8 ms.
+12/5/26 12:23:42 PM :Time: 0:41.275: READ 68 bytes, 68 bytes
+x00 x20 x07 xFE x03 x75 x00 x97 x09 x8A x03 xF3 x01 x6F x02 xB2       .....u.......o..
+x05 x9B x00 x01 x00 x91 x00 x66 x00 x00 x00 x67 x02 x6D x00 x42       .......f...g.m.B
+x01 x6F x6B x88 x80 x00 x20 x00 x00 x00 x00 x02 x1A x04 x6E x00       .ok...........n.
+x00 x00 x00 x8A x03 xBA x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+xD2 x64 x60 x73                                                       .d`s
+
+12/5/26 12:23:42 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:42 PM :Time: 0:41.334: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:42 PM :Time: 0:41.336: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:42 PM :Time: 0:41.342: READ 68 bytes, 68 bytes
+x00 x20 x07 xFE x03 x7B x00 x92 x09 x8A x03 xF3 x01 x6F x02 xB2       .....{.......o..
+x05 x9B x00 x01 x00 x91 x00 x66 x00 x00 x00 x67 x02 x6D x00 x42       .......f...g.m.B
+x01 x6F x6B x88 x80 x00 x20 x00 x00 x00 x00 x02 x24 x04 x70 x00       .ok.........$.p.
+x00 x00 x00 x8A x03 xBA x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+x2C x72 x3C x32                                                       ,r<2
+
+12/5/26 12:23:42 PM :Debug: time to read scattered outpc: 8 ms.
+12/5/26 12:23:42 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:42 PM :Time: 0:41.401: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:42 PM :Time: 0:41.403: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:42 PM :Debug: time to read scattered outpc: 8 ms.
+12/5/26 12:23:42 PM :Time: 0:41.409: READ 68 bytes, 68 bytes
+x00 x20 x08 x01 x03 x7F x00 x8F x09 x8A x03 xF3 x01 x6F x02 xB2       .............o..
+x05 x9B x00 x01 x00 x91 x00 x66 x00 x00 x00 x67 x02 x6E x00 x42       .......f...g.n.B
+x01 x6F x6B x88 x80 x00 x20 x00 x00 x00 x00 x02 x27 x04 x70 x00       .ok.........'.p.
+x00 x00 x00 x8A x03 xBA x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+x47 x31 x77 x8B                                                       G1w.
+
+12/5/26 12:23:42 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:42 PM :Time: 0:41.468: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:42 PM :Time: 0:41.470: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:42 PM :Debug: time to read scattered outpc: 8 ms.
+12/5/26 12:23:42 PM :Time: 0:41.476: READ 68 bytes, 68 bytes
+x00 x20 x08 x01 x03 x82 x00 x8C x09 x8A x03 xF3 x01 x6F x02 xB2       .............o..
+x05 x9B x00 x01 x00 x91 x00 x66 x00 x00 x00 x67 x02 x6E x00 x42       .......f...g.n.B
+x01 x6F x6B x88 x80 x00 x20 x00 x00 x00 x00 x02 x25 x04 x6F x00       .ok.........%.o.
+x00 x00 x00 x8A x03 xBA x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+xB0 xC2 x7D xE7                                                       ..}.
+
+12/5/26 12:23:42 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:42 PM :Time: 0:41.534: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:42 PM :Time: 0:41.536: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:42 PM :Time: 0:41.542: READ 68 bytes, 68 bytes
+x00 x20 x08 x01 x03 x80 x00 x8E x09 x8A x03 xF3 x01 x6B x02 xB2       .............k..
+x05 x9B x00 x01 x00 x91 x00 x66 x00 x00 x00 x67 x02 x70 x00 x42       .......f...g.p.B
+x01 x6B x6B x88 x80 x00 x20 x00 x00 x00 x00 x02 x2A x04 x70 x00       .kk.........*.p.
+x00 x00 x00 x8A x03 xBA x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+x1B xA2 xA4 x2B                                                       ...+
+
+12/5/26 12:23:42 PM :Debug: time to read scattered outpc: 8 ms.
+12/5/26 12:23:42 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:42 PM :Time: 0:41.601: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:42 PM :Time: 0:41.603: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:42 PM :Debug: time to read scattered outpc: 8 ms.
+12/5/26 12:23:42 PM :Time: 0:41.609: READ 68 bytes, 68 bytes
+x00 x20 x07 xFA x03 x81 x00 x8D x09 x8A x03 xF3 x01 x6B x02 xB2       .............k..
+x05 x9B x00 x01 x00 x91 x00 x66 x00 x00 x00 x67 x02 x70 x00 x42       .......f...g.p.B
+x01 x6B x6B x88 x80 x00 x20 x00 x00 x00 x00 x02 x24 x04 x6F x00       .kk.........$.o.
+x00 x00 x00 x8A x03 xBA x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+x69 x82 x57 xE6                                                       i.W.
+
+12/5/26 12:23:42 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:42 PM :Time: 0:41.667: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:42 PM :Time: 0:41.669: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:42 PM :Time: 0:41.675: READ 68 bytes, 68 bytes
+x00 x20 x07 xF4 x03 x7F x00 x8F x09 x8A x03 xF3 x01 x6B x02 xB2       .............k..
+x05 x9B x00 x01 x00 x91 x00 x66 x00 x00 x00 x67 x02 x70 x00 x42       .......f...g.p.B
+x01 x6B x6B x88 x80 x00 x20 x00 x00 x00 x00 x02 x1D x04 x6F x00       .kk...........o.
+x00 x00 x00 x8A x03 xBA x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+xA2 xCD xD4 x62                                                       ...b
+
+12/5/26 12:23:42 PM :Debug: time to read scattered outpc: 8 ms.
+12/5/26 12:23:42 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:42 PM :Time: 0:41.734: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:42 PM :Time: 0:41.737: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:42 PM :Time: 0:41.743: READ 68 bytes, 68 bytes
+x00 x20 x07 xF4 x03 x82 x00 x8C x09 x8A x03 xF3 x01 x6B x02 xB2       .............k..
+x05 x9B x00 x01 x00 x91 x00 x66 x00 x00 x00 x67 x02 x70 x00 x42       .......f...g.p.B
+x01 x6B x6B x88 x80 x00 x20 x00 x00 x00 x00 x02 x27 x04 x6F x00       .kk.........'.o.
+x00 x00 x00 x8A x03 xBA x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+xEA x03 x0B xE2                                                       ....
+
+12/5/26 12:23:42 PM :Debug: time to read scattered outpc: 8 ms.
+12/5/26 12:23:42 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:42 PM :Time: 0:41.801: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:42 PM :Time: 0:41.803: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:42 PM :Time: 0:41.809: READ 68 bytes, 68 bytes
+x00 x20 x07 xF4 x03 x81 x00 x8D x09 x8A x03 xF3 x01 x6B x02 xB2       .............k..
+x05 x9B x00 x01 x00 x91 x00 x66 x00 x00 x00 x67 x02 x70 x00 x42       .......f...g.p.B
+x01 x6B x6B x88 x80 x00 x20 x00 x00 x00 x00 x02 x1F x04 x6F x00       .kk...........o.
+x00 x00 x00 x8A x03 xBA x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+x2E x9C xFA x09                                                       ....
+
+12/5/26 12:23:42 PM :Debug: time to read scattered outpc: 8 ms.
+12/5/26 12:23:42 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:42 PM :Time: 0:41.867: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:42 PM :Time: 0:41.869: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:42 PM :Debug: time to read scattered outpc: 8 ms.
+12/5/26 12:23:42 PM :Debug: Time:41.878s. Received Instruction: RawWrite, Page: 0
+12/5/26 12:23:42 PM :Time: 0:41.875: READ 68 bytes, 68 bytes
+x00 x20 x07 xF4 x03 x82 x00 x8C x09 x8A x03 xF3 x01 x6B x02 xB2       .............k..
+x05 x9B x00 x01 x00 x91 x00 x66 x00 x00 x00 x67 x02 x70 x00 x42       .......f...g.p.B
+x01 x6B x6B x88 x80 x02 x20 x00 x00 x00 x00 x02 x1C x04 x70 x00       .kk...........p.
+x00 x00 x00 x8A x03 xBA x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+x27 x8F xA5 x46                                                       '..F
+
+12/5/26 12:23:42 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:42 PM :Time: 0:41.934: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:42 PM :Time: 0:41.936: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:42 PM :Time: 0:41.942: READ 68 bytes, 68 bytes
+x00 x20 x07 xF4 x03 x7E x00 x90 x09 x8A x03 xF3 x01 x6B x02 xB2       .....~.......k..
+x05 x9B x00 x01 x00 x91 x00 x66 x00 x00 x00 x67 x02 x70 x00 x42       .......f...g.p.B
+x01 x6B x6B x88 x80 x02 x20 x00 x00 x00 x00 x02 x1E x04 x70 x00       .kk...........p.
+x00 x00 x00 x8A x03 xBA x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+xBE x32 xDE xB6                                                       .2..
+
+12/5/26 12:23:42 PM :Debug: time to read scattered outpc: 8 ms.
+12/5/26 12:23:42 PM :Debug: Time:42.003s. Processing Instruction: RawWrite, Page: 0
+12/5/26 12:23:42 PM :Time: 0:42.001: SENT 13 bytes, 13 bytes
+x00 x07 x72 x00 xF2 x00 x00 x04 x00 xB0 x03 xD8 x45                   ..r.........E
+
+12/5/26 12:23:42 PM :Time: 0:42.151: READ 3 bytes, 3 bytes
+x04 x01 x00                                                           ...
+
+12/5/26 12:23:42 PM :Debug: Time:42.154s. All processing complete for RawWrite
+12/5/26 12:23:42 PM :Debug: Time:42.154s. Processing Complete: RawWrite
+12/5/26 12:23:42 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:42 PM :Time: 0:42.151: READ 1028 bytes, 1028 bytes
+x13 xB5 x16 x10 x07 x72 x10 x07 x6F x10 x07 x25 x10 x16 x7C x10       .....r..o..%..|.
+x07 xAA x10 x07 x39 x10 x07 x1F x10 x06 xFB x10 x07 x97 x10 x07       ....9...........
+x79 x10 x07 x74 x10 x06 xFE x10 x07 x7C x10 x06 xEE x10 x07 x8D       y..t.....|......
+x10 x07 x63 x10 x07 x6B x10 x07 x6B x10 x07 x0A x10 x07 xC1 x10       ..c..k..k.......
+x07 x5E x10 x07 x47 x10 x07 x86 x90 x07 x47 x90 x06 xFD x90 x07       .^..G.....G.....
+x6B x90 x07 x40 x30 x02 xF9 x10 x04 x3D x10 x07 x4D x10 x07 x10       k..@0....=..M...
+x10 x07 x57 x10 x07 x1C x10 x07 x4D x10 x07 x82 x10 x07 x59 x10       ..W.....M.....Y.
+x07 x68 x10 x07 x22 x10 x16 x2D x10 x07 xAE x10 x07 x39 x10 x06       .h.."..-.....9..
+xF3 x10 x06 xE6 x10 x07 x8A x10 x07 x5F x10 x07 x61 x10 x06 xF6       ........._..a...
+x10 x07 x58 x10 x06 xE0 x10 x07 x87 x10 x07 x4F x10 x07 x5C x10       ..X........O..\.
+x07 x55 x10 x06 xF0 x90 x07 xAE x90 x07 x64 x90 x07 x34 x90 x07       .U........d..4..
+x77 x30 x01 xD5 x10 x05 x74 x10 x07 x00 x90 x07 x5D x90 x07 x3F       w0....t.....]..?
+x30 x02 xEB x10 x04 x49 x10 x07 x3D x10 x07 x1A x10 x07 x4B x10       0....I..=.....K.
+x07 x22 x10 x07 x44 x10 x07 x5C x10 x07 x5B x10 x07 x5E x10 x07       ."..D..\..[..^..
+x13 x10 x16 x20 x10 x07 x99 x10 x07 x48 x10 x06 xDA x10 x06 xF6       .........H......
+x10 x07 x99 x10 x07 x43 x10 x07 x5F x10 x06 xE6 x10 x07 x5A x10       .....C.._.....Z.
+x06 xEA x10 x07 x72 x10 x07 x46 x10 x07 x5A x10 x07 x48 x10 x07       ....r..F..Z..H..
+x08 x10 x07 x9D x10 x07 x51 x10 x07 x1E x10 x07 x7B x90 x07 x36       ......Q.....{..6
+x90 x06 xE6 x90 x07 x4C x90 x07 x25 x30 x02 xC8 x10 x04 x5A x10       .....L..%0....Z.
+x07 x45 x10 x06 xF3 x10 x07 x4E x10 x06 xEE x10 x07 x43 x10 x07       .E.....N.....C..
+x64 x10 x07 x48 x10 x07 x52 x10 x06 xF4 x10 x16 x05 x10 x07 x96       d..H..R.........
+x10 x07 x22 x10 x07 x04 x10 x06 xF6 x10 x07 x9A x10 x07 x51 x10       .."...........Q.
+x07 x4F x10 x06 xD2 x10 x07 x7C x10 x06 xD9 x10 x07 x6E x10 x07       .O.....|.....n..
+x54 x10 x07 x3D x10 x07 x6F x10 x06 xE9 x90 x07 xA3 x90 x07 x4C       T..=..o........L
+x90 x07 x39 x90 x07 x7F x30 x01 x8F x10 x05 xB4 x10 x06 xFE x90       ..9...0.........
+x07 x76 x90 x07 x32 x30 x02 xC8 x10 x04 x7B x10 x07 x58 x10 x07       .v..20....{..X..
+x0E x10 x07 x4E x10 x07 x12 x10 x07 x3B x10 x07 x78 x10 x07 x69       ...N.....;..x..i
+x10 x07 x56 x10 x07 x17 x10 x16 x2E x10 x07 xA0 x10 x07 x4C x10       ..V...........L.
+x06 xE7 x10 x06 xEB x10 x07 x83 x10 x07 x6B x10 x07 x68 x10 x06       ..........k..h..
+xEC x10 x07 x61 x10 x06 xD2 x10 x07 x8F x10 x07 x58 x10 x07 x51       ...a........X..Q
+x10 x07 x59 x10 x06 xFC x10 x07 xA1 x10 x07 x4E x10 x07 x3F x10       ..Y........N..?.
+x07 x6E x90 x07 x38 x90 x06 xF1 x90 x07 x55 x90 x07 x26 x30 x02       .n..8.....U..&0.
+xC2 x10 x04 x61 x10 x07 x3F x10 x07 x0C x10 x07 x3B x10 x07 x18       ...a..?.....;...
+x10 x07 x58 x10 x07 x50 x10 x07 x55 x10 x07 x45 x10 x07 x17 x10       ..X..P..U..E....
+x16 x05 x10 x07 xA2 x10 x07 x3C x10 x06 xE9 x10 x06 xE6 x10 x07       .......<........
+x88 x10 x07 x5B x10 x07 x64 x10 x06 xE2 x10 x07 x72 x10 x06 xE5       ...[..d.....r...
+x10 x07 x78 x10 x07 x47 x10 x07 x4D x10 x07 x62 x10 x06 xF5 x90       ..x..G..M..b....
+x07 x9A x90 x07 x3F x90 x07 x45 x90 x07 x90 x30 x01 xDA x10 x05       ....?..E...0....
+x69 x10 x06 xF8 x90 x07 x78 x90 x07 x46 x30 x02 xEC x10 x04 x4A       i.....x..F0....J
+x10 x07 x4F x10 x07 x11 x10 x07 x4B x10 x07 x1F x10 x07 x52 x10       ..O.....K.....R.
+x07 x6E x10 x07 x52 x10 x07 x60 x10 x07 x29 x10 x16 x26 x10 x07       .n..R..`..)..&..
+x9D x10 x07 x44 x10 x06 xDA x10 x06 xF3 x10 x07 x9B x10 x07 x5B       ...D...........[
+x10 x07 x4D x10 x06 xDD x10 x07 x76 x10 x06 xE3 x10 x07 x73 x10       ..M.....v.....s.
+x07 x4C x10 x07 x65 x10 x07 x5B x10 x06 xF9 x10 x07 x9F x10 x07       .L..e..[........
+x52 x10 x07 x2F x10 x07 x82 x90 x07 x38 x90 x06 xFC x90 x07 x62       R../.....8.....b
+x90 x07 x33 x30 x02 xF1 x10 x04 x38 x10 x07 x48 x10 x07 x0D x10       ..30....8..H....
+x07 x4A x10 x07 x07 x10 x07 x4F x10 x07 x69 x10 x07 x60 x10 x07       .J.....O..i..`..
+x50 x10 x07 x14 x10 x16 x0E x10 x07 x97 x10 x07 x3B x10 x06 xCE       P...........;...
+x10 x06 xED x10 x07 x7A x10 x07 x5D x10 x07 x4F x10 x06 xE2 x10       .....z..]..O....
+x07 x5A x10 x06 xF7 x10 x07 x5A x10 x07 x46 x10 x07 x45 x10 x07       .Z.....Z..F..E..
+x54 x10 x06 xFA x90 x07 x98 x90 x07 x45 x90 x07 x2A x90 x07 x7B       T........E..*..{
+x30 x02 x17 x10 x05 x23 x10 x06 xF2 x90 x07 x69 x90 x07 x2A x30       0....#.....i..*0
+x03 x32 x10 x04 x06 x10 x07 x3B x10 x07 x06 x10 x07 x42 x10 x07       .2.....;.....B..
+x0D x10 x07 x4B x10 x07 x5A x10 x07 x61 x10 x07 x40 x10 x07 x0F       ...K..Z..a..@...
+x10 x16 x01 x10 x07 x95 x10 x07 x36 x10 x06 xF1 x10 x07 x06 x10       ........6.......
+x07 x8A x10 x07 x54 x10 x07 x69 x10 x06 xE0 x10 x07 x76 x10 x06       ....T..i.....v..
+xCC x10 x07 x7F x10 x07 x5B x10 x07 x5A x10 x07 x62 x10 x06 xF1       ......[..Z..b...
+x10 x07 xA1 x10 x07 x46 x10 x07 x44 x10 x07 x72 x90 x07 x35 x90       .....F..D..r..5.
+x06 xF2 x90 x07 x59 x90 x07 x36 x30 x02 xEC x10 x04 x37 x10 x07       ....Y..60....7..
+x38 x10 x07 x0F x10 x07 x4B x10 x07 x16 x10 x07 x35 x10 x07 x5B       8.....K.....5..[
+x10 x07 x57 x10 x07 x4B x10 x07 x10 x10 x15 xFE x10 x07 x9C x10       ..W..K..........
+x07 x2D x10 x06 xF4 x10 x06 xEC x10 x07 x7F x10 x07 x67 x10 x07       .-...........g..
+x4D x10 x06 xDC x10 x07 x6B x10 x06 xD1 x10 x07 x79 x10 x07 x4C       M.....k.....y..L
+x10 x07 x5A x10 x07 x56 x10 x06 xEE x90 x07 xA1 x90 x07 x5B x01       ..Z..V........[.
+x2C x2F xF4 x80                                                       ,/..
+
+12/5/26 12:23:42 PM :Time: 0:42.152: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:42 PM :Time: 0:42.155: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:42 PM :Debug: time to read scattered outpc: 7 ms.
+12/5/26 12:23:42 PM :Time: 0:42.160: READ 68 bytes, 68 bytes
+x00 x21 x07 xF4 x03 x7C x00 x91 x09 x8A x03 xF3 x01 x6B x02 xB2       .!...|.......k..
+x05 x9B x00 x01 x00 x91 x00 x66 x00 x00 x00 x67 x02 x70 x00 x42       .......f...g.p.B
+x01 x6B x6B x88 x80 x00 x20 x00 x00 x00 x00 x02 x22 x04 x70 x00       .kk.........".p.
+x00 x00 x00 x8B x03 xBA x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+x0D x31 x44 x2E                                                       .1D.
+
+12/5/26 12:23:42 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:42 PM :Time: 0:42.160: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:42 PM :Time: 0:42.163: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:42 PM :Debug: time to read scattered outpc: 8 ms.
+12/5/26 12:23:42 PM :Time: 0:42.169: READ 68 bytes, 68 bytes
+x00 x21 x07 xF4 x03 x7C x00 x91 x09 x8A x03 xF3 x01 x6B x02 xB2       .!...|.......k..
+x05 x9B x00 x01 x00 x91 x00 x66 x00 x00 x00 x67 x02 x70 x00 x42       .......f...g.p.B
+x01 x6B x6B x88 x80 x00 x20 x00 x00 x00 x00 x02 x22 x04 x70 x00       .kk.........".p.
+x00 x00 x00 x8B x03 xBA x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+x0D x31 x44 x2E                                                       .1D.
+
+12/5/26 12:23:42 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:42 PM :Time: 0:42.227: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:42 PM :Time: 0:42.230: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:42 PM :Debug: time to read scattered outpc: 8 ms.
+12/5/26 12:23:42 PM :Time: 0:42.235: READ 68 bytes, 68 bytes
+x00 x21 x07 xF4 x03 x7A x00 x93 x09 x8A x03 xF3 x01 x6B x02 xB2       .!...z.......k..
+x05 x9B x00 x01 x00 x91 x00 x66 x00 x00 x00 x67 x02 x6F x00 x42       .......f...g.o.B
+x01 x6B x6B x88 x80 x00 x20 x00 x00 x00 x00 x02 x1B x04 x70 x00       .kk...........p.
+x00 x00 x00 x8B x03 xBA x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+x14 xCD x64 xAE                                                       ..d.
+
+12/5/26 12:23:43 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:43 PM :Time: 0:42.294: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:43 PM :Time: 0:42.296: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:43 PM :Debug: time to read scattered outpc: 8 ms.
+12/5/26 12:23:43 PM :Time: 0:42.302: READ 68 bytes, 68 bytes
+x00 x21 x07 xF6 x03 x79 x00 x94 x09 x8A x03 xF3 x01 x6B x02 xB2       .!...y.......k..
+x05 x9B x00 x01 x00 x91 x00 x66 x00 x00 x00 x67 x02 x6F x00 x42       .......f...g.o.B
+x01 x6B x6B x88 x80 x00 x20 x00 x00 x00 x00 x02 x22 x04 x70 x00       .kk.........".p.
+x00 x00 x00 x8B x03 xBD x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+x34 x6A xCC xA6                                                       4j..
+
+12/5/26 12:23:43 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:43 PM :Time: 0:42.360: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:43 PM :Time: 0:42.362: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:43 PM :Debug: time to read scattered outpc: 8 ms.
+12/5/26 12:23:43 PM :Time: 0:42.368: READ 68 bytes, 68 bytes
+x00 x21 x07 xF6 x03 x7A x00 x93 x09 x8A x03 xF3 x01 x6B x02 xB2       .!...z.......k..
+x05 x9B x00 x01 x00 x91 x00 x66 x00 x00 x00 x67 x02 x6F x00 x42       .......f...g.o.B
+x01 x6B x6B x88 x80 x00 x20 x00 x00 x00 x00 x02 x29 x04 x6F x00       .kk.........).o.
+x00 x00 x00 x8B x03 xBD x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+x2E x44 x9E x81                                                       .D..
+
+12/5/26 12:23:43 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:43 PM :Time: 0:42.426: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:43 PM :Time: 0:42.429: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:43 PM :Debug: time to read scattered outpc: 8 ms.
+12/5/26 12:23:43 PM :Time: 0:42.435: READ 68 bytes, 68 bytes
+x00 x21 x07 xF6 x03 x78 x00 x94 x09 x8A x03 xF3 x01 x6B x02 xB2       .!...x.......k..
+x05 x9B x00 x01 x00 x91 x00 x66 x00 x00 x00 x67 x02 x6F x00 x42       .......f...g.o.B
+x01 x6B x6B x88 x80 x00 x20 x00 x00 x00 x00 x02 x23 x04 x70 x00       .kk.........#.p.
+x00 x00 x00 x8B x03 xBD x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+x38 x41 xF2 x11                                                       8A..
+
+12/5/26 12:23:43 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:43 PM :Time: 0:42.494: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:43 PM :Time: 0:42.496: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:43 PM :Time: 0:42.502: READ 68 bytes, 68 bytes
+x00 x21 x07 xF6 x03 x7C x00 x91 x09 x8A x03 xF3 x01 x6B x02 xB2       .!...|.......k..
+x05 x9F x00 x01 x00 x91 x00 x66 x00 x00 x00 x67 x02 x6F x00 x42       .......f...g.o.B
+x01 x6B x6B x88 x80 x00 x20 x00 x00 x00 x00 x02 x27 x04 x70 x00       .kk.........'.p.
+x00 x00 x00 x8B x03 xBD x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+x0C x79 xB8 xEC                                                       .y..
+
+12/5/26 12:23:43 PM :Debug: time to read scattered outpc: 8 ms.
+12/5/26 12:23:43 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:43 PM :Time: 0:42.561: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:43 PM :Time: 0:42.563: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:43 PM :Debug: time to read scattered outpc: 8 ms.
+12/5/26 12:23:43 PM :Time: 0:42.569: READ 68 bytes, 68 bytes
+x00 x21 x07 xF8 x03 x7C x00 x91 x09 x8A x03 xF3 x01 x6B x02 xB2       .!...|.......k..
+x05 x9F x00 x01 x00 x91 x00 x66 x00 x00 x00 x67 x02 x70 x00 x42       .......f...g.p.B
+x01 x6B x6B x88 x80 x00 x20 x00 x00 x00 x00 x02 x24 x04 x70 x00       .kk.........$.p.
+x00 x00 x00 x8B x03 xBE x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+x33 x92 xD6 x6B                                                       3..k
+
+12/5/26 12:23:43 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:43 PM :Time: 0:42.627: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:43 PM :Time: 0:42.629: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:43 PM :Debug: time to read scattered outpc: 8 ms.
+12/5/26 12:23:43 PM :Time: 0:42.635: READ 68 bytes, 68 bytes
+x00 x21 x07 xF8 x03 x7E x00 x90 x09 x8A x03 xF3 x01 x6B x02 xB2       .!...~.......k..
+x05 x9F x00 x01 x00 x91 x00 x66 x00 x00 x00 x67 x02 x70 x00 x42       .......f...g.p.B
+x01 x6B x6B x88 x80 x00 x20 x00 x00 x00 x00 x02 x26 x04 x6F x00       .kk.........&.o.
+x00 x00 x00 x8B x03 xBE x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+xEB xB2 x81 x11                                                       ....
+
+12/5/26 12:23:43 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:43 PM :Time: 0:42.695: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:43 PM :Time: 0:42.697: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:43 PM :Time: 0:42.703: READ 68 bytes, 68 bytes
+x00 x21 x07 xF8 x03 x7E x00 x90 x09 x8A x03 xF3 x01 x6B x02 xB2       .!...~.......k..
+x05 x9F x00 x01 x00 x91 x00 x66 x00 x00 x00 x67 x02 x70 x00 x42       .......f...g.p.B
+x01 x6B x6B x88 x80 x00 x20 x00 x00 x00 x00 x02 x21 x04 x6F x00       .kk.........!.o.
+x00 x00 x00 x8B x03 xBE x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+x0A xF6 x27 x82                                                       ..'.
+
+12/5/26 12:23:43 PM :Debug: time to read scattered outpc: 8 ms.
+12/5/26 12:23:43 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:43 PM :Time: 0:42.761: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:43 PM :Time: 0:42.763: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:43 PM :Debug: time to read scattered outpc: 8 ms.
+12/5/26 12:23:43 PM :Time: 0:42.769: READ 68 bytes, 68 bytes
+x00 x21 x07 xF8 x03 x7E x00 x90 x09 x8A x03 xF3 x01 x6B x02 xB2       .!...~.......k..
+x05 x9F x00 x01 x00 x91 x00 x66 x00 x00 x00 x67 x02 x70 x00 x42       .......f...g.p.B
+x01 x6B x6B x88 x80 x02 x20 x00 x00 x00 x00 x02 x20 x04 x6F x00       .kk...........o.
+x00 x00 x00 x8B x03 xBE x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+xB2 x89 x2A x46                                                       ..*F
+
+12/5/26 12:23:43 PM :Debug: Time:42.772s. Received Instruction: RawWrite, Page: 0
+12/5/26 12:23:43 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:43 PM :Time: 0:42.827: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:43 PM :Time: 0:42.829: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:43 PM :Time: 0:42.835: READ 68 bytes, 68 bytes
+x00 x21 x07 xF8 x03 x7C x00 x91 x09 x8A x03 xF3 x01 x6B x02 xB2       .!...|.......k..
+x05 x9F x00 x01 x00 x91 x00 x66 x00 x00 x00 x67 x02 x70 x00 x42       .......f...g.p.B
+x01 x6B x6B x88 x80 x02 x20 x00 x00 x00 x00 x02 x24 x04 x6F x00       .kk.........$.o.
+x00 x00 x00 x8B x03 xBE x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+x36 x56 x18 x99                                                       6V..
+
+12/5/26 12:23:43 PM :Debug: time to read scattered outpc: 8 ms.
+12/5/26 12:23:43 PM :Debug: Time:42.895s. Processing Instruction: RawWrite, Page: 0
+12/5/26 12:23:43 PM :Time: 0:42.894: SENT 13 bytes, 13 bytes
+x00 x07 x72 x00 xF2 x00 x00 x04 x00 xB0 x03 xD8 x45                   ..r.........E
+
+12/5/26 12:23:43 PM :Time: 0:43.044: READ 3 bytes, 3 bytes
+x04 x01 x00                                                           ...
+
+12/5/26 12:23:43 PM :Debug: Time:43.047s. All processing complete for RawWrite
+12/5/26 12:23:43 PM :Debug: Time:43.047s. Processing Complete: RawWrite
+12/5/26 12:23:43 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:43 PM :Time: 0:43.044: READ 1028 bytes, 1028 bytes
+x13 xCD xFB x10 x07 x6C x10 x06 xE3 x10 x07 x82 x10 x07 x58 x10       .....l........X.
+x07 x5B x10 x07 x70 x10 x07 x00 x90 x07 xA6 x90 x07 x5F x90 x07       .[..p........_..
+x47 x90 x07 x8E x30 x02 x03 x10 x05 x4F x10 x06 xFA x90 x07 x68       G...0....O.....h
+x90 x07 x52 x30 x03 x1B x10 x04 x1D x10 x07 x4F x10 x07 x06 x10       ..R0.......O....
+x07 x71 x10 x07 x0E x10 x07 x7F x10 x07 x4B x10 x07 x73 x10 x07       .q........K..s..
+x69 x10 x07 x0D x10 x16 x3C x10 x07 xBA x10 x07 x56 x10 x06 xED       i.....<.....V...
+x10 x07 x04 x10 x07 x8C x10 x07 x75 x10 x07 x79 x10 x06 xEE x10       ........u..y....
+x07 x7D x10 x06 xEE x10 x07 x89 x10 x07 x58 x10 x07 x66 x10 x07       .}........X..f..
+x79 x10 x07 x06 x10 x07 xAE x10 x07 x61 x10 x07 x47 x10 x07 x8B       y........a..G...
+x90 x07 x50 x90 x07 x05 x90 x07 x75 x90 x07 x3E x30 x02 xFB x10       ..P.....u..>0...
+x04 x45 x10 x07 x59 x10 x07 x0D x10 x07 x61 x10 x07 x36 x10 x07       .E..Y.....a..6..
+x37 x10 x07 x8C x10 x07 x62 x10 x07 x5E x10 x07 x21 x10 x16 x52       7.....b..^..!..R
+x10 x07 xA8 x10 x07 x56 x10 x06 xFE x10 x06 xFB x10 x07 x9C x10       .....V..........
+x07 x70 x10 x07 x77 x10 x06 xD7 x10 x07 x83 x10 x06 xF5 x10 x07       .p..w...........
+x93 x10 x07 x6A x10 x07 x6C x10 x07 x62 x10 x07 x0D x90 x07 xAD       ...j..l..b......
+x90 x07 x56 x90 x07 x51 x90 x07 x8F x30 x01 xE6 x10 x05 x64 x10       ..V..Q...0....d.
+x07 x01 x90 x07 x6F x90 x07 x3F x30 x02 xF0 x10 x04 x4C x10 x07       ....o..?0....L..
+x4F x10 x07 x1F x10 x07 x56 x10 x07 x23 x10 x07 x47 x10 x07 x67       O.....V..#..G..g
+x10 x07 x79 x10 x07 x57 x10 x07 x2B x10 x16 x3D x10 x07 x99 x10       ..y..W..+..=....
+x07 x4D x10 x06 xEA x10 x07 x04 x10 x07 x87 x10 x07 x66 x10 x07       .M...........f..
+x65 x10 x06 xFF x10 x07 x60 x10 x06 xF6 x10 x07 x69 x10 x07 x5E       e.....`.....i..^
+x10 x07 x66 x10 x07 x67 x10 x06 xFB x10 x07 xA9 x10 x07 x51 x10       ..f..g........Q.
+x07 x47 x10 x07 x83 x90 x07 x46 x90 x07 x0D x90 x07 x6D x90 x07       .G.....F.....m..
+x48 x30 x02 xEE x10 x04 x50 x10 x07 x50 x10 x07 x10 x10 x07 x57       H0....P..P.....W
+x10 x07 x27 x10 x07 x61 x10 x07 x56 x10 x07 x6D x10 x07 x5B x10       ..'..a..V..m..[.
+x07 x1C x10 x16 x49 x10 x07 xAA x10 x07 x40 x10 x07 x02 x10 x06       ....I.....@.....
+xEB x10 x07 xA7 x10 x07 x78 x10 x07 x69 x10 x06 xEA x10 x07 x77       ......x..i.....w
+x10 x06 xEC x10 x07 x8E x10 x07 x62 x10 x07 x54 x10 x07 x73 x10       ........b..T..s.
+x06 xF2 x90 x07 xC1 x90 x07 x64 x90 x07 x49 x90 x07 x8A x30 x01       .......d..I...0.
+xFE x10 x05 x5E x10 x07 x09 x90 x07 x87 x90 x07 x53 x30 x03 x1B       ...^........S0..
+x10 x04 x28 x10 x07 x55 x10 x07 x24 x10 x07 x5B x10 x07 x44 x10       ..(..U..$..[..D.
+x07 x58 x10 x07 x82 x10 x07 x68 x10 x07 x62 x10 x07 x38 x10 x16       .X.....h..b..8..
+x49 x10 x07 xAF x10 x07 x37 x10 x06 xF3 x10 x07 x03 x10 x07 x8E       I.....7.........
+x10 x07 x66 x10 x07 x6E x10 x06 xEB x10 x07 x74 x10 x06 xEB x10       ..f..n.....t....
+x07 x84 x10 x07 x4A x10 x07 x5C x10 x07 x63 x10 x07 x04 x10 x07       ....J..\..c.....
+xB5 x10 x07 x61 x10 x07 x30 x10 x07 x7D x90 x07 x48 x90 x06 xFC       ...a..0..}..H...
+x90 x07 x5A x90 x07 x46 x30 x03 x16 x10 x04 x1A x10 x07 x43 x10       ..Z..F0.......C.
+x07 x1A x10 x07 x55 x10 x07 x14 x10 x07 x44 x10 x07 x6E x10 x07       ....U.....D..n..
+x57 x10 x07 x60 x10 x07 x15 x10 x16 x26 x10 x07 xA4 x10 x07 x32       W..`.....&.....2
+x10 x06 xF6 x10 x06 xEC x10 x07 x75 x10 x07 x73 x10 x07 x62 x10       ........u..s..b.
+x06 xE9 x10 x07 x67 x10 x06 xE8 x10 x07 x73 x10 x07 x52 x10 x07       ....g.....s..R..
+x55 x10 x07 x56 x10 x06 xFD x90 x07 x9E x90 x07 x6C x90 x07 x27       U..V........l..'
+x90 x07 x86 x30 x02 x30 x10 x05 x22 x10 x06 xFF x90 x07 x6B x90       ...0.0..".....k.
+x07 x4A x30 x03 x45 x10 x03 xF9 x10 x07 x52 x10 x07 x12 x10 x07       .J0.E.....R.....
+x59 x10 x07 x0A x10 x07 x53 x10 x07 x73 x10 x07 x65 x10 x07 x52       Y.....S..s..e..R
+x10 x07 x27 x10 x16 x35 x10 x07 xA2 x10 x07 x49 x10 x06 xDE x10       ..'..5.....I....
+x06 xEA x10 x07 x90 x10 x07 x59 x10 x07 x74 x10 x06 xDF x10 x07       .......Y..t.....
+x80 x10 x06 xDB x10 x07 x6D x10 x07 x6B x10 x07 x56 x10 x07 x52       ......m..k..V..R
+x10 x07 x0B x10 x07 xA8 x10 x07 x4A x10 x07 x3E x10 x07 x82 x90       ........J..>....
+x07 x3A x90 x06 xF9 x90 x07 x5A x90 x07 x35 x30 x03 x25 x10 x04       .:.....Z..50.%..
+x17 x10 x07 x3D x10 x07 x12 x10 x07 x47 x10 x07 x08 x10 x07 x61       ...=.....G.....a
+x10 x07 x61 x10 x07 x54 x10 x07 x4D x10 x07 x16 x10 x16 x1D x10       ..a..T..M.......
+x07 xA1 x10 x07 x42 x10 x06 xD9 x10 x06 xFC x10 x07 x80 x10 x07       ....B...........
+x60 x10 x07 x62 x10 x06 xCD x10 x07 x6E x10 x06 xDD x10 x07 x8D       `..b.....n......
+x10 x07 x43 x10 x07 x5B x10 x07 x50 x10 x06 xF8 x90 x07 xAC x90       ..C..[..P.......
+x07 x4E x90 x07 x29 x90 x07 x8D x30 x01 xF9 x10 x05 x54 x10 x07       .N..)...0....T..
+x09 x90 x07 x6B x90 x07 x3F x30 x02 xF4 x10 x04 x42 x10 x07 x46       ...k..?0....B..F
+x10 x07 x22 x10 x07 x5F x10 x07 x1B x10 x07 x61 x10 x07 x54 x10       ..".._.....a..T.
+x07 x54 x10 x07 x5F x10 x07 x27 x10 x16 x1E x10 x07 xA8 x10 x07       .T.._..'........
+x31 x10 x06 xFB x10 x06 xEE x10 x07 x9A x10 x07 x56 x10 x07 x68       1...........V..h
+x10 x06 xF4 x10 x07 x5A x10 x06 xE9 x10 x07 x84 x10 x07 x45 x10       .....Z........E.
+x07 x5A x10 x07 x66 x10 x06 xE8 x10 x07 xB4 x10 x07 x4C x10 x07       .Z..f........L..
+x4C x10 x07 x7D x90 x07 x49 x90 x07 x00 x90 x07 x60 x90 x07 x3D       L..}..I.....`..=
+x30 x02 xC1 x10 x04 x76 x10 x07 x4D x10 x07 x06 x10 x07 x68 x01       0....v..M.....h.
+xF8 x8B xBF x6B                                                       ...k
+
+12/5/26 12:23:43 PM :Time: 0:43.045: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:43 PM :Time: 0:43.048: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:43 PM :Debug: time to read scattered outpc: 8 ms.
+12/5/26 12:23:43 PM :Time: 0:43.054: READ 68 bytes, 68 bytes
+x00 x22 x07 xFD x03 x7F x00 x8F x09 x8A x03 xF3 x01 x6B x02 xB2       ."...........k..
+x05 x9F x00 x01 x00 x91 x00 x66 x00 x00 x00 x67 x02 x70 x00 x42       .......f...g.p.B
+x01 x6B x6B x88 x80 x00 x20 x00 x00 x00 x00 x02 x21 x04 x70 x00       .kk.........!.p.
+x00 x00 x00 x8B x03 xBF x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+x05 x6A x49 x38                                                       .jI8
+
+12/5/26 12:23:43 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:43 PM :Time: 0:43.054: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:43 PM :Time: 0:43.057: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:43 PM :Debug: time to read scattered outpc: 8 ms.
+12/5/26 12:23:43 PM :Time: 0:43.063: READ 68 bytes, 68 bytes
+x00 x22 x07 xFD x03 x7F x00 x8F x09 x8A x03 xF3 x01 x6B x02 xB2       ."...........k..
+x05 x9F x00 x01 x00 x91 x00 x66 x00 x00 x00 x67 x02 x70 x00 x42       .......f...g.p.B
+x01 x6B x6B x88 x80 x00 x20 x00 x00 x00 x00 x02 x21 x04 x70 x00       .kk.........!.p.
+x00 x00 x00 x8B x03 xBF x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+x05 x6A x49 x38                                                       .jI8
+
+12/5/26 12:23:43 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:43 PM :Time: 0:43.122: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:43 PM :Time: 0:43.124: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:43 PM :Debug: time to read scattered outpc: 8 ms.
+12/5/26 12:23:43 PM :Time: 0:43.130: READ 68 bytes, 68 bytes
+x00 x22 x07 xFD x03 x7B x00 x92 x09 x8A x03 xF3 x01 x6B x02 xB2       ."...{.......k..
+x05 x9F x00 x01 x00 x91 x00 x66 x00 x00 x00 x67 x02 x70 x00 x42       .......f...g.p.B
+x01 x6B x6B x88 x80 x00 x20 x00 x00 x00 x00 x02 x20 x04 x70 x00       .kk...........p.
+x00 x00 x00 x8B x03 xBF x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+xF0 xC7 x4B x2E                                                       ..K.
+
+12/5/26 12:23:43 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:43 PM :Time: 0:43.190: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:43 PM :Time: 0:43.192: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:43 PM :Time: 0:43.198: READ 68 bytes, 68 bytes
+x00 x22 x07 xFD x03 x7C x00 x91 x09 x8A x03 xF3 x01 x6B x02 xB2       ."...|.......k..
+x05 x9F x00 x01 x00 x91 x00 x66 x00 x00 x00 x67 x02 x70 x00 x42       .......f...g.p.B
+x01 x6B x6B x88 x80 x00 x20 x00 x00 x00 x00 x02 x22 x04 x70 x00       .kk.........".p.
+x00 x00 x00 x8B x03 xC0 x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+xBB xB9 xF2 xAD                                                       ....
+
+12/5/26 12:23:43 PM :Debug: time to read scattered outpc: 8 ms.
+12/5/26 12:23:43 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:43 PM :Time: 0:43.257: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:43 PM :Time: 0:43.259: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:43 PM :Time: 0:43.265: READ 68 bytes, 68 bytes
+x00 x22 x07 xFD x03 x78 x00 x94 x09 x8A x03 xF3 x01 x6B x02 xB2       ."...x.......k..
+x05 x9F x00 x01 x00 x91 x00 x66 x00 x00 x00 x67 x02 x6F x00 x42       .......f...g.o.B
+x01 x6B x6B x88 x80 x00 x20 x00 x00 x00 x00 x02 x21 x04 x70 x00       .kk.........!.p.
+x00 x00 x00 x8B x03 xC0 x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+x96 xA6 xBD xE3                                                       ....
+
+12/5/26 12:23:43 PM :Debug: time to read scattered outpc: 8 ms.
+12/5/26 12:23:44 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:44 PM :Time: 0:43.324: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:44 PM :Time: 0:43.326: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:44 PM :Time: 0:43.332: READ 68 bytes, 68 bytes
+x00 x22 x07 xFA x03 x7B x00 x92 x09 x8A x03 xF3 x01 x6B x02 xB2       ."...{.......k..
+x05 x9F x00 x01 x00 x91 x00 x66 x00 x00 x00 x67 x02 x70 x00 x42       .......f...g.p.B
+x01 x6B x6B x88 x80 x00 x20 x00 x00 x00 x00 x02 x24 x04 x70 x00       .kk.........$.p.
+x00 x00 x00 x8B x03 xC0 x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+x79 xE3 xE3 xBE                                                       y...
+
+12/5/26 12:23:44 PM :Debug: time to read scattered outpc: 8 ms.
+12/5/26 12:23:44 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:44 PM :Time: 0:43.391: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:44 PM :Time: 0:43.393: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:44 PM :Debug: time to read scattered outpc: 8 ms.
+12/5/26 12:23:44 PM :Time: 0:43.399: READ 68 bytes, 68 bytes
+x00 x22 x07 xFD x03 x7B x00 x92 x09 x8A x03 xF3 x01 x6B x02 xB2       ."...{.......k..
+x05 x9F x00 x01 x00 x91 x00 x66 x00 x00 x00 x67 x02 x70 x00 x42       .......f...g.p.B
+x01 x6B x6B x88 x80 x00 x20 x00 x00 x00 x00 x02 x26 x04 x70 x00       .kk.........&.p.
+x00 x00 x00 x8B x03 xC0 x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+x19 x3E x70 xCE                                                       .>p.
+
+12/5/26 12:23:44 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:44 PM :Time: 0:43.458: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:44 PM :Time: 0:43.460: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:44 PM :Time: 0:43.466: READ 68 bytes, 68 bytes
+x00 x22 x07 xFD x03 x7D x00 x90 x09 x8A x03 xF3 x01 x6B x02 xB2       ."...}.......k..
+x05 x9F x00 x01 x00 x91 x00 x66 x00 x00 x00 x67 x02 x70 x00 x42       .......f...g.p.B
+x01 x6B x6B x88 x80 x00 x20 x00 x00 x00 x00 x02 x26 x04 x70 x00       .kk.........&.p.
+x00 x00 x00 x8B x03 xC0 x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+x84 xB2 xCE x61                                                       ...a
+
+12/5/26 12:23:44 PM :Debug: time to read scattered outpc: 8 ms.
+12/5/26 12:23:44 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:44 PM :Time: 0:43.524: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:44 PM :Time: 0:43.526: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:44 PM :Debug: time to read scattered outpc: 8 ms.
+12/5/26 12:23:44 PM :Time: 0:43.532: READ 68 bytes, 68 bytes
+x00 x22 x07 xFD x03 x7C x00 x91 x09 x8A x03 xF3 x01 x6B x02 xB2       ."...|.......k..
+x05 x9F x00 x01 x00 x91 x00 x66 x00 x00 x00 x67 x02 x70 x00 x42       .......f...g.p.B
+x01 x6B x6B x88 x80 x00 x20 x00 x00 x00 x00 x02 x22 x04 x70 x00       .kk.........".p.
+x00 x00 x00 x8B x03 xC1 x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+x7A x37 x2D x6D                                                       z7-m
+
+12/5/26 12:23:44 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:44 PM :Time: 0:43.590: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:44 PM :Time: 0:43.593: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:44 PM :Debug: time to read scattered outpc: 8 ms.
+12/5/26 12:23:44 PM :Time: 0:43.598: READ 68 bytes, 68 bytes
+x00 x22 x07 xFD x03 x7C x00 x91 x09 x8A x03 xF3 x01 x6B x02 xB2       ."...|.......k..
+x05 x9F x00 x01 x00 x91 x00 x66 x00 x00 x00 x67 x02 x70 x00 x42       .......f...g.p.B
+x01 x6B x6B x88 x80 x00 x20 x00 x00 x00 x00 x02 x1D x04 x70 x00       .kk...........p.
+x00 x00 x00 x8B x03 xC1 x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+xFC x92 xA6 x62                                                       ...b
+
+12/5/26 12:23:44 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:44 PM :Time: 0:43.656: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:44 PM :Time: 0:43.659: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:44 PM :Debug: time to read scattered outpc: 8 ms.
+12/5/26 12:23:44 PM :Time: 0:43.665: READ 68 bytes, 68 bytes
+x00 x22 x07 xFD x03 x78 x00 x94 x09 x8A x03 xF3 x01 x6B x02 xB2       ."...x.......k..
+x05 x9F x00 x01 x00 x91 x00 x66 x00 x00 x00 x67 x02 x6F x00 x42       .......f...g.o.B
+x01 x6B x6B x88 x80 x02 x20 x00 x00 x00 x00 x02 x17 x04 x70 x00       .kk...........p.
+x00 x00 x00 x8B x03 xC1 x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+xF4 x29 x32 x5A                                                       .)2Z
+
+12/5/26 12:23:44 PM :Debug: Time:43.668s. Received Instruction: RawWrite, Page: 0
+12/5/26 12:23:44 PM :Debug: Time:43.726s. Processing Instruction: RawWrite, Page: 0
+12/5/26 12:23:44 PM :Time: 0:43.724: SENT 13 bytes, 13 bytes
+x00 x07 x72 x00 xF2 x00 x00 x04 x00 xB0 x03 xD8 x45                   ..r.........E
+
+12/5/26 12:23:44 PM :Time: 0:43.875: READ 3 bytes, 3 bytes
+x04 x01 x00                                                           ...
+
+12/5/26 12:23:44 PM :Debug: Time:43.878s. All processing complete for RawWrite
+12/5/26 12:23:44 PM :Debug: Time:43.879s. Processing Complete: RawWrite
+12/5/26 12:23:44 PM :Time: 0:43.875: READ 1028 bytes, 1028 bytes
+x13 xD0 x0F x10 x07 x7A x90 x07 x36 x90 x06 xF7 x90 x07 x51 x90       .....z..6.....Q.
+x07 x3F x30 x02 xE2 x10 x04 x4E x10 x07 x41 x10 x07 x12 x10 x07       .?0....N..A.....
+x44 x10 x07 x00 x10 x07 x59 x10 x07 x51 x10 x07 x5C x10 x07 x58       D.....Y..Q..\..X
+x10 x07 x19 x10 x16 x1A x10 x07 xA5 x10 x07 x42 x10 x06 xF3 x10       ...........B....
+x06 xFC x10 x07 x95 x10 x07 x70 x10 x07 x65 x10 x06 xF0 x10 x07       .......p..e.....
+x7C x10 x06 xDD x10 x07 x8A x10 x07 x5B x10 x07 x60 x10 x07 x5D       |........[..`..]
+x10 x06 xFF x90 x07 xB6 x90 x07 x67 x90 x07 x4A x90 x07 x86 x30       ........g..J...0
+x01 xDC x10 x05 x80 x10 x06 xFE x90 x07 x80 x90 x07 x4C x30 x02       .............L0.
+xDA x10 x04 x5C x10 x07 x53 x10 x07 x24 x10 x07 x57 x10 x07 x11       ...\..S..$..W...
+x10 x07 x6A x10 x07 x6E x10 x07 x61 x10 x07 x71 x10 x07 x28 x10       ..j..n..a..q..(.
+x16 x2E x10 x07 xBA x10 x07 x34 x10 x07 x01 x10 x06 xF4 x10 x07       .......4........
+x82 x10 x07 x7D x10 x07 x61 x10 x06 xF1 x10 x07 x7E x10 x06 xF5       ...}..a.....~...
+x10 x07 x60 x10 x07 x69 x10 x07 x5D x10 x07 x71 x10 x06 xFA x10       ..`..i..]..q....
+x07 xAA x10 x07 x60 x10 x07 x3F x10 x07 x82 x90 x07 x46 x90 x06       ....`..?.....F..
+xFA x90 x07 x63 x90 x07 x3C x30 x02 xC0 x10 x04 x72 x10 x07 x61       ...c..<0....r..a
+x10 x07 x13 x10 x07 x4F x10 x07 x1A x10 x07 x61 x10 x07 x5B x10       .....O.....a..[.
+x07 x56 x10 x07 x55 x10 x07 x34 x10 x16 x2C x10 x07 xA4 x10 x07       .V..U..4..,.....
+x47 x10 x07 x07 x10 x07 x08 x10 x07 x96 x10 x07 x7F x10 x07 x6D       G..............m
+x10 x06 xEA x10 x07 x88 x10 x06 xEF x10 x07 x94 x10 x07 x51 x10       ..............Q.
+x07 x7A x10 x07 x6A x10 x07 x0E x90 x07 xAE x90 x07 x68 x90 x07       .z..j........h..
+x4E x90 x07 x90 x30 x01 xB3 x10 x05 xAE x10 x07 x12 x90 x07 x7D       N...0..........}
+x90 x07 x43 x30 x02 xFC x10 x04 x53 x10 x07 x55 x10 x07 x1C x10       ..C0....S..U....
+x07 x74 x10 x07 x25 x10 x07 x67 x10 x07 x6B x10 x07 x6D x10 x07       .t..%..g..k..m..
+x6E x10 x07 x2B x10 x16 x4E x10 x07 xA8 x10 x07 x3B x10 x07 x03       n..+..N.....;...
+x10 x06 xFC x10 x07 x9A x10 x07 x5E x10 x07 x6A x10 x06 xF0 x10       ........^..j....
+x07 x72 x10 x06 xFB x10 x07 x65 x10 x07 x80 x10 x07 x61 x10 x07       .r.....e.....a..
+x5F x10 x07 x02 x10 x07 xA3 x10 x07 x62 x10 x07 x41 x10 x07 x8C       _........b..A...
+x90 x07 x46 x90 x06 xF2 x90 x07 x72 x90 x07 x31 x30 x02 xFB x10       ..F.....r..10...
+x04 x36 x10 x07 x55 x10 x07 x1E x10 x07 x41 x10 x07 x1A x10 x07       .6..U.....A.....
+x58 x10 x07 x4C x10 x07 x7D x10 x07 x5C x10 x07 x16 x10 x16 x26       X..L..}..\.....&
+x10 x07 xB2 x10 x07 x3B x10 x06 xF2 x10 x06 xE7 x10 x07 x92 x10       .....;..........
+x07 x5E x10 x07 x72 x10 x06 xD0 x10 x07 x79 x10 x06 xF7 x10 x07       .^..r.....y.....
+x82 x10 x07 x51 x10 x07 x5C x10 x07 x5A x10 x06 xFD x90 x07 xAD       ...Q..\..Z......
+x90 x07 x64 x90 x07 x2A x90 x07 x95 x30 x01 xF3 x10 x05 x5A x10       ..d..*...0....Z.
+x07 x06 x90 x07 x74 x90 x07 x3F x30 x03 x26 x10 x04 x14 x10 x07       ....t..?0.&.....
+x58 x10 x07 x1A x10 x07 x5C x10 x07 x1D x10 x07 x52 x10 x07 x6F       X.....\.....R..o
+x10 x07 x61 x10 x07 x6E x10 x07 x0A x10 x16 x42 x10 x07 xAF x10       ..a..n.....B....
+x07 x42 x10 x06 xF1 x10 x06 xF4 x10 x07 x9D x10 x07 x56 x10 x07       .B...........V..
+x76 x10 x06 xEE x10 x07 x66 x10 x06 xF5 x10 x07 x71 x10 x07 x56       v.....f.....q..V
+x10 x07 x69 x10 x07 x58 x10 x06 xF8 x10 x07 xB8 x10 x07 x59 x10       ..i..X........Y.
+x07 x2E x10 x07 x87 x90 x07 x47 x90 x06 xF5 x90 x07 x6B x90 x07       .......G.....k..
+x2E x30 x03 x26 x10 x04 x12 x10 x07 x41 x10 x07 x12 x10 x07 x46       .0.&.....A.....F
+x10 x07 x27 x10 x07 x54 x10 x07 x51 x10 x07 x61 x10 x07 x53 x10       ..'..T..Q..a..S.
+x07 x13 x10 x16 x2C x10 x07 xA6 x10 x07 x3C x10 x06 xF4 x10 x06       ....,.....<.....
+xEC x10 x07 x91 x10 x07 x73 x10 x07 x5E x10 x06 xF4 x10 x07 x64       ......s..^.....d
+x10 x06 xF2 x10 x07 x76 x10 x07 x56 x10 x07 x4E x10 x07 x71 x10       .....v..V..N..q.
+x06 xE6 x90 x07 xC2 x90 x07 x4B x90 x07 x45 x90 x07 x81 x30 x02       .......K..E...0.
+x1D x10 x05 x3E x10 x06 xFD x90 x07 x74 x90 x07 x3E x30 x03 x2A       ...>.....t..>0.*
+x10 x04 x19 x10 x07 x4C x10 x07 x16 x10 x07 x63 x10 x07 x20 x10       .....L.....c....
+x07 x4A x10 x07 x73 x10 x07 x5E x10 x07 x69 x10 x07 x27 x10 x16       .J..s..^..i..'..
+x1F x10 x07 xA3 x10 x07 x4F x10 x06 xF6 x10 x06 xFD x10 x07 x8A       ......O.........
+x10 x07 x64 x10 x07 x6A x10 x06 xE2 x10 x07 x80 x10 x06 xDA x10       ..d..j..........
+x07 x87 x10 x07 x5E x10 x07 x54 x10 x07 x4F x10 x07 x0B x10 x07       ....^..T..O.....
+x9F x10 x07 x6F x10 x07 x30 x10 x07 x8A x90 x07 x4D x90 x06 xEF       ...o..0.....M...
+x90 x07 x74 x90 x07 x3A x30 x02 xE7 x10 x04 x50 x10 x07 x43 x10       ..t..:0....P..C.
+x07 x1B x10 x07 x58 x10 x07 x0D x10 x07 x60 x10 x07 x5A x10 x07       ....X.....`..Z..
+x6F x10 x07 x58 x10 x07 x1C x10 x16 x2B x10 x07 xB6 x10 x07 x3E       o..X.....+.....>
+x10 x06 xFF x10 x06 xF1 x10 x07 x9F x10 x07 x74 x10 x07 x63 x10       ...........t..c.
+x06 xEF x10 x07 x78 x10 x06 xF3 x10 x07 x80 x10 x07 x64 x10 x07       ....x........d..
+x52 x10 x07 x63 x10 x07 x1F x90 x07 xA3 x90 x07 x63 x90 x07 x3F       R..c........c..?
+x90 x07 x97 x30 x01 xCB x10 x05 x8A x10 x07 x0B x90 x07 x83 x90       ...0............
+x07 x52 x30 x02 xE4 x10 x04 x62 x10 x07 x56 x10 x07 x27 x10 x07       .R0....b..V..'..
+x56 x10 x07 x32 x10 x07 x60 x10 x07 x6E x10 x07 x71 x10 x07 x6E       V..2..`..n..q..n
+x10 x07 x36 x10 x16 x4C x10 x07 xB0 x10 x07 x4B x10 x06 xFD x01       ..6..L.....K....
+x2C x92 x66 xC5                                                       ,.f.
+
+12/5/26 12:23:44 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:44 PM :Time: 0:43.877: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:44 PM :Time: 0:43.880: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:44 PM :Debug: time to read scattered outpc: 8 ms.
+12/5/26 12:23:44 PM :Time: 0:43.885: READ 68 bytes, 68 bytes
+x00 x22 x07 xFF x03 x79 x00 x94 x09 x8A x03 xF3 x01 x6B x02 xB2       ."...y.......k..
+x05 x9F x00 x01 x00 x91 x00 x66 x00 x00 x00 x67 x02 x6F x00 x42       .......f...g.o.B
+x01 x6B x6B x88 x80 x00 x20 x00 x00 x00 x00 x02 x19 x04 x70 x00       .kk...........p.
+x00 x00 x00 x8B x03 xC2 x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+x3B xFD xB6 x31                                                       ;..1
+
+12/5/26 12:23:44 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:44 PM :Time: 0:43.885: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:44 PM :Time: 0:43.887: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:44 PM :Debug: time to read scattered outpc: 8 ms.
+12/5/26 12:23:44 PM :Time: 0:43.894: READ 68 bytes, 68 bytes
+x00 x22 x07 xFF x03 x79 x00 x94 x09 x8A x03 xF3 x01 x6B x02 xB2       ."...y.......k..
+x05 x9F x00 x01 x00 x91 x00 x66 x00 x00 x00 x67 x02 x6F x00 x42       .......f...g.o.B
+x01 x6B x6B x88 x80 x00 x20 x00 x00 x00 x00 x02 x1D x04 x70 x00       .kk...........p.
+x00 x00 x00 x8B x03 xC2 x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+x75 x10 x5D x68                                                       u.]h
+
+12/5/26 12:23:44 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:44 PM :Time: 0:43.953: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:44 PM :Time: 0:43.955: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:44 PM :Time: 0:43.961: READ 68 bytes, 68 bytes
+x00 x22 x07 xFF x03 x7A x00 x93 x09 x8A x03 xF3 x01 x6B x02 xB2       ."...z.......k..
+x05 x9F x00 x01 x00 x91 x00 x66 x00 x00 x00 x67 x02 x6F x00 x42       .......f...g.o.B
+x01 x6B x6B x88 x80 x00 x20 x00 x00 x00 x00 x02 x11 x04 x71 x00       .kk...........q.
+x00 x00 x00 x8B x03 xC2 x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+xB9 xF4 xE7 x4D                                                       ...M
+
+12/5/26 12:23:44 PM :Debug: time to read scattered outpc: 8 ms.
+12/5/26 12:23:44 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:44 PM :Time: 0:44.052: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:44 PM :Time: 0:44.054: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:44 PM :Time: 0:44.060: READ 68 bytes, 68 bytes
+x00 x23 x08 x02 x03 x81 x00 x8D x09 x8A x03 xF3 x01 x6B x02 xB2       .#...........k..
+x05 x9F x00 x01 x00 x91 x00 x66 x00 x00 x00 x67 x02 x70 x00 x42       .......f...g.p.B
+x01 x6B x6B x88 x80 x00 x20 x00 x00 x00 x00 x02 x23 x04 x72 x00       .kk.........#.r.
+x00 x00 x00 x8B x03 xC2 x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+x36 x19 x78 xC2                                                       6.x.
+
+12/5/26 12:23:44 PM :Debug: time to read scattered outpc: 8 ms.
+12/5/26 12:23:44 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:44 PM :Time: 0:44.102: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:44 PM :Time: 0:44.104: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:44 PM :Debug: time to read scattered outpc: 8 ms.
+12/5/26 12:23:44 PM :Time: 0:44.110: READ 68 bytes, 68 bytes
+x00 x23 x08 x02 x03 x86 x00 x89 x09 x8A x03 xF3 x01 x6B x02 xB2       .#...........k..
+x05 x9F x00 x01 x00 x91 x00 x66 x00 x00 x00 x67 x02 x70 x00 x42       .......f...g.p.B
+x01 x6B x6B x88 x80 x00 x20 x00 x00 x00 x00 x02 x27 x04 x71 x00       .kk.........'.q.
+x00 x00 x00 x8B x03 xC3 x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+xF4 xC2 xC7 x3F                                                       ...?
+
+12/5/26 12:23:44 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:44 PM :Time: 0:44.160: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:44 PM :Time: 0:44.163: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:44 PM :Time: 0:44.169: READ 68 bytes, 68 bytes
+x00 x23 x08 x02 x03 x85 x00 x8A x09 x8A x03 xF3 x01 x6B x02 xB2       .#...........k..
+x05 x9F x00 x01 x00 x91 x00 x66 x00 x00 x00 x67 x02 x70 x00 x41       .......f...g.p.A
+x01 x6B x6B x88 x80 x00 x20 x00 x00 x00 x00 x02 x27 x04 x71 x00       .kk.........'.q.
+x00 x00 x00 x8B x03 xC3 x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+x3D xFE x0E x95                                                       =...
+
+12/5/26 12:23:44 PM :Debug: time to read scattered outpc: 8 ms.
+12/5/26 12:23:44 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:44 PM :Time: 0:44.222: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:44 PM :Time: 0:44.225: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:44 PM :Time: 0:44.231: READ 68 bytes, 68 bytes
+x00 x23 x08 x02 x03 x7F x00 x8F x09 x8A x03 xF3 x01 x6B x02 xB2       .#...........k..
+x05 x9F x00 x01 x00 x91 x00 x66 x00 x00 x00 x67 x02 x70 x00 x41       .......f...g.p.A
+x01 x6B x6B x88 x80 x00 x20 x00 x00 x00 x00 x02 x21 x04 x72 x00       .kk.........!.r.
+x00 x00 x00 x8B x03 xC3 x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+x20 xD1 x38 x7C                                                       ..8|
+
+12/5/26 12:23:44 PM :Debug: time to read scattered outpc: 8 ms.
+12/5/26 12:23:45 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:45 PM :Time: 0:44.287: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:45 PM :Time: 0:44.289: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:45 PM :Debug: time to read scattered outpc: 8 ms.
+12/5/26 12:23:45 PM :Time: 0:44.296: READ 68 bytes, 68 bytes
+x00 x23 x08 x02 x03 x7F x00 x8F x09 x8A x03 xF3 x01 x6B x02 xB2       .#...........k..
+x05 x9F x00 x01 x00 x91 x00 x66 x00 x00 x00 x67 x02 x70 x00 x42       .......f...g.p.B
+x01 x6B x6B x88 x80 x00 x20 x00 x00 x00 x00 x02 x23 x04 x72 x00       .kk.........#.r.
+x00 x00 x00 x8B x03 xC3 x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+xB1 x08 xFF xE5                                                       ....
+
+12/5/26 12:23:45 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:45 PM :Time: 0:44.354: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:45 PM :Time: 0:44.356: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:45 PM :Debug: time to read scattered outpc: 9 ms.
+12/5/26 12:23:45 PM :Time: 0:44.363: READ 68 bytes, 68 bytes
+x00 x23 x08 x02 x03 x7F x00 x8E x09 x8A x03 xF3 x01 x6B x02 xB2       .#...........k..
+x05 xA3 x00 x01 x00 x91 x00 x66 x00 x00 x00 x67 x02 x70 x00 x42       .......f...g.p.B
+x01 x6B x6B x88 x80 x00 x20 x00 x00 x00 x00 x02 x22 x04 x72 x00       .kk.........".r.
+x00 x00 x00 x8B x03 xC3 x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+x2C x14 x91 x87                                                       ,...
+
+12/5/26 12:23:45 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:45 PM :Time: 0:44.421: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:45 PM :Time: 0:44.423: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:45 PM :Debug: time to read scattered outpc: 8 ms.
+12/5/26 12:23:45 PM :Time: 0:44.429: READ 68 bytes, 68 bytes
+x00 x23 x08 x02 x03 x80 x00 x8D x09 x8A x03 xF3 x01 x6B x02 xB2       .#...........k..
+x05 xA3 x00 x01 x00 x91 x00 x66 x00 x00 x00 x67 x02 x70 x00 x42       .......f...g.p.B
+x01 x6B x6B x88 x80 x00 x20 x00 x00 x00 x00 x02 x21 x04 x70 x00       .kk.........!.p.
+x00 x00 x00 x8B x03 xC4 x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+x98 x2B x2D x3F                                                       .+-?
+
+12/5/26 12:23:45 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:45 PM :Time: 0:44.487: SENT 7 bytes, 7 bytes
+x00 x01 x67 x01 xD4 x1B x76                                           ..g...v
+
+12/5/26 12:23:45 PM :Time: 0:44.489: READ 3 bytes, 3 bytes
+x00 x41 x00                                                           .A.
+
+12/5/26 12:23:45 PM :Time: 0:44.495: READ 68 bytes, 68 bytes
+x00 x23 x08 x02 x03 x80 x00 x8D x09 x8A x03 xF3 x01 x6B x02 xB2       .#...........k..
+x05 xA3 x00 x01 x00 x91 x00 x66 x00 x00 x00 x67 x02 x70 x00 x42       .......f...g.p.B
+x01 x6B x6B x88 x80 x02 x20 x00 x00 x00 x00 x02 x20 x04 x72 x00       .kk...........r.
+x00 x00 x00 x8B x03 xC4 x03 xE8 x00 x02 x00 x00 x00 x40 x00 x00       .............@..
+x25 x80 x4B x78                                                       %.Kx
+
+12/5/26 12:23:45 PM :Debug: time to read scattered outpc: 8 ms.
+12/5/26 12:23:45 PM :Debug: Time:44.499s. Received Instruction: RawWrite, Page: 0
+12/5/26 12:23:45 PM :Debug: Time:44.556s. Processing Instruction: RawWrite, Page: 0
+12/5/26 12:23:45 PM :Time: 0:44.554: SENT 13 bytes, 13 bytes
+x00 x07 x72 x00 xF2 x00 x00 x04 x00 xB0 x03 xD8 x45                   ..r.........E
+
+12/5/26 12:23:45 PM :Debug: Time:44.706s. All processing complete for RawWrite
+12/5/26 12:23:45 PM :Debug: Time:44.706s. Processing Complete: RawWrite
+12/5/26 12:23:45 PM :Debug: Real OchDelay for SPTuner_RevB: 1, timeout=300
+12/5/26 12:23:45 PM :Time: 0:44.704: READ 3 bytes, 3 bytes
+x04 x01 x00                                                           ...
+
+12/5/26 12:23:45 PM :Time: 0:44.704: READ 1028 bytes, 1028 bytes
+x12 xCF x18 x10 x07 x70 x10 x07 x52 x10 x07 x27 x10 x16 x43 x10       .....p..R..'..C.
+x07 xA4 x10 x07 x4F x10 x07 x03 x10 x06 xFB x10 x07 x93 x10 x07       ....O...........
+x7A x10 x07 x61 x10 x06 xD7 x10 x07 x98 x10 x06 xEE x10 x07 x88       z..a............
+x10 x07 x5E x10 x07 x61 x10 x07 x70 x10 x07 x08 x90 x07 xAD x90       ..^..a..p.......
+x07 x5E x90 x07 x4C x90 x07 x8F x30 x02 x19 x10 x05 x39 x10 x07       .^..L...0....9..
+x08 x90 x07 x79 x90 x07 x38 x30 x03 x2D x10 x04 x1E x10 x07 x51       ...y..80.-.....Q
+x10 x07 x17 x10 x07 x59 x10 x07 x2C x10 x07 x4C x10 x07 x82 x10       .....Y..,..L....
+x07 x61 x10 x07 x5C x10 x07 x2C x10 x16 x40 x10 x07 xAA x10 x07       .a..\..,..@.....
+x44 x10 x06 xE9 x10 x06 xFD x10 x07 x8B x10 x07 x6C x10 x07 x66       D...........l..f
+x10 x06 xE8 x10 x07 x74 x10 x06 xED x10 x07 x82 x10 x07 x4A x10       .....t........J.
+x07 x69 x10 x07 x60 x10 x07 x09 x10 x07 x92 x10 x07 x61 x10 x07       .i..`........a..
+x30 x10 x07 x85 x90 x07 x3C x90 x07 x01 x90 x07 x58 x90 x07 x26       0.....<.....X..&
+x30 x03 x07 x10 x04 x27 x10 x07 x4B x10 x07 x15 x10 x07 x44 x10       0....'..K.....D.
+x07 x15 x10 x07 x53 x10 x07 x56 x10 x07 x5F x10 x07 x54 x10 x07       ....S..V.._..T..
+x1C x10 x16 x06 x10 x07 x92 x10 x07 x46 x10 x06 xDB x10 x06 xEA       .........F......
+x10 x07 x80 x10 x07 x65 x10 x07 x4B x10 x06 xD2 x10 x07 x68 x10       .....e..K.....h.
+x06 xD0 x10 x07 x8D x10 x07 x41 x10 x07 x54 x10 x07 x53 x10 x06       .......A..T..S..
+xD9 x90 x07 xB6 x90 x07 x51 x90 x07 x2A x90 x07 x73 x30 x01 xB0       ......Q..*..s0..
+x10 x05 x9E x10 x06 xF2 x90 x07 x61 x90 x07 x35 x30 x02 xB7 x10       ........a..50...
+x04 x71 x10 x07 x38 x10 x07 x1A x10 x07 x3E x10 x07 x0A x10 x07       .q..8.....>.....
+x5B x10 x07 x45 x10 x07 x5C x10 x07 x4E x10 x06 xFC x10 x16 x15       [..E..\..N......
+x10 x07 x89 x10 x07 x3C x10 x06 xCF x10 x06 xDD x10 x07 x76 x10       .....<........v.
+x07 x50 x10 x07 x4E x10 x06 xCC x10 x07 x6A x10 x06 xD0 x10 x07       .P..N.....j.....
+x6C x10 x07 x35 x10 x07 x45 x10 x07 x4A x10 x06 xF8 x10 x07 x7D       l..5..E..J.....}
+x10 x07 x3C x10 x07 x2E x10 x07 x6E x90 x07 x29 x90 x06 xEC x90       ..<.....n..)....
+x07 x50 x90 x07 x1D x30 x02 xB7 x10 x04 x63 x10 x07 x3C x10 x07       .P...0....c..<..
+x01 x10 x07 x4D x10 x06 xEE x10 x07 x48 x10 x07 x39 x10 x07 x51       ...M.....H..9..Q
+x10 x07 x46 x10 x06 xF8 x10 x15 xE8 x10 x07 x90 x10 x07 x41 x10       ..F...........A.
+x06 xD8 x10 x06 xEE x10 x07 x77 x10 x07 x57 x10 x07 x56 x10 x06       .......w..W..V..
+xD8 x10 x07 x70 x10 x06 xCF x10 x07 x69 x10 x07 x54 x10 x07 x3B       ...p.....i..T..;
+x10 x07 x55 x10 x06 xF2 x90 x07 x9B x90 x07 x47 x90 x07 x29 x90       ..U........G..).
+x07 x82 x30 x01 xD4 x10 x05 x6C x10 x06 xF1 x90 x07 x78 x90 x07       ..0....l.....x..
+x39 x30 x02 xEB x10 x04 x47 x10 x07 x47 x10 x07 x13 x10 x07 x50       90....G..G.....P
+x10 x07 x16 x10 x07 x3B x10 x07 x5B x10 x07 x6D x10 x07 x4C x10       .....;..[..m..L.
+x07 x25 x10 x16 x03 x10 x07 x9F x10 x07 x4E x10 x06 xF0 x10 x07       .%........N.....
+x0C x10 x07 x8C x10 x07 x6F x10 x07 x69 x10 x06 xEB x10 x07 x6F       ......o..i.....o
+x10 x06 xF0 x10 x07 x71 x10 x07 x66 x10 x07 x63 x10 x07 x47 x10       .....q..f..c..G.
+x07 x02 x10 x07 xBB x10 x07 x4F x10 x07 x43 x10 x07 x7C x90 x07       .......O..C..|..
+x35 x90 x06 xEE x90 x07 x66 x90 x07 x30 x30 x02 xF9 x10 x04 x35       5.....f..00....5
+x10 x07 x44 x10 x06 xF3 x10 x07 x4F x10 x07 x1C x10 x07 x55 x10       ..D.....O.....U.
+x07 x54 x10 x07 x60 x10 x07 x4A x10 x07 x1E x10 x16 x0D x10 x07       .T..`..J........
+xA6 x10 x07 x46 x10 x06 xED x10 x06 xF7 x10 x07 x7A x10 x07 x7A       ...F........z..z
+x10 x07 x62 x10 x06 xEB x10 x07 x6A x10 x06 xEE x10 x07 x80 x10       ..b.....j.......
+x07 x58 x10 x07 x62 x10 x07 x4C x10 x07 x11 x90 x07 x95 x90 x07       .X..b..L........
+x5A x90 x07 x3A x90 x07 x83 x30 x02 x1F x10 x05 x2F x10 x06 xFB       Z..:...0..../...
+x90 x07 x6F x90 x07 x38 x30 x03 x0B x10 x04 x20 x10 x07 x49 x10       ..o..80.......I.
+x07 x1B x10 x07 x53 x10 x07 x17 x10 x07 x44 x10 x07 x66 x10 x07       ....S.....D..f..
+x5B x10 x07 x4B x10 x07 x15 x10 x16 x1D x10 x07 xA3 x10 x07 x15       [..K............
+x10 x07 x0B x10 x06 xEE x10 x07 x8D x10 x07 x57 x10 x07 x68 x10       ...........W..h.
+x06 xDE x10 x07 x72 x10 x06 xCD x10 x07 x80 x10 x07 x55 x10 x07       ....r........U..
+x5B x10 x07 x58 x10 x06 xFD x10 x07 x82 x10 x07 x5A x10 x07 x36       [..X........Z..6
+x10 x07 x6D x90 x07 x28 x90 x06 xEA x90 x07 x56 x90 x07 x28 x30       ..m..(.....V..(0
+x02 xF4 x10 x04 x3A x10 x07 x35 x10 x06 xF3 x10 x07 x61 x10 x07       ....:..5.....a..
+x02 x10 x07 x32 x10 x07 x62 x10 x07 x4A x10 x07 x42 x10 x07 x1C       ...2..b..J..B...
+x10 x15 xF3 x10 x07 xA3 x10 x07 x4D x10 x06 xE8 x10 x06 xFF x10       ........M.......
+x07 x7F x10 x07 x7C x10 x07 x56 x10 x06 xF2 x10 x07 x6A x10 x06       ....|..V.....j..
+xE7 x10 x07 x83 x10 x07 x4E x10 x07 x58 x10 x07 x5E x10 x07 x0A       ......N..X..^...
+x90 x07 xA9 x90 x07 x53 x90 x07 x36 x90 x07 x7C x30 x01 xE0 x10       .....S..6..|0...
+x05 x64 x10 x07 x08 x90 x07 x55 x90 x07 x43 x30 x02 xEB x10 x04       .d.....U..C0....
+x4F x10 x07 x4A x10 x07 x0D x10 x07 x4E x10 x07 x18 x10 x07 x47       O..J.....N.....G
+x10 x07 x65 x10 x07 x66 x10 x07 x4F x10 x07 x1B x10 x16 x1A x10       ..e..f..O.......
+x07 x96 x10 x07 x1D x10 x07 x03 x10 x07 x00 x10 x07 x6F x10 x07       .............o..
+x60 x10 x07 x58 x10 x06 xF5 x10 x07 x61 x10 x06 xDB x10 x07 x6D       `..X.....a.....m
+x10 x07 x61 x10 x07 x4C x10 x07 x5A x10 x06 xE5 x10 x07 xAC x01       ..a..L..Z.......
+xF4 xC7 x57 xF7                                                       ..W.

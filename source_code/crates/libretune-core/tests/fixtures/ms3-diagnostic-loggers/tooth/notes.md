@@ -1,7 +1,7 @@
 # Tooth logger — idle capture 01
 
-Status: **layout verified from the raw buffer**; the flag byte's bit labels are
-provisional until the Composite capture confirms them.
+Status: **layout verified from the raw buffer**, including the shared status
+byte; the flag labels below are confirmed against the Composite capture.
 
 ## Session
 
@@ -9,7 +9,7 @@ provisional until the Composite capture confirms them.
 - ECU: MS3Pro PnP, `MS3 Format 0601.16P`, firmware 1.6.2
 - Firmware banner in the log header:
   `MS3 1.6.2 release      20251203 11:52GMT (c) JSM/KC *******`
-- Vehicle: 2005 Mazda Miata, 36-1 crank wheel (34 teeth per revolution)
+- Vehicle: 2005 Mazda Miata, 36-2 crank wheel (34 crank teeth per revolution)
 - Port: COM6 @ 115200
 - TunerStudio: 3.3.01, JRE 1.8.0_382, Windows 11
 - Logger: **Tooth Logger**, steady idle, "Capture to Logfile"
@@ -54,8 +54,16 @@ One record:
 
 | Byte | Bits | Field | Encoding | Scale | Unit |
 |---|---|---|---|---|---|
-| 0 | 7..0 | status/flags | byte | — | — |
-| 1..2 | 15..0 | tooth time | **big-endian u16** | 1 | µs |
+| 0 | 3..0 | time high nibble | 4-bit value | 65536 | µs |
+| 0 | 4 | Sync | 1-bit flag | — | — |
+| 0 | 5 | Trigger | 1-bit flag | — | — |
+| 0 | 6 | PriLevel | 1-bit flag | — | — |
+| 0 | 7 | SecLevel | 1-bit flag | — | — |
+| 1..2 | 15..0 | tooth time low word | **big-endian u16** | 1 | µs |
+
+Time = `(byte0 & 0x0F) << 16 | u16be(bytes1..2)`, a 20-bit microsecond value.
+In this capture the low nibble was zero in every record, so the time is simply
+the 16-bit value; the Composite capture is what proves the high-nibble rule.
 
 There is no header or footer inside the payload. A zero-filled buffer means
 "nothing logged"; TS discarded the first buffer, which was all zeros. Any
@@ -74,8 +82,10 @@ the counter can wrap.
   `decoded/tooth-idle-01.csv`)
 - median tooth time 1,892 µs, with 34 teeth/rev → **933 rpm**
 - 111 wider gaps (>1.8× median); 100 of 110 consecutive gaps are 34 teeth
-  apart, confirming the 36-1 wheel. The irregular early intervals are the
-  start of the capture, not a decoder fault.
+  apart, confirming a **36-2** crank wheel (34 crank teeth per revolution).
+  The Composite stream adds 1–2 cam events per revolution, which is why its
+  gap spacing is 35/36 records rather than 34. The irregular early intervals
+  here are the start of the capture, not a decoder fault.
 - the CSV `Time` column is the cumulative sum of `ToothTime` (differences are
   only the CSV's ms rounding)
 
@@ -91,11 +101,20 @@ Observed values only: `0x30` (1,435 records) and `0x10` (2,316 records).
   `0x30×11, 0x10×19, 0x30×15, 0x10×23` repeats every **68 teeth** — two crank
   revolutions, i.e. one four-stroke cycle
 
-**Provisional reading:** bit 4 is a sync/full-sync marker and bit 5 is the
-cam/secondary input level, high in a window ending at the missing tooth.
-This is consistent with the 68-tooth period but is **not proven**. The
-Composite capture must confirm the bit assignment before these names are used
-in code. No tooth-number field is present in this record.
+**Confirmed by the Composite capture** (`../composite/notes.md`), which
+correlates the same status byte against TS's named columns for all 3,410
+records:
+
+- **bit 4 = Sync** (set in every record; matches the CSV `Sync` column)
+- **bit 5 = Trigger** (matches the CSV `Trigger` column). The 11/15-tooth
+  `0x30` window ending at each gap is therefore the Trigger level, **not** a
+  cam level. The earlier "cam" hypothesis is withdrawn.
+- bits 6–7 (PriLevel / SecLevel) were **never set** in this Tooth capture;
+  their positions come from Composite, where PriLevel is also unexercised and
+  SecLevel is verified.
+- bits 0–3 are the time high nibble, not flags. They were zero throughout.
+
+No tooth-number field is present in this record.
 
 ## Fetch policy and reset behaviour
 
@@ -118,6 +137,6 @@ in code. No tooth-number field is present in this record.
 | Records per buffer | **341**, plus 1 padding byte, verified |
 | Header/footer | none in payload; 3-byte status and 4-byte opaque trailer on the wire |
 | Time field | bytes 1–2, big-endian u16, **µs**, verified against 3,751 CSV rows |
-| Flag positions | bit 4 always; bit 5 periodic; semantics **provisional** |
+| Flag positions | bit 4 = Sync, bit 5 = Trigger (confirmed by Composite); bits 6–7 unobserved here |
 | Zero-fill | present (first buffer); discard |
 | Fetch | ~1 s poll; 10 s timeout; read drains/resets buffer |
