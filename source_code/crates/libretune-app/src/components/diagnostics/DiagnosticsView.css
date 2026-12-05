@@ -1,0 +1,55 @@
+.diagnostics-view {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  background: #10101a;
+  color: #e5e7eb;
+}
+
+.diagnostics-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 16px;
+  border-bottom: 1px solid #26263a;
+  flex-wrap: wrap;
+}
+
+.diagnostics-header h1 {
+  margin: 0;
+  font-size: 1rem;
+  color: #f3f4f6;
+}
+
+.diagnostics-tabs {
+  display: flex;
+  gap: 4px;
+}
+
+.diagnostics-tab {
+  border: 1px solid #33334a;
+  background: #1b1b2c;
+  color: #9ca3af;
+  border-radius: 6px;
+  padding: 5px 10px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.diagnostics-tab:hover {
+  color: #e5e7eb;
+}
+
+.diagnostics-tab.active {
+  border-color: #2563eb;
+  background: #1d4ed8;
+  color: #ffffff;
+}
+
+.diagnostics-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}

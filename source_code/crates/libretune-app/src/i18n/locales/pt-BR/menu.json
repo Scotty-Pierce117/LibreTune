@@ -38,6 +38,7 @@
     "toothLogger": "&Registro de Dentes",
     "compositeLogger": "&Registro Composto",
     "triggerScope": "&Osciloscópio de trigger",
+    "diagnosticsLoggers": "&Diagnósticos e Logs de Alta Velocidade",
     "ecuConsole": "&Console da ECU",
     "ecuLuaEditor": "Editor &Lua da ECU",
     "updateFirmware": "Atualizar &Firmware da ECU…",

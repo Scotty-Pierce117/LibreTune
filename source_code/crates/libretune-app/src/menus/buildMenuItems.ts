@@ -256,9 +256,7 @@ export function buildMenuItems(deps: BuildMenuItemsDeps): TunerMenuItem[] {
   if (caps?.has_logger_definitions) {
     if (toolItems.length > 0) toolItems.push({ id: "sep1", label: "", separator: true });
     toolItems.push(
-      { id: "tooth-logger", label: t('tools.toothLogger'), onClick: () => openTarget("tooth-logger", "Tooth Logger"), disabled: !currentProject },
-      { id: "composite-logger", label: t('tools.compositeLogger'), onClick: () => openTarget("composite-logger", "Composite Logger"), disabled: !currentProject },
-      { id: "trigger-scope", label: t('tools.triggerScope'), onClick: () => openTarget("trigger-scope", "Trigger Oscilloscope"), disabled: !currentProject }
+      { id: "diagnostics", label: t('tools.diagnosticsLoggers'), onClick: () => openTarget("diagnostics", "Diagnostics & High Speed Loggers"), disabled: !currentProject }
     );
   }
   if (caps?.supports_console) {

@@ -8,7 +8,7 @@ import {
   type TableData as TunerTableData,
 } from "./tuner-ui";
 import DashboardView from "./dashboard/DashboardView";
-import { ToothLoggerView, CompositeLoggerView, TriggerScopeView, OutputChannelStatus } from "./diagnostics";
+import { ToothLoggerView, CompositeLoggerView, TriggerScopeView, DiagnosticsView, OutputChannelStatus } from "./diagnostics";
 import { EcuConsole } from "./console/EcuConsole";
 import { LuaConsole } from "./console/LuaConsole";
 import DialogRenderer, { type DialogDefinition as RendererDialogDef } from "./dialogs/DialogRenderer";
@@ -246,6 +246,8 @@ export function TabContentRouter(props: TabContentRouterProps) {
       return <CompositeLoggerView onClose={() => handleTabClose("composite-logger")} />;
     case "trigger-scope":
       return <TriggerScopeView onClose={() => handleTabClose("trigger-scope")} />;
+    case "diagnostics":
+      return <DiagnosticsView />;
     case "och-status":
       return <OutputChannelStatus />;
     case "console":
