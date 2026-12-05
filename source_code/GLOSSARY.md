@@ -66,6 +66,14 @@ _Avoid_: SD datalog, on-board log, `.MS3` log
 The read-only conversion of an **SD-card log** into a native `.ltlog`, gated on an exact definition match to the file's signature.
 _Avoid_: SD download (that is the uncaptured transport), `.MS3` conversion (the file type, not the operation)
 
+**SD logging configuration**:
+The tune-side settings that control the ECU's own SD-card logger — mode, trigger, field selection, sample interval, file duration, block size, GPS interleave, and indicator/button pins. It configures the ECU that writes an **SD-card log**, and is distinct from a **Recording profile** (a host-side **Drive log**) and from **SD-log import** (retrieval).
+_Avoid_: SD datalog settings, SD config, logger settings
+
+**Field selection**:
+The ordered set of output channels an ECU's SD-card logger records, stored as paired offset/length arrays, chosen from the definition's `[Datalog]` entries; a formula entry expands to the fixed-offset output channels it needs.
+_Avoid_: log fields, channel list, selected channels
+
 **Recording profile**:
 A named selection of log columns, a sample rate and an optional trigger, chosen before recording; a manual recording uses the same profile with its trigger ignored.
 _Avoid_: logging profile (TunerStudio's Upgrade-only channel picker), datalog view (a display layout)
