@@ -5,7 +5,9 @@ Thank you for your interest in contributing to LibreTune! This document provides
 > **Layout note:** the Cargo workspace, frontend and build scripts live under
 > `source_code/`. Run Cargo and npm commands from there; the paths below already
 > include it. GitHub-facing files (`.github/`, `README.md`, this file, the
-> license) stay at the repository root so GitHub can find them.
+> license) stay at the repository root so GitHub can find them. Moving
+> `.github/` under `source_code/` silently disables CI; the pre-commit and
+> pre-push hooks refuse that move.
 
 ## Getting Started
 
@@ -293,6 +295,13 @@ Use clear, descriptive commit messages:
 - `fix: Resolve table editor cell selection bug`
 - `docs: Update README with new screenshots`
 - `refactor: Extract dialog components from App.tsx`
+
+### Dependency security
+
+`cargo audit` runs in CI and again every day via `.github/workflows/audit.yml`.
+After changing a dependency, run `cd source_code && cargo audit`. Prefer a
+patched upgrade; when none exists, add the advisory to
+`source_code/.cargo/audit.toml` with a short reason.
 
 ### PR Checklist
 

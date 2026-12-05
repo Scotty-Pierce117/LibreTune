@@ -16,6 +16,16 @@
 
 set -euo pipefail
 
+# The repo-root layout is load-bearing: GitHub only reads .github/workflows at
+# the root. Catch a move before it becomes a commit (the Rust-only early exit
+# below would otherwise skip this check).
+repo_toplevel="$(git rev-parse --show-toplevel)"
+if [ ! -f "$repo_toplevel/.github/workflows/ci.yml" ]; then
+  echo "ERROR: .github/workflows/ci.yml is missing from the repository root." >&2
+  echo "       GitHub cannot run CI while the workflows live under source_code/." >&2
+  exit 1
+fi
+
 # Only run if there is staged Rust. Cheap way to skip commits that touch no .rs.
 if ! git diff --cached --name-only --diff-filter=ACMR | grep -qE '\.rs$'; then
   exit 0
