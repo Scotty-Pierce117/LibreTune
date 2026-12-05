@@ -215,6 +215,8 @@ pub(crate) async fn apply_demo_enable(
     // Replace any existing connection with the simulator one, so demo mode
     // reads pages, writes and burns through the same protocol path as real
     // hardware instead of side-stepping it.
+    // Demo mode is a new session: no previous connection's proof applies.
+    *state.session_proven.lock().await = None;
     {
         let mut conn_guard = state.connection.lock().await;
         if let Some(mut previous) = conn_guard.replace(simulator_connection) {
@@ -291,6 +293,8 @@ pub(crate) async fn apply_demo_disable(state: &AppState) -> Result<(), String> {
         }
         *demo_guard = false;
     }
+    // Leaving demo mode ends whatever session/proven state it had.
+    *state.session_proven.lock().await = None;
 
     // The simulator connection belongs to demo mode. Leaving it installed
     // makes connection status report a connected ECU that is not there, and
@@ -345,6 +349,7 @@ mod demo_mode_tests {
             online_ini_repository: Mutex::new(OnlineIniRepository::new()),
             tune_cache: Mutex::new(None),
             tune_mismatch_snapshot: Mutex::new(None),
+            session_proven: Mutex::new(None),
             demo_mode: Mutex::new(false),
             console_history: Mutex::new(Vec::new()),
             rpm_state_tracker: Mutex::new(RpmStateTracker::new()),

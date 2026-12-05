@@ -1600,6 +1600,7 @@ mod restart_preservation_tests {
             online_ini_repository: Mutex::new(OnlineIniRepository::new()),
             tune_cache: Mutex::new(cache),
             tune_mismatch_snapshot: Mutex::new(None),
+            session_proven: Mutex::new(None),
             demo_mode: Mutex::new(false),
             wasm_plugin_manager: Mutex::new(None),
             migration_report: Mutex::new(None),
@@ -1878,18 +1879,19 @@ mod restart_preservation_tests {
         start(&state, "inj_trimcTbl", None).await.unwrap();
 
         assert!(state.autotune_state.lock().await.is_running);
-        let cfg = state.autotune_config.lock().await;
-        let cfg = cfg.as_ref().unwrap();
-        assert_eq!(cfg.afr_channel.as_deref(), Some("afr3"));
-        assert_eq!(
-            cfg.table_kind,
-            TuneTableKind::FuelTrim {
-                min: -12.7,
-                max: 12.7
-            }
-        );
+        {
+            let cfg = state.autotune_config.lock().await;
+            let cfg = cfg.as_ref().unwrap();
+            assert_eq!(cfg.afr_channel.as_deref(), Some("afr3"));
+            assert_eq!(
+                cfg.table_kind,
+                TuneTableKind::FuelTrim {
+                    min: -12.7,
+                    max: 12.7
+                }
+            );
+        }
         // The state itself was told, not just the config.
-        drop(cfg);
         assert_eq!(
             state.autotune_state.lock().await.table_kind(),
             TuneTableKind::FuelTrim {

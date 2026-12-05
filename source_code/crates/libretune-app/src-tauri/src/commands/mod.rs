@@ -96,3 +96,4 @@ pub mod update_project_ini;
 pub mod util_helpers;
 pub mod wasm_plugin;
 pub mod webview_log;
+pub mod write_guard;

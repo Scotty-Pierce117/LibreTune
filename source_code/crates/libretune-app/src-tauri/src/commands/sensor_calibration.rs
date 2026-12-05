@@ -33,17 +33,6 @@ fn parse_temperature_sensor(sensor: &str) -> Result<CalibrationTable, String> {
     }
 }
 
-/// Refuse a calibration write while the engine is turning.
-///
-/// The firmware's `t` handler flushes serial and blocks in a receive loop,
-/// writing EEPROM as it goes — `receiveCalibration()` on the legacy path
-/// issues a full EEPROM write *inside* its 32-iteration loop. On a running
-/// engine that stalls the main loop long enough to matter, which is why the
-/// firmware assumes the engine is stopped.
-async fn require_engine_stopped(state: &tauri::State<'_, AppState>) -> Result<(), String> {
-    crate::commands::engine_guard::require_engine_stopped(state).await
-}
-
 /// Outcome of a calibration write, including the read-back verification that
 /// TunerStudio does not surface.
 #[derive(serde::Serialize)]
@@ -324,7 +313,7 @@ pub async fn write_afr_calibration(
             )
         })?;
 
-    require_engine_stopped(&state).await?;
+    crate::commands::write_guard::require_write_allowed(&state).await?;
 
     let mut conn_guard = state.connection.lock().await;
     let conn = conn_guard.as_mut().ok_or("Not connected to ECU")?;
@@ -363,7 +352,7 @@ pub async fn write_temperature_calibration(
         )
     })?;
 
-    require_engine_stopped(&state).await?;
+    crate::commands::write_guard::require_write_allowed(&state).await?;
 
     let mut conn_guard = state.connection.lock().await;
     let conn = conn_guard.as_mut().ok_or("Not connected to ECU")?;

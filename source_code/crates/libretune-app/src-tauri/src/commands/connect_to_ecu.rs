@@ -27,6 +27,10 @@ pub async fn connect_to_ecu(
     // cannot slip its simulator in between the handshake and the store — or
     // tear this connection down having already decided demo mode was off.
     let _transition = state.connection_transition.lock().await;
+    // A new connection starts unproven. Proof is per-connection and per-
+    // definition; carrying it across a reconnect would let a fresh handshake
+    // inherit the previous session's read proof.
+    *state.session_proven.lock().await = None;
     let generation = state
         .connection_generation
         .load(std::sync::atomic::Ordering::SeqCst);

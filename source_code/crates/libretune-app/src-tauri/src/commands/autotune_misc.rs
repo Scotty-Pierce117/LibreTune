@@ -269,6 +269,11 @@ pub async fn send_autotune_recommendations(
     state: tauri::State<'_, AppState>,
     table_name: String,
 ) -> Result<(), String> {
+    // Recommendations are written while the engine runs by design, so this
+    // path deliberately skips the engine guard. It still must target a proven
+    // ECU definition with a verified baseline.
+    crate::commands::write_guard::require_write_target(&state).await?;
+
     let session_signature = {
         let config_guard = state.autotune_config.lock().await;
         config_guard
@@ -463,9 +468,9 @@ pub async fn burn_autotune_recommendations(
 ) -> Result<(), String> {
     // Applying recommendations is exempt from the engine-off guard because it
     // writes RAM while the engine runs by design. The burn that persists them
-    // is not: it is a flash erase/program cycle, so it keeps the same
-    // engine-off constraint as every other burn.
-    crate::commands::engine_guard::require_engine_stopped(&state).await?;
+    // is not: it is a flash erase/program cycle, so it takes the full write
+    // gate (engine off, exact definition, proven session, baseline).
+    crate::commands::write_guard::require_write_allowed(&state).await?;
 
     let session_signature = state
         .autotune_config

@@ -45,6 +45,9 @@ pub async fn disconnect_ecu(state: tauri::State<'_, AppState>) -> Result<(), Str
     // signal that has to acquire that lock arrives too late by construction.
     // The flag is polled by `read_exact_by_deadline`, which aborts the read.
     crate::state::request_ecu_cancel();
+    // A disconnect ends the proven session, whatever the next connection
+    // turns out to be.
+    *state.session_proven.lock().await = None;
     // Every path that replaces `state.connection` takes this first, so a
     // teardown cannot race a demo transition or a connect that is midway
     // through installing its own connection.
