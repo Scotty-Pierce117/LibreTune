@@ -486,8 +486,9 @@ fn a_page_read_of_the_wrong_length_is_an_error() {
     );
     let err = read(&mut conn, 4).expect_err("a long reply must be rejected");
     assert!(err.to_string().contains("page 1"), "{err}");
+    // The sim always sends 6 bytes, so only a request longer than that is short.
     assert!(
-        read(&mut conn, 6).is_err(),
+        read(&mut conn, 8).is_err(),
         "a short reply must be rejected"
     );
 }
