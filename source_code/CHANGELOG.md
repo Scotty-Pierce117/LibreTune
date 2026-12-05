@@ -13,6 +13,19 @@ relevant.
 
 ## [Unreleased]
 
+### 2026-12-04 - Guided first-run path decided
+
+A zero-project launch becomes one guided setup: scan ports, resolve the
+definition by exact signature, read every page against the ECU CRC, then
+write an immutable baseline before any write unlocks. Unknown firmware is
+read-only. Detail in [issue #39](https://github.com/Scotty-Pierce117/LibreTune/issues/39).
+
+#### Added
+- **ADR** `docs/adr/0002-guided-first-run.md` records the flow, the
+  read-only gate, the baseline artifact, and the rejected alternatives.
+- **Setup vocabulary** in `GLOSSARY.md`: guided setup, definition match,
+  proven connection, and baseline tune.
+
 ### 2026-12-04 - Findability model decided
 
 One `Ctrl/Cmd+K` command palette over a definition-scoped search corpus;

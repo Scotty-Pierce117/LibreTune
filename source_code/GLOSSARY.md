@@ -20,6 +20,24 @@ _Avoid_: visual parity, menu parity, pixel parity
 Every ECU capability is exposed as a typed, documented command an assistant can call; explanations cite the definition constant or log channel they derive from; tuning suggestions carry the evidence that produced them.
 _Avoid_: AI-powered, smart tuning
 
+## Setup
+
+**Guided setup**:
+The zero-project first-run flow that takes a fresh install to a proven connection and a baseline tune, and the same proof gate when an existing project has no baseline. Port scanning, exact definition resolution, the verified read, and the baseline are its stages.
+_Avoid_: wizard, onboarding, quick start
+
+**Definition match**:
+Exact, normalized equality between the ECU's reported signature and a definition's declared signature. Only a definition match permits writes; a near or unknown signature permits a read-only visit, never a write.
+_Avoid_: compatible definition, nearest match, close enough
+
+**Proven connection**:
+A connection whose definition matches exactly and whose every declared ECU page has been read with an ECU-side CRC matching the read bytes. It is the precondition for a baseline tune and for unlocking writes.
+_Avoid_: verified connection, trusted connection
+
+**Baseline tune**:
+The immutable copy of the tune read from the ECU before LibreTune's first write to a project: the tune, the raw page bytes, and a per-page CRC manifest, stored in the project and verified on disk. It is what "backed up" means.
+_Avoid_: backup (alone), restore point (the baseline is the pre-LibreTune origin; a restore point is any versioned copy)
+
 ## Logs
 
 **Drive log**:
