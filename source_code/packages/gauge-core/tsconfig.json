@@ -1,0 +1,27 @@
+{
+  "compilerOptions": {
+    "target": "ES2020",
+    "useDefineForClassFields": true,
+    "lib": ["ES2020", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "skipLibCheck": true,
+    "types": ["vitest", "vitest/globals"],
+
+    /* Bundler mode — the package ships TypeScript source only; the
+     * consuming app's bundler (Vite today, the future standalone app
+     * tomorrow) compiles it. No build step of its own to keep in sync. */
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "noEmit": true,
+
+    /* Linting — kept identical to the app's settings so files type-check
+     * the same way whether checked here or through the app's tsconfig. */
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noFallthroughCasesInSwitch": true
+  },
+  "include": ["src"]
+}

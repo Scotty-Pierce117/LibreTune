@@ -1,0 +1,36 @@
+{
+  "schema_version": 2,
+  "id": "01JGFJQQB0M7846DP6HWSDCVC4",
+  "name": "TPS",
+  "data": {
+    "channel": "tps",
+    "units": "%",
+    "range": {
+      "min": 0,
+      "max": 100
+    }
+  },
+  "renderer": {
+    "id": "libretech-row",
+    "source": "/**\n * Side meter (MAP / CTS / IAT / INJ DUTY / IGN ANGLE / TPS / BATTERY / OIL).\n *\n * The moulded plate is drawn by the cluster shell (it has to be cut by the\n * dial wells), so this gauge paints only the printed content into a 160 x 84\n * box. In the reference the bar stack always sits on the outboard edge of its\n * plate, so the four right-hand channels are mirrored: the layout is keyed off\n * the channel name, which is the only thing a gauge knows about its column.\n *\n * Ink roles follow the reference: number yellow, label white, unit yellow,\n * and the unit is inset far enough to stay inside the plate (the dial well\n * cuts the inboard end).\n */\nfunction ltPct(v, d) {\n  var span = d.range.max - d.range.min;\n  if (!(span > 0)) return 0;\n  var p = (v - d.range.min) / span;\n  return p < 0 ? 0 : p > 1 ? 1 : p;\n}\n\n/** Right-hand column of the reference cluster (bars outboard on the right). */\nfunction ltMirrored(ctx) {\n  var n = (ctx.name || '').toUpperCase();\n  return n === 'IGN ANGLE' || n === 'TPS' || n === 'BATTERY' || n === 'OIL PRESSURE';\n}\n\nfunction ltPalette(ctx) {\n  var p = (ctx.style && ctx.style.palette) || {};\n  return {\n    value: p.label || '#ffd21e',\n    label: p.value || '#f5f6f7',\n    unit: p.label || '#ffd21e'\n  };\n}\n\nfunction drawStatic(ctx) {\n  var s = ctx.sink;\n  var W = ctx.width, H = ctx.height;\n  var mirror = ltMirrored(ctx);\n  var t = ltPalette(ctx);\n\n  s.fillText({\n    text: (ctx.name || '').toUpperCase(),\n    x: mirror ? W * 0.66 : W * 0.335,\n    y: H * 0.855,\n    font: '600 ' + Math.round(H * 0.145) + 'px Bahnschrift, \"Segoe UI\", sans-serif',\n    color: t.label,\n    align: mirror ? 'right' : 'left',\n    baseline: 'middle',\n    maxWidth: W * (mirror ? 0.40 : 0.46),\n    fit: 'shrink',\n    shadow: { color: 'rgba(0,0,0,0.45)', blur: 2, offsetX: 0, offsetY: 1 }\n  });\n  if (ctx.data.units) {\n    s.fillText({\n      text: ctx.data.units,\n      x: mirror ? W * 0.12 : W * 0.88,\n      y: H * 0.855,\n      font: '500 ' + Math.round(H * 0.13) + 'px \"Segoe UI\", sans-serif',\n      color: t.unit,\n      align: mirror ? 'left' : 'right',\n      baseline: 'middle'\n    });\n  }\n}\n\nfunction drawDynamic(ctx) {\n  var s = ctx.sink;\n  var W = ctx.width, H = ctx.height;\n  var d = ctx.data;\n  var p = ltPct(ctx.values.value, d);\n  var mirror = ltMirrored(ctx);\n\n  // Bar stack: ghost segments first, then the lit ones.\n  var n = 7;\n  var bw = W * 0.275;\n  var bx = mirror ? W - W * 0.03 - bw : W * 0.03;\n  var y0 = H * 0.32, y1 = H * 0.86;\n  var step = (y1 - y0) / n;\n  var bh = Math.max(2, step * 0.62);\n  for (var i = 0; i < n; i += 1) {\n    s.beginPath();\n    s.roundRect(bx, y0 + i * step, bw, bh, 1.5);\n    s.setFillStyle('rgba(255,210,30,0.12)');\n    s.fill();\n  }\n  var lit = Math.round(p * n);\n  for (var j = 0; j < lit; j += 1) {\n    s.beginPath();\n    s.roundRect(bx, y0 + j * step, bw, bh, 1.5);\n    s.setFillStyle('#ffd21e');\n    s.fill();\n  }\n\n  // Value, condensed and printed in the cluster's yellow.\n  var text = ctx.values.value.toFixed(d.digits || 0);\n  s.save();\n  s.translate(mirror ? W * 0.63 : W * 0.335, H * 0.60);\n  s.scale(0.86, 1);\n  s.fillText({\n    text: text,\n    x: 0,\n    y: 0,\n    font: '700 ' + Math.round(H * 0.50) + 'px Bahnschrift, \"Segoe UI\", sans-serif',\n    color: '#ffd21e',\n    align: mirror ? 'right' : 'left',\n    baseline: 'middle',\n    maxWidth: (W * 0.64) / 0.86,\n    fit: 'shrink',\n    shadow: { color: 'rgba(0,0,0,0.5)', blur: 2, offsetX: 0, offsetY: 1 }\n  });\n  s.restore();\n}\n",
+    "api": "ltgauge-draw/1"
+  },
+  "style": {
+    "palette": {
+      "face": "#08090b",
+      "face_accent": "#1a1c21",
+      "needle": "#e8391c",
+      "hub": "#101114",
+      "trim": "#4a4d55",
+      "label": "#ffd21e",
+      "value": "#f5f6f7",
+      "warn": "#ffd21e",
+      "crit": "#e0201f",
+      "plate": "#0a0b0e",
+      "glow": "#ff3b30"
+    }
+  },
+  "motion": {
+    "preset": "instant"
+  }
+}

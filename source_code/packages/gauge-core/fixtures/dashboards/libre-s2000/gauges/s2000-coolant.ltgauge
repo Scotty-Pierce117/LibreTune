@@ -1,0 +1,42 @@
+{
+  "schema_version": 2,
+  "id": "01JS2000TEMP00000000000000",
+  "name": "Coolant",
+  "data": {
+    "channel": "coolant",
+    "fallbacks": [
+      "clt",
+      "CLT"
+    ],
+    "units": "°C",
+    "range": {
+      "min": 50,
+      "max": 130
+    },
+    "warn": 108,
+    "crit": 118
+  },
+  "renderer": {
+    "id": "s2000-coolant",
+    "source": "/* Libre S2000 — coolant arc (C .. H, red cap at H).\n *\n * A segmented arc on a black face: 19 tapered wedges at 7.40°\n * pitch between r 0.792 and r 0.995, a thin white inner arc, and the\n * C/H labels with the thermometer pictogram under the apex.\n *\n * End caps follow the reference: a WHITE cap at the left end and a\n * RED block at the right end, both sitting *outside* the white line\n * (between the line and the band), ~2.5 wedge pitches long. The red block is\n * only drawn when the gauge carries the matching threshold\n * (`data.crit`), so deleting the threshold removes the mark.\n *\n * Geometry is expressed as fractions of the 306 x 152 dashboard slot.\n */\n\nfunction ltTheme(ctx) {\n  var p = (ctx.style && ctx.style.palette) || {};\n  return {\n    orange: p.needle || '#f26722',\n    red: p.crit || '#c81f1a',\n    ink: p.label || '#f6f4ef',\n    ghost: 'rgba(242,103,34,0.030)'\n  };\n}\n\nvar DEG = Math.PI / 180;\n\nfunction ltFrame(W, H) {\n  return {\n    cx: W * 0.487,\n    cy: H * 1.072,\n    rx: W * 0.505,\n    ry: H * 1.037\n  };\n}\n\nvar A_L = -160.3;\nvar A_R = -19.7;\nvar SEGS = 19;\nvar PITCH = 7.40;\nvar DUTY = 0.95;\nvar R_IN = 0.792;\nvar R_OUT = 0.995;\n\nfunction ltPct(v, range) {\n  var span = range.max - range.min;\n  if (!(span > 0)) return 0;\n  var p = (v - range.min) / span;\n  return p < 0 ? 0 : p > 1 ? 1 : p;\n}\n\n/* One tapered annular wedge, added to the current path. */\nfunction ltWedge(s, f, a0, a1, r0, r1) {\n  var c0 = Math.cos(a0);\n  var s0 = Math.sin(a0);\n  var c1 = Math.cos(a1);\n  var s1 = Math.sin(a1);\n  s.moveTo(f.cx + c0 * f.rx * r1, f.cy + s0 * f.ry * r1);\n  s.lineTo(f.cx + c1 * f.rx * r1, f.cy + s1 * f.ry * r1);\n  s.lineTo(f.cx + c1 * f.rx * r0, f.cy + s1 * f.ry * r0);\n  s.lineTo(f.cx + c0 * f.rx * r0, f.cy + s0 * f.ry * r0);\n  s.closePath();\n}\n\n/* Every wedge up to `upto` (0..1 of the sweep) in one path, one fill. */\nfunction ltBand(s, f, upto, color) {\n  var gap = PITCH * (1 - DUTY);\n  s.beginPath();\n  for (var i = 0; i < SEGS; i += 1) {\n    if ((i + 0.5) / SEGS > upto + 1e-6) break;\n    var a = A_L + PITCH * i;\n    ltWedge(s, f, (a + gap * 0.5) * DEG, (a + PITCH - gap * 0.5) * DEG, R_IN, R_OUT);\n  }\n  s.setFillStyle(color);\n  s.fill();\n}\n\n/* A thick short arc block between two radii — the scale's end caps. */\nfunction ltCap(s, f, a0, a1, color) {\n  s.beginPath();\n  s.ellipse(f.cx, f.cy, f.rx * 0.715, f.ry * 0.715, 0, a0 * DEG, a1 * DEG);\n  s.setStrokeStyle(color);\n  s.setLineWidth(f.rx * 0.150);\n  s.setLineCap('butt');\n  s.stroke();\n}\n\nfunction ltPicto(s, f, t) {\n  var cx = f.cx;\n  var cy = f.cy - f.ry * 0.300;\n  var r = f.rx * 0.128;\n  var i;\n\n  s.setLineJoin('round');\n  s.setLineCap('round');\n  s.setStrokeStyle(t.ink);\n  s.setFillStyle(t.ink);\n  s.setLineWidth(r * 0.30);\n\n  /* Thermometer: bulb, slim stem, three ticks, two coolant waves. */\n  s.beginPath();\n  s.arc(cx, cy + r * 0.72, r * 0.30, 0, Math.PI * 2);\n  s.fill();\n  s.beginPath();\n  s.moveTo(cx - r * 0.13, cy + r * 0.62);\n  s.lineTo(cx - r * 0.13, cy - r * 0.78);\n  s.quadraticCurveTo(cx - r * 0.13, cy - r * 1.00, cx, cy - r * 1.00);\n  s.quadraticCurveTo(cx + r * 0.13, cy - r * 1.00, cx + r * 0.13, cy - r * 0.78);\n  s.lineTo(cx + r * 0.13, cy + r * 0.62);\n  s.stroke();\n  for (i = 0; i < 3; i += 1) {\n    s.beginPath();\n    s.moveTo(cx + r * 0.24, cy - r * 0.62 + i * r * 0.34);\n    s.lineTo(cx + r * 0.50, cy - r * 0.62 + i * r * 0.34);\n    s.stroke();\n  }\n  for (i = 0; i < 2; i += 1) {\n    var wy = cy + r * 1.30 + i * r * 0.30;\n    s.beginPath();\n    s.moveTo(cx - r * 1.05, wy);\n    s.quadraticCurveTo(cx - r * 0.52, wy - r * 0.24, cx, wy);\n    s.quadraticCurveTo(cx + r * 0.52, wy + r * 0.24, cx + r * 1.05, wy);\n    s.stroke();\n  }\n}\n\nfunction drawStatic(ctx) {\n  var s = ctx.sink;\n  var W = ctx.width;\n  var H = ctx.height;\n  var t = ltTheme(ctx);\n  var f = ltFrame(W, H);\n  var redCap = typeof ctx.data.crit === 'number';\n\n  /* White inner arc. */\n  s.beginPath();\n  s.ellipse(f.cx, f.cy, f.rx * 0.612, f.ry * 0.612, 0, A_L * DEG, A_R * DEG);\n  s.setStrokeStyle(t.ink);\n  s.setLineWidth(Math.max(1.6, H * 0.018));\n  s.setLineCap('butt');\n  s.stroke();\n\n  /* Short nub at the apex, pointing inwards. */\n  var am = (A_L + A_R) / 2;\n  s.beginPath();\n  s.moveTo(f.cx + Math.cos(am * DEG) * f.rx * 0.596, f.cy + Math.sin(am * DEG) * f.ry * 0.596);\n  s.lineTo(f.cx + Math.cos(am * DEG) * f.rx * 0.520, f.cy + Math.sin(am * DEG) * f.ry * 0.520);\n  s.setStrokeStyle(t.ink);\n  s.setLineWidth(Math.max(2, H * 0.020));\n  s.setLineCap('butt');\n  s.stroke();\n\n  /* End caps, outside the white line: white at the left end, red\n   * at the right end (only when the gauge carries the threshold). */\n  ltCap(s, f, (A_L + 0.6), (A_L + 4.8), t.ink);\n  if (redCap) ltCap(s, f, (A_R - PITCH * 2.8), (A_R - PITCH * 0.8), t.red);\n\n  /* Labels. */\n  var size = Math.round(H * 0.240);\n  var font = '700 ' + size + 'px \"Bahnschrift SemiCondensed\", Bahnschrift, \"Arial Narrow\", \"Segoe UI\", sans-serif';\n  s.fillText({\n    text: 'C',\n    x: f.cx + Math.cos(A_L * DEG) * f.rx * 0.500,\n    y: f.cy + Math.sin(A_L * DEG) * f.ry * 0.500,\n    font: font, color: t.ink,\n    align: 'center', baseline: 'middle', maxWidth: H * 0.26, fit: 'shrink'\n  });\n  s.fillText({\n    text: 'H',\n    x: f.cx + Math.cos(A_R * DEG) * f.rx * 0.500,\n    y: f.cy + Math.sin(A_R * DEG) * f.ry * 0.500,\n    font: font, color: t.ink,\n    align: 'center', baseline: 'middle', maxWidth: H * 0.26, fit: 'shrink'\n  });\n\n  ltPicto(s, f, t);\n}\n\nfunction drawDynamic(ctx) {\n  var s = ctx.sink;\n  var W = ctx.width;\n  var H = ctx.height;\n  var t = ltTheme(ctx);\n  var f = ltFrame(W, H);\n  var upto = ltPct(ctx.values.needle, ctx.data.range);\n\n  ltBand(s, f, 1, t.ghost);\n  ltBand(s, f, upto, t.orange);\n}\n",
+    "api": "ltgauge-draw/1"
+  },
+  "style": {
+    "palette": {
+      "face": "#0b0b0c",
+      "face_accent": "#17171a",
+      "needle": "#f26722",
+      "hub": "#2a2a2c",
+      "trim": "#c8c6c0",
+      "label": "#f4f2ee",
+      "value": "#f3f7fa",
+      "warn": "#c96a2e",
+      "crit": "#c81f1a",
+      "plate": "#09090a",
+      "glow": "#ff6a30"
+    }
+  },
+  "motion": {
+    "preset": "analog"
+  }
+}

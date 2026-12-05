@@ -1,0 +1,243 @@
+/*
+ * TabBar - Closable, draggable, popout-able document tabs
+ */
+
+.tabbar {
+  display: flex;
+  align-items: stretch;
+  height: var(--tab-height);
+  background: var(--bg-toolbar);
+  border-bottom: 1px solid var(--border-subtle);
+  user-select: none;
+  flex-shrink: 0;
+}
+
+.tabbar-empty {
+  background: var(--bg-surface);
+}
+
+.tabbar-tabs {
+  display: flex;
+  flex: 1;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+
+.tabbar-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.tab {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0 var(--space-3);
+  padding-right: var(--space-2);
+  height: 100%;
+  min-width: 100px;
+  max-width: 200px;
+  background: var(--bg-tab);
+  border-right: 1px solid var(--border-subtle);
+  cursor: pointer;
+  transition: background var(--transition-fast);
+  position: relative;
+}
+
+.tab:hover {
+  background: var(--bg-hover);
+}
+
+.tab-active {
+  background: var(--bg-tab-active);
+  border-bottom: 2px solid var(--primary);
+}
+
+.tab-dragging {
+  opacity: 0.5;
+}
+
+.tab-drop-target {
+  background: var(--bg-hover);
+}
+
+.tab-drop-target::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--primary);
+}
+
+.tab-icon {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.tab-icon svg {
+  width: 14px;
+  height: 14px;
+  color: var(--text-secondary);
+}
+
+.tab-active .tab-icon svg {
+  color: var(--primary);
+}
+
+.tab-title {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--font-size-sm);
+  color: var(--text-secondary);
+}
+
+.tab-active .tab-title {
+  color: var(--text-primary);
+}
+
+/* VS Code preview tab: italic until it is pinned by a double click or by the
+   first edit. */
+.tab-preview .tab-title {
+  font-style: italic;
+  color: var(--text-muted);
+}
+
+.tab-preview.tab-active .tab-title {
+  color: var(--text-secondary);
+}
+
+.tab-dirty {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--error);
+  flex: 0 0 auto;
+  margin-left: var(--space-1);
+}
+
+.tab-close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  font-size: 16px;
+  line-height: 1;
+  color: var(--text-muted);
+  background: transparent;
+  border-radius: var(--radius-sm);
+  opacity: 0;
+  transition: all var(--transition-fast);
+}
+
+.tab:hover .tab-close,
+.tab-active .tab-close {
+  opacity: 1;
+}
+
+.tab-close:hover {
+  background: var(--bg-active);
+  color: var(--text-primary);
+}
+
+.tabbar-overflow-wrap {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.tabbar-overflow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 100%;
+  color: var(--text-secondary);
+  background: transparent;
+  border: none;
+  border-left: 1px solid var(--border-subtle);
+  font-size: 10px;
+  cursor: pointer;
+}
+
+.tabbar-overflow:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.tabbar-overflow-menu {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  z-index: 50;
+  min-width: 220px;
+  max-width: 360px;
+  max-height: 360px;
+  overflow-y: auto;
+  background: var(--bg-elevated, var(--bg-tab));
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+  padding: 4px 0;
+}
+
+.tabbar-overflow-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 6px 10px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.tabbar-overflow-item:hover {
+  background: var(--bg-hover);
+}
+
+.tabbar-overflow-item-active {
+  background: var(--bg-tab-active);
+}
+
+.tabbar-overflow-item-title {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: var(--font-size-sm);
+  color: var(--text-primary);
+}
+
+.tabbar-overflow-item .tab-close {
+  opacity: 0.6;
+}
+
+.tabbar-overflow-item:hover .tab-close {
+  opacity: 1;
+}
+
+/* Shown while a tab is dragged outside the strip: releasing pops it out. */
+.tab-popout-hint {
+  position: fixed;
+  left: 50%;
+  bottom: 64px;
+  transform: translateX(-50%);
+  padding: 10px 16px;
+  border-radius: var(--radius-md);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-default);
+  color: var(--text-primary);
+  font-size: var(--font-size-sm);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+  z-index: 10002;
+}
+
+/* Another window is dragging a tab over this strip: the tab will land here
+   only if released now (the tab area is the only cross-window drop target). */
+.tabbar-drop-target {
+  box-shadow: inset 0 0 0 2px var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, var(--bg-toolbar));
+}

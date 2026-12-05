@@ -2,6 +2,11 @@
 
 Thank you for your interest in contributing to LibreTune! This document provides guidelines and instructions for contributing.
 
+> **Layout note:** the Cargo workspace, frontend and build scripts live under
+> `source_code/`. Run Cargo and npm commands from there; the paths below already
+> include it. GitHub-facing files (`.github/`, `README.md`, this file, the
+> license) stay at the repository root so GitHub can find them.
+
 ## Getting Started
 
 ### Prerequisites
@@ -23,21 +28,22 @@ Thank you for your interest in contributing to LibreTune! This document provides
    failures never reach a PR. One-time setup, per clone:
    ```bash
    # Windows PowerShell:
-   pwsh ./scripts/setup-git-hooks.ps1
+   pwsh ./source_code/scripts/setup-git-hooks.ps1
    # macOS / Linux / Git Bash:
-   ./scripts/setup-git-hooks.sh
+   ./source_code/scripts/setup-git-hooks.sh
    ```
    (What it does: `git config core.hooksPath .githooks`. The hook lives in
    `.githooks/pre-commit`. Skip it once with `git commit --no-verify`.)
 
-3. Install frontend dependencies:
+3. Install frontend dependencies (from the repo root):
    ```bash
-   cd crates/libretune-app
+   cd source_code/crates/libretune-app
    npm install
    ```
 
-4. Build the core library:
+4. Build the core library (the Cargo workspace root is `source_code/`):
    ```bash
+   cd ../..        # back to source_code/
    cargo build -p libretune-core
    ```
 
@@ -105,13 +111,18 @@ WebKit ships with macOS, so no extra system packages are required.
 
 ```
 libretune/
-├── crates/
-│   ├── libretune-core/      # Rust library (ECU communication, INI parsing)
-│   └── libretune-app/       # Tauri desktop app
-│       ├── src/             # React frontend (TypeScript)
-│       └── src-tauri/       # Tauri backend (Rust)
-├── docs/                    # Documentation and screenshots
-└── scripts/                 # Development helper scripts
+├── source_code/             # Cargo workspace
+│   ├── crates/
+│   │   ├── libretune-core/  # Rust library (ECU communication, INI parsing)
+│   │   └── libretune-app/   # Tauri desktop app
+│   │       ├── src/         # React frontend (TypeScript)
+│   │       └── src-tauri/   # Tauri backend (Rust)
+│   ├── docs/                # Documentation and screenshots
+│   └── scripts/             # Development helper scripts
+├── .github/                 # CI, release workflows, issue templates
+├── CONTRIBUTING.md
+├── LICENSE
+└── README.md
 ```
 
 ## Lua Scripting Feature
@@ -134,7 +145,7 @@ brew install lua@5.4
 sudo dnf install lua-devel
 ```
 
-For details on Lua scripting implementation, see [Technical Reference: Lua Scripting](./docs/src/technical/lua-scripting.md).
+For details on Lua scripting implementation, see [Technical Reference: Lua Scripting](./source_code/docs/src/technical/lua-scripting.md).
 
 ## Development Commands
 
@@ -144,10 +155,10 @@ For details on Lua scripting implementation, see [Technical Reference: Lua Scrip
 
 ```bash
 # Run all CI checks locally (mirrors GitHub Actions)
-./scripts/pre-push.sh
+./source_code/scripts/pre-push.sh
 
 # Install as automatic Git pre-push hook (runs before every push)
-./scripts/pre-push.sh --install-hook
+./source_code/scripts/pre-push.sh --install-hook
 ```
 
 The pre-push script runs:
@@ -160,6 +171,9 @@ The pre-push script runs:
 ### Backend (Rust)
 
 ```bash
+# From the repo root; the Cargo workspace is under source_code/
+cd source_code
+
 # Build core library
 cargo build -p libretune-core
 
@@ -181,7 +195,7 @@ output is hidden. Use the `RUST_LOG` environment variable to control verbosity:
 
 ```bash
 # Show detailed ECU communication logs
-cd crates/libretune-app
+cd source_code/crates/libretune-app
 RUST_LOG=libretune_core::protocol=debug npm run tauri dev
 
 # Show plugin debug logs
@@ -194,7 +208,7 @@ RUST_LOG=error npm run tauri dev
 ### Frontend (React/TypeScript)
 
 ```bash
-cd crates/libretune-app
+cd source_code/crates/libretune-app
 
 # Development mode
 npm run dev
@@ -215,7 +229,7 @@ We use Vitest + @testing-library/react for unit and integration tests in the fro
 
 - Run the full test suite (one-shot, as CI does):
 ```bash
-cd crates/libretune-app
+cd source_code/crates/libretune-app
 npm run test:run
 ```
 
@@ -247,7 +261,7 @@ Please update or extend the test utilities if you find repeated patterns that ca
   In tests, document fixture invariants (e.g. what state a helper guarantees)
   and the rationale behind each assertion rather than restating the test name.
   Module-level `//!` headers belong on every integration test file — see
-  `crates/libretune-core/tests/{bit_extraction,f64_and_precision,plugin_api}.rs`
+  `source_code/crates/libretune-core/tests/{bit_extraction,f64_and_precision,plugin_api}.rs`
   for the target style.
 
 ### TypeScript/React
@@ -282,7 +296,7 @@ Use clear, descriptive commit messages:
 
 ### PR Checklist
 
-- [ ] **Pre-push checks pass** (`./scripts/pre-push.sh`)
+- [ ] **Pre-push checks pass** (`./source_code/scripts/pre-push.sh`)
 - [ ] Code compiles without errors (`cargo build`, `npm run build`)
 - [ ] Tests pass (`cargo test`, `npm run test:run`)
 - [ ] No new clippy warnings (`cargo clippy --workspace`)
@@ -296,8 +310,8 @@ Use clear, descriptive commit messages:
 
 LibreTune uses semantic versioning with nightly build metadata:
 
-- **Version**: `0.1.0-nightly` (fixed in [crates/libretune-app/src-tauri/tauri.conf.json](crates/libretune-app/src-tauri/tauri.conf.json))
-- **Build ID**: Generated at compile-time from git metadata in [crates/libretune-app/src-tauri/build.rs](crates/libretune-app/src-tauri/build.rs)
+- **Version**: `0.1.0-nightly` (fixed in [source_code/crates/libretune-app/src-tauri/tauri.conf.json](source_code/crates/libretune-app/src-tauri/tauri.conf.json))
+- **Build ID**: Generated at compile-time from git metadata in [source_code/crates/libretune-app/src-tauri/build.rs](source_code/crates/libretune-app/src-tauri/build.rs)
 - **Format**: `YYYY.MM.DD+g<short-sha>` (e.g., `2026.01.31+g3ab2a3f`)
 
 The build ID is displayed in the **About** dialog for bug reporting and is verified by the CI workflow test `Verify build info format`.
@@ -315,11 +329,11 @@ without the signing key, so a maintainer sets it up once:
 ```bash
 # 1. Generate a key pair. Keep the private key OUT of the repo and backed up:
 #    losing it means existing installs can never be updated again.
-cd crates/libretune-app && npx tauri signer generate -w ~/.tauri/libretune.key
+cd source_code/crates/libretune-app && npx tauri signer generate -w ~/.tauri/libretune.key
 ```
 
 2. Paste the printed **public** key into `plugins.updater.pubkey` in
-   `crates/libretune-app/src-tauri/tauri.conf.json` and commit it.
+   `source_code/crates/libretune-app/src-tauri/tauri.conf.json` and commit it.
 3. Add two repository secrets: `TAURI_SIGNING_PRIVATE_KEY` (contents of
    `~/.tauri/libretune.key`) and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` (the
    password you chose, empty if none).

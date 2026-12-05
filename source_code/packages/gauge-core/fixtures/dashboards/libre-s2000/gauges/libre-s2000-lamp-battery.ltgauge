@@ -1,0 +1,66 @@
+{
+  "schema_version": 2,
+  "id": "01JG6T7Z3382Z5PQG72GT64NDY",
+  "name": "BATT",
+  "data": {
+    "channel": "batteryVolt",
+    "fallbacks": [
+      "batteryVoltage",
+      "batt"
+    ],
+    "range": {
+      "min": 0,
+      "max": 20
+    },
+    "on_when": {
+      "op": "lt",
+      "value": 12.5
+    }
+  },
+  "renderer": {
+    "id": "led"
+  },
+  "style": {
+    "palette": {
+      "face": "#0b0b0c",
+      "needle": "#f26722",
+      "label": "#f2f0ea",
+      "value": "#3fd24a",
+      "warn": "#c96a2e",
+      "crit": "#e0301f",
+      "trim": "#c8c6c0",
+      "plate": "#151515",
+      "glow": "#ff4a38"
+    },
+    "title": {
+      "size": 0.2
+    },
+    "lamp": {
+      "on_image": "battery-on",
+      "off_image": "battery-off",
+      "fit": "contain",
+      "glow": 0.14,
+      "off_dim": 0.3,
+      "label": false,
+      "value": false
+    }
+  },
+  "motion": {
+    "model": "instant"
+  },
+  "assets": {
+    "fonts": [],
+    "images": [
+      {
+        "id": "battery-on",
+        "kind": "svg",
+        "data": "PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj48ZGVmcz48cmFkaWFsR3JhZGllbnQgaWQ9ImJsb29tIiBjeD0iNTAlIiBjeT0iNTAlIiByPSI1MCUiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAuNDIiIHN0b3AtY29sb3I9IiNmZjRhMzgiIHN0b3Atb3BhY2l0eT0iMC4yNiIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNmZjRhMzgiIHN0b3Atb3BhY2l0eT0iMCIvPgogICAgPC9yYWRpYWxHcmFkaWVudD48L2RlZnM+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNS43OCAyMC4zNykgc2NhbGUoMC44OCkiPjxnIG9wYWNpdHk9IjAuMTMiPjxwYXRoIGQ9Ik0yIDE2aDk2djQ4SDJ6IiBmaWxsPSJub25lIiBzdHJva2U9IiNmZjRhMzgiIHN0cm9rZS13aWR0aD0iMTAuNSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+PHJlY3QgeD0iMTIiIHk9IjMiIHdpZHRoPSIyMCIgaGVpZ2h0PSIxMyIgcng9IjIiIGZpbGw9IiNmZjRhMzgiLz48cmVjdCB4PSI2OCIgeT0iMyIgd2lkdGg9IjIwIiBoZWlnaHQ9IjEzIiByeD0iMiIgZmlsbD0iI2ZmNGEzOCIvPjxwYXRoIGQ9Ik0xNCA0NGgyMCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmY0YTM4IiBzdHJva2Utd2lkdGg9IjEwLjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjxwYXRoIGQ9Ik02NCA0NGgyNE03NiAzMnYyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmY0YTM4IiBzdHJva2Utd2lkdGg9IjEwLjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjwvZz48cGF0aCBkPSJNMiAxNmg5NnY0OEgyeiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmY0YTM4IiBzdHJva2Utd2lkdGg9IjYiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjxyZWN0IHg9IjEyIiB5PSIzIiB3aWR0aD0iMjAiIGhlaWdodD0iMTMiIHJ4PSIyIiBmaWxsPSIjZmY0YTM4Ii8+PHJlY3QgeD0iNjgiIHk9IjMiIHdpZHRoPSIyMCIgaGVpZ2h0PSIxMyIgcng9IjIiIGZpbGw9IiNmZjRhMzgiLz48cGF0aCBkPSJNMTQgNDRoMjAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmNGEzOCIgc3Ryb2tlLXdpZHRoPSI2IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48cGF0aCBkPSJNNjQgNDRoMjRNNzYgMzJ2MjQiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmNGEzOCIgc3Ryb2tlLXdpZHRoPSI2IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48L2c+PC9zdmc+"
+      },
+      {
+        "id": "battery-off",
+        "kind": "svg",
+        "data": "PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj48ZGVmcz48cmFkaWFsR3JhZGllbnQgaWQ9ImJsb29tIiBjeD0iNTAlIiBjeT0iNTAlIiByPSI1MCUiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAuNDIiIHN0b3AtY29sb3I9IiNmZjRhMzgiIHN0b3Atb3BhY2l0eT0iMC4yNiIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNmZjRhMzgiIHN0b3Atb3BhY2l0eT0iMCIvPgogICAgPC9yYWRpYWxHcmFkaWVudD48L2RlZnM+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNS43OCAyMC4zNykgc2NhbGUoMC44OCkiPjxwYXRoIGQ9Ik0yIDE2aDk2djQ4SDJ6IiBmaWxsPSJub25lIiBzdHJva2U9IiMyZjJiMjciIHN0cm9rZS13aWR0aD0iNiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+PHJlY3QgeD0iMTIiIHk9IjMiIHdpZHRoPSIyMCIgaGVpZ2h0PSIxMyIgcng9IjIiIGZpbGw9IiMyZjJiMjciLz48cmVjdCB4PSI2OCIgeT0iMyIgd2lkdGg9IjIwIiBoZWlnaHQ9IjEzIiByeD0iMiIgZmlsbD0iIzJmMmIyNyIvPjxwYXRoIGQ9Ik0xNCA0NGgyMCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMmYyYjI3IiBzdHJva2Utd2lkdGg9IjYiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjxwYXRoIGQ9Ik02NCA0NGgyNE03NiAzMnYyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMmYyYjI3IiBzdHJva2Utd2lkdGg9IjYiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjwvZz48L3N2Zz4="
+      }
+    ]
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "schema_version": 2,
+  "id": "01JGFJP0N0A5K08BE3F6DP6HWS",
+  "name": "LibreTech Shell",
+  "data": {
+    "channel": "preview",
+    "range": {
+      "min": 0,
+      "max": 1
+    }
+  },
+  "renderer": {
+    "id": "libretech-shell",
+    "source": "/**\n * LibreTech cluster shell — static decoration measured off the reference\n * photo through the fixture's page mapping:\n *\n *   page_x = 1.984 * photo_x - 33.6\n *   page_y = 1.984 * photo_y - 77.8\n *\n * Housing 14..1506 x 130..770 (2.33:1), two dial wells, the eight side meter\n * plates (cut by the wells exactly as the photo's moulding cuts them), the\n * keystone lamp recess between the dials, two screws and the wordmark.\n *\n * The row plates live here rather than in the meters because they are cut by\n * the dial wells; a meter gauge cannot know where the neighbouring dial is.\n */\nfunction drawStatic(ctx) {\n  var s = ctx.sink;\n  var W = ctx.width, H = ctx.height;\n  var kx = W / 1520, ky = H / 900;\n  function X(v) { return v * kx; }\n  function Y(v) { return v * ky; }\n  function K(v) { return v * Math.min(kx, ky); }\n\n  var hx = X(14), hy = Y(130), hw = X(1492), hh = Y(640);\n  var radius = K(44);\n\n  // Soft cast shadow, then the moulded body.\n  s.save();\n  s.setShadow({ color: 'rgba(0,0,0,0.72)', blur: K(26), offsetX: 0, offsetY: K(9) });\n  s.beginPath();\n  s.roundRect(hx, hy, hw, hh, radius);\n  s.setFillStyle('#050608');\n  s.fill();\n  s.restore();\n\n  s.beginPath();\n  s.roundRect(hx, hy, hw, hh, radius);\n  s.setFillStyle(s.createLinearGradient(0, hy, 0, hy + hh, [\n    { offset: 0, color: '#191b20' },\n    { offset: 0.08, color: '#101216' },\n    { offset: 0.5, color: '#0b0c0f' },\n    { offset: 1, color: '#060709' }\n  ]));\n  s.fill();\n  s.setStrokeStyle('rgba(130,136,148,0.26)');\n  s.setLineWidth(2);\n  s.stroke();\n\n  // Moulded lip: a catch light inside the top edge and a shadow below it.\n  s.beginPath();\n  s.roundRect(hx + 7, hy + 7, hw - 14, hh - 14, radius * 0.92);\n  s.setStrokeStyle('rgba(255,255,255,0.05)');\n  s.setLineWidth(1.4);\n  s.stroke();\n  s.beginPath();\n  s.roundRect(hx + 12, hy + 12, hw - 24, hh - 24, radius * 0.86);\n  s.setStrokeStyle('rgba(0,0,0,0.55)');\n  s.setLineWidth(2);\n  s.stroke();\n\n  // Dial wells: the recess and its bright rim. Radius measured at 122 photo\n  // px (242 page px); the dial artwork sits inside it.\n  var wells = [[516, 430], [1004, 432]];\n  var wellR = K(242);\n  for (var i = 0; i < wells.length; i += 1) {\n    var wx = X(wells[i][0]), wy = Y(wells[i][1]);\n    s.beginPath();\n    s.arc(wx, wy, wellR, 0, Math.PI * 2);\n    s.setFillStyle('rgba(0,0,0,0.24)');\n    s.fill();\n    s.beginPath();\n    s.arc(wx, wy, wellR, 0, Math.PI * 2);\n    s.setStrokeStyle('rgba(150,156,168,0.30)');\n    s.setLineWidth(1.6);\n    s.stroke();\n    s.beginPath();\n    s.arc(wx, wy, wellR - 3, 0, Math.PI * 2);\n    s.setStrokeStyle('rgba(0,0,0,0.55)');\n    s.setLineWidth(2.4);\n    s.stroke();\n  }\n\n  // Side meter plates: one moulded recess per row, clipped to the outside of\n  // the dial wells so their right corners follow the chrome ring.\n  s.save();\n  s.beginPath();\n  s.rect(0, 0, W, H);\n  s.arc(X(516), Y(430), wellR, 0, Math.PI * 2);\n  s.arc(X(1004), Y(432), wellR, 0, Math.PI * 2);\n  s.clip('evenodd');\n\n  function rowPlate(x, y, w, h) {\n    s.beginPath();\n    s.roundRect(X(x), Y(y), X(w), Y(h), K(7));\n    s.setFillStyle(s.createLinearGradient(0, Y(y), 0, Y(y + h), [\n      { offset: 0, color: '#14161b' },\n      { offset: 0.55, color: '#0d0f13' },\n      { offset: 1, color: '#090b0e' }\n    ]));\n    s.fill();\n    s.setStrokeStyle('rgba(150,156,168,0.38)');\n    s.setLineWidth(1);\n    s.stroke();\n  }\n\n  var rowTops = [240, 343, 447, 551];\n  for (var r = 0; r < rowTops.length; r += 1) {\n    rowPlate(130, rowTops[r], 222, 84);\n    rowPlate(1218, rowTops[r], 173, 84);\n  }\n  s.restore();\n\n  // Keystone lamp recess between the dials: 664..855 at the top, tapering to\n  // 719..792 at the bottom, y 202..262 (190 x 60 page px). The four tell-tales\n  // sit in a single evenly spaced row inside it.\n  s.beginPath();\n  s.moveTo(X(664), Y(202));\n  s.lineTo(X(855), Y(202));\n  s.lineTo(X(792), Y(262));\n  s.lineTo(X(719), Y(262));\n  s.closePath();\n  s.setFillStyle('#05070a');\n  s.fill();\n  s.setStrokeStyle('rgba(160,166,178,0.26)');\n  s.setLineWidth(1.4);\n  s.stroke();\n  s.beginPath();\n  s.moveTo(X(671), Y(206));\n  s.lineTo(X(848), Y(206));\n  s.lineTo(X(787), Y(257));\n  s.lineTo(X(724), Y(257));\n  s.closePath();\n  s.setStrokeStyle('rgba(255,255,255,0.045)');\n  s.setLineWidth(1);\n  s.stroke();\n\n  // The centre panel's moulded seams converge below the recess (the shallow V\n  // the reference has under the lamp panel).\n  s.beginPath();\n  s.moveTo(X(719), Y(262));\n  s.lineTo(X(760), Y(302));\n  s.moveTo(X(792), Y(262));\n  s.lineTo(X(760), Y(302));\n  s.setStrokeStyle('rgba(0,0,0,0.30)');\n  s.setLineWidth(2);\n  s.stroke();\n\n  // Two case screws low on the wings.\n  function screw(x, y) {\n    s.beginPath();\n    s.arc(X(x), Y(y), K(5.5), 0, Math.PI * 2);\n    s.setFillStyle('#0a0b0e');\n    s.fill();\n    s.setStrokeStyle('rgba(170,176,188,0.38)');\n    s.setLineWidth(1);\n    s.stroke();\n    s.beginPath();\n    s.moveTo(X(x - 3), Y(y - 1.6));\n    s.lineTo(X(x + 3), Y(y + 1.6));\n    s.setStrokeStyle('rgba(0,0,0,0.8)');\n    s.setLineWidth(1.2);\n    s.stroke();\n  }\n  screw(52, 627);\n  screw(1469, 617);\n\n  // Bottom wordmark: neutral LibreTech brand, at the photo's y (395 -> 706).\n  s.fillText({\n    text: 'LibreTech',\n    x: X(762),\n    y: Y(706),\n    font: 'italic 800 ' + Math.round(K(44)) + 'px Bahnschrift, \"Segoe UI\", sans-serif',\n    color: '#ffd21e',\n    align: 'center',\n    baseline: 'middle',\n    shadow: { color: 'rgba(0,0,0,0.65)', blur: 5, offsetX: 0, offsetY: 2 }\n  });\n}\n",
+    "api": "ltgauge-draw/1"
+  },
+  "style": {
+    "palette": {
+      "face": "#08090b",
+      "face_accent": "#1a1c21",
+      "needle": "#e8391c",
+      "hub": "#101114",
+      "trim": "#4a4d55",
+      "label": "#ffd21e",
+      "value": "#f5f6f7",
+      "warn": "#ffd21e",
+      "crit": "#e0201f",
+      "plate": "#0a0b0e",
+      "glow": "#ff3b30"
+    }
+  },
+  "motion": {
+    "preset": "responsive"
+  }
+}

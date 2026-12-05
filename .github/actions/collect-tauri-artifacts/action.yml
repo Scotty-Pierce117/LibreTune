@@ -29,9 +29,12 @@ runs:
         # it silently match nothing — normalize to forward slashes (no-op on
         # Linux/macOS).
         ROOT="${ROOT//\\//}"
-        # Workspace Cargo.toml lives at repo root → bundles under $ROOT/target
-        # Older layouts sometimes wrote under crates/libretune-app/src-tauri/target
+        # Workspace Cargo.toml lives under source_code/ → bundles under
+        # $ROOT/source_code/target. Older layouts wrote under the repo root or
+        # crates/libretune-app/src-tauri/target; keep both for the transition.
         SEARCH_ROOTS=(
+          "$ROOT/source_code/target"
+          "$ROOT/source_code/crates/libretune-app/src-tauri/target"
           "$ROOT/target"
           "$ROOT/crates/libretune-app/src-tauri/target"
         )

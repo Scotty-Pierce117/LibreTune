@@ -1,5 +1,5 @@
-# Build artifacts
-/target/
+# Build artifacts (the Rust workspace lives under source_code/)
+source_code/target/
 **/target/
 
 # IDE
@@ -29,13 +29,16 @@ dist/
 *.profraw
 
 # Accidental path copies (shell quoting mistakes)
-**/"/
+**/"/"
 
 # Reference materials (not for distribution)
-/reference/
+source_code/reference/
+
+# Acceptance renders for gauge fixtures are regenerated, not committed
+source_code/packages/gauge-core/fixtures/dashboards/*/renders/
 
 # Release build outputs
-/releases/linux/
-/releases/macos/
-/releases/windows/
-/releases/BUILD_INFO.txt.impeccable/
+source_code/releases/linux/
+source_code/releases/macos/
+source_code/releases/windows/
+source_code/releases/BUILD_INFO.txt.impeccable/

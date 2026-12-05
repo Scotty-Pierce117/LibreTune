@@ -1,0 +1,419 @@
+import React, { useRef, useState, useCallback, useEffect, DragEvent, MouseEvent } from 'react';
+import { getAllWindows, getCurrentWindow } from '@tauri-apps/api/window';
+import {
+  pruneTabStrips,
+  publishTabStrip,
+  setStripHover,
+  stripUnderCursor,
+} from '../../services/tabStripRegistry';
+import './TabBar.css';
+
+type IconElement = React.ReactElement;
+
+export interface Tab {
+  id: string;
+  title: string;
+  icon?: string;
+  /**
+   * The tab's content has changes that live in ECU RAM but not in flash. The
+   * dot clears on a burn, not on saving the tune file.
+   */
+  dirty?: boolean;
+  /**
+   * VS Code-style preview tab: opened by a single click, titled in italics,
+   * and replaced by the next single click. Double-clicking the tab (or
+   * editing its contents) pins it.
+   */
+  preview?: boolean;
+  closable?: boolean;
+}
+
+interface TabBarProps {
+  tabs: Tab[];
+  activeTabId: string | null;
+  onTabSelect: (tabId: string) => void;
+  onTabClose: (tabId: string) => void;
+  onTabPin?: (tabId: string) => void;
+  onTabReorder?: (tabs: Tab[]) => void;
+  onTabPopout?: (tabId: string) => void;
+  /** Another window is dragging a tab over this strip. */
+  dropTargetActive?: boolean;
+}
+
+export function TabBar({
+  tabs,
+  activeTabId,
+  onTabSelect,
+  onTabClose,
+  onTabPin,
+  onTabReorder,
+  onTabPopout,
+  dropTargetActive = false,
+}: TabBarProps) {
+  const [draggedId, setDraggedId] = useState<string | null>(null);
+  const [dropTargetId, setDropTargetId] = useState<string | null>(null);
+  const [draggingOutside, setDraggingOutside] = useState(false);
+  const [peerHovered, setPeerHovered] = useState(false);
+  const [overflowOpen, setOverflowOpen] = useState(false);
+  const tabsRef = useRef<HTMLDivElement>(null);
+  const overflowRef = useRef<HTMLDivElement>(null);
+  // Set when a drag actually reordered tabs, so dragend does not also treat
+  // that gesture as a pop-out.
+  const reorderedRef = useRef(false);
+
+  /**
+   * Is the pointer far enough outside the tab strip that releasing should pop
+   * the tab out, VS Code style? A small margin keeps a sloppy drag from
+   * tearing a tab out when the user meant to reorder it.
+   */
+  const isOutsideStrip = useCallback((x: number, y: number) => {
+    const rect = tabsRef.current?.getBoundingClientRect();
+    // A drag released outside the window reports 0,0 in Chromium and WebView2.
+    if (!rect || (x === 0 && y === 0)) return true;
+    const margin = 24;
+    return (
+      x < rect.left - margin ||
+      x > rect.right + margin ||
+      y < rect.top - margin ||
+      y > rect.bottom + margin
+    );
+  }, []);
+
+  // Keep the active tab in view — without this, a tab opened while many
+  // others are already open can end up scrolled out of the visible strip
+  // with no visual feedback that it opened at all (the tab bar scrolls
+  // horizontally but never scrolls itself, and the old "▾ More tabs"
+  // button was dead — no onClick — so there was no way to reach it either).
+  useEffect(() => {
+    if (!activeTabId || !tabsRef.current) return;
+    const el = tabsRef.current.querySelector<HTMLElement>(
+      `[data-tab-id="${CSS.escape(activeTabId)}"]`,
+    );
+    el?.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' });
+  }, [activeTabId, tabs.length]);
+
+  // While a tab is being dragged, accept the drag anywhere in the window so
+  // the OS shows the "move" cursor instead of the prohibited sign over the
+  // content area. The drop itself is handled on dragend (tear-out / transfer),
+  // so this only affects the feedback.
+  useEffect(() => {
+    if (!draggedId) return undefined;
+    const onDragOver = (e: globalThis.DragEvent) => {
+      e.preventDefault();
+      if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+    };
+    // A `dragover` that accepts the drag also makes the browser treat the
+    // release as a drop. The drag payload is `text/plain` (the tab id), and
+    // the *default* drop action for that is navigation - dropping a tab on the
+    // content area reloaded the whole webview and killed the handoff with it.
+    // Cancel the drop's default action for the duration of the drag.
+    const onDrop = (e: globalThis.DragEvent) => {
+      e.preventDefault();
+    };
+    document.addEventListener('dragover', onDragOver);
+    document.addEventListener('drop', onDrop);
+    return () => {
+      document.removeEventListener('dragover', onDragOver);
+      document.removeEventListener('drop', onDrop);
+    };
+  }, [draggedId]);
+
+  // Publish where this strip is on screen, so another window dragging a tab
+  // can hit-test it. Republished on move/resize and when the tab count changes.
+  useEffect(() => {
+    const win = getCurrentWindow();
+    const publish = () => { void publishTabStrip(tabsRef.current); };
+    void publish();
+    let observer: ResizeObserver | undefined;
+    if (tabsRef.current) {
+      observer = new ResizeObserver(publish);
+      observer.observe(tabsRef.current);
+    }
+    let unMoved: (() => void) | undefined;
+    let unResized: (() => void) | undefined;
+    // Older webviews / test doubles may not expose these window events; the
+    // strip still publishes once and tracks size via the ResizeObserver.
+    if (typeof win.onMoved === 'function') {
+      void win.onMoved(publish).then((u) => { unMoved = u; }).catch(() => {});
+    }
+    if (typeof win.onResized === 'function') {
+      void win.onResized(publish).then((u) => { unResized = u; }).catch(() => {});
+    }
+    return () => {
+      observer?.disconnect();
+      unMoved?.();
+      unResized?.();
+    };
+  }, [tabs.length]);
+
+  // While a tab is dragged, tell the peer whose strip is under the cursor to
+  // highlight. Polling is required because HTML5 drag events do not cross
+  // webview windows.
+  useEffect(() => {
+    if (!draggedId) return undefined;
+    const win = getCurrentWindow();
+    let cancelled = false;
+    let hovered: string | null = null;
+
+    const tick = async () => {
+      if (cancelled) return;
+      const label = await stripUnderCursor(win.label);
+      if (cancelled || label === hovered) return;
+      if (hovered) void setStripHover(hovered, false);
+      if (label) void setStripHover(label, true);
+      hovered = label;
+      setPeerHovered(Boolean(label));
+    };
+
+    // Stale rectangles from closed windows would accept drops that go nowhere.
+    void getAllWindows()
+      .then((wins) => pruneTabStrips(wins.map((w) => w.label)))
+      .catch(() => {});
+    const timer = window.setInterval(() => { void tick(); }, 80);
+    void tick();
+
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+      if (hovered) void setStripHover(hovered, false);
+      setPeerHovered(false);
+    };
+  }, [draggedId]);
+
+  // Close the overflow dropdown on an outside click.
+  useEffect(() => {
+    if (!overflowOpen) return;
+    const handleClick = (e: globalThis.MouseEvent) => {
+      if (overflowRef.current && !overflowRef.current.contains(e.target as Node)) {
+        setOverflowOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClick);
+    return () => document.removeEventListener('mousedown', handleClick);
+  }, [overflowOpen]);
+
+  const handleDragStart = useCallback((e: DragEvent, tabId: string) => {
+    setDraggedId(tabId);
+    setDraggingOutside(false);
+    reorderedRef.current = false;
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', tabId);
+    // Create ghost image
+    const ghost = e.currentTarget.cloneNode(true) as HTMLElement;
+    ghost.style.opacity = '0.8';
+    ghost.style.position = 'absolute';
+    ghost.style.top = '-1000px';
+    document.body.appendChild(ghost);
+    e.dataTransfer.setDragImage(ghost, 0, 0);
+    setTimeout(() => ghost.remove(), 0);
+  }, []);
+
+  const handleDrag = useCallback((e: DragEvent) => {
+    setDraggingOutside(isOutsideStrip(e.clientX, e.clientY));
+  }, [isOutsideStrip]);
+
+  const handleDragOver = useCallback((e: DragEvent, tabId: string) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    if (tabId !== draggedId) {
+      setDropTargetId(tabId);
+    }
+  }, [draggedId]);
+
+  const handleDragLeave = useCallback(() => {
+    setDropTargetId(null);
+  }, []);
+
+  const handleDrop = useCallback((e: DragEvent, targetId: string) => {
+    e.preventDefault();
+    if (!draggedId || draggedId === targetId || !onTabReorder) return;
+
+    const draggedIndex = tabs.findIndex((t) => t.id === draggedId);
+    const targetIndex = tabs.findIndex((t) => t.id === targetId);
+
+    if (draggedIndex === -1 || targetIndex === -1) return;
+
+    const newTabs = [...tabs];
+    const [removed] = newTabs.splice(draggedIndex, 1);
+    newTabs.splice(targetIndex, 0, removed);
+
+    reorderedRef.current = true;
+    onTabReorder(newTabs);
+    setDraggedId(null);
+    setDropTargetId(null);
+  }, [draggedId, tabs, onTabReorder]);
+
+  const handleDragEnd = useCallback(() => {
+    const id = draggedId;
+    const reordered = reorderedRef.current;
+    reorderedRef.current = false;
+    setDraggedId(null);
+    setDropTargetId(null);
+    setDraggingOutside(false);
+    setPeerHovered(false);
+    // Resolve the drop from the global cursor in the receiving handler. The
+    // dragend client coordinates are unreliable outside the webview (often
+    // 0,0), so gating on them dropped tabs that were visibly over a target
+    // strip. Only a completed reorder skips the handoff.
+    if (id && !reordered) {
+      onTabPopout?.(id);
+    }
+  }, [draggedId, onTabPopout]);
+
+  const handleMiddleClick = useCallback((e: MouseEvent, tab: Tab) => {
+    if (e.button === 1 && tab.closable !== false) {
+      e.preventDefault();
+      onTabClose(tab.id);
+    }
+  }, [onTabClose]);
+
+  const handleDoubleClick = useCallback((e: MouseEvent, tabId: string) => {
+    // Double-clicking a tab pins a preview tab, the way VS Code promotes a
+    // preview editor. Popping out is a drag gesture.
+    e.preventDefault();
+    onTabPin?.(tabId);
+  }, [onTabPin]);
+
+  const handleCloseClick = useCallback((e: MouseEvent, tabId: string) => {
+    e.stopPropagation();
+    onTabClose(tabId);
+  }, [onTabClose]);
+
+  if (tabs.length === 0) {
+    return <div className="tabbar tabbar-empty" />;
+  }
+
+  return (
+    <div className={`tabbar ${dropTargetActive ? 'tabbar-drop-target' : ''}`} ref={tabsRef}>
+      <div className="tabbar-tabs">
+        {tabs.map((tab) => (
+          <div
+            key={tab.id}
+            data-tab-id={tab.id}
+            className={`tab ${tab.id === activeTabId ? 'tab-active' : ''} ${
+              tab.id === draggedId ? 'tab-dragging' : ''
+            } ${tab.id === dropTargetId ? 'tab-drop-target' : ''} ${
+              tab.preview ? 'tab-preview' : ''
+            }`}
+            draggable={tab.closable !== false}
+            onClick={() => onTabSelect(tab.id)}
+            onMouseDown={(e) => handleMiddleClick(e, tab)}
+            onDoubleClick={(e) => handleDoubleClick(e, tab.id)}
+            onDragStart={(e) => handleDragStart(e, tab.id)}
+            onDrag={handleDrag}
+            onDragOver={(e) => handleDragOver(e, tab.id)}
+            onDragLeave={handleDragLeave}
+            onDrop={(e) => handleDrop(e, tab.id)}
+            onDragEnd={handleDragEnd}
+            role="tab"
+            aria-selected={tab.id === activeTabId}
+            title={tab.preview ? 'Preview - double-click the tab (or edit it) to keep it open' : undefined}
+          >
+            {tab.icon && <TabIcon icon={tab.icon} />}
+            <span className="tab-title">{tab.title}</span>
+            {tab.dirty && (
+              <span
+                className="tab-dirty"
+                title="Not burned to flash - these changes are only in ECU RAM and will be lost on a power cycle"
+              />
+            )}
+            {tab.closable !== false && (
+              <button
+                className="tab-close"
+                onClick={(e) => handleCloseClick(e, tab.id)}
+                aria-label={`Close ${tab.title}`}
+              >
+                ×
+              </button>
+            )}
+          </div>
+        ))}
+      </div>
+      
+      {/* Tab overflow menu: lists every open tab, so one is always reachable
+          even when the strip has scrolled it out of view. */}
+      <div className="tabbar-overflow-wrap" ref={overflowRef}>
+        <button
+          className="tabbar-overflow"
+          title="More tabs"
+          onClick={() => setOverflowOpen((open) => !open)}
+        >
+          ▾
+        </button>
+        {overflowOpen && (
+          <div className="tabbar-overflow-menu" role="menu">
+            {tabs.map((tab) => (
+              <div
+                key={tab.id}
+                className={`tabbar-overflow-item ${tab.id === activeTabId ? 'tabbar-overflow-item-active' : ''}`}
+                role="menuitem"
+                onClick={() => {
+                  onTabSelect(tab.id);
+                  setOverflowOpen(false);
+                }}
+              >
+                {tab.icon && <TabIcon icon={tab.icon} />}
+                <span className="tabbar-overflow-item-title">{tab.title}</span>
+                {tab.closable !== false && (
+                  <button
+                    className="tab-close"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onTabClose(tab.id);
+                    }}
+                    aria-label={`Close ${tab.title}`}
+                  >
+                    ×
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* VS Code-style tear-out: while a tab is dragged outside the strip,
+          this says what releasing will do. */}
+      {draggedId && draggingOutside && !peerHovered && (
+        <div className="tab-popout-hint" role="status">
+          Release to open in a new window
+        </div>
+      )}
+    </div>
+  );
+}
+
+function TabIcon({ icon }: { icon: string }) {
+  const icons: Record<string, IconElement> = {
+    table: (
+      <svg viewBox="0 0 16 16" fill="currentColor">
+        <path d="M1 2h14v12H1V2zm1 1v3h5V3H2zm6 0v3h6V3H8zM2 7v3h5V7H2zm6 0v3h6V7H8zM2 11v2h5v-2H2zm6 0v2h6v-2H8z"/>
+      </svg>
+    ),
+    dialog: (
+      <svg viewBox="0 0 16 16" fill="currentColor">
+        <path d="M2 2h12v12H2V2zm1 1v10h10V3H3z"/>
+        <path d="M4 5h8v1H4zm0 2h6v1H4zm0 2h7v1H4z"/>
+      </svg>
+    ),
+    dashboard: (
+      <svg viewBox="0 0 16 16" fill="currentColor">
+        <path d="M8 2a6 6 0 1 0 0 12A6 6 0 0 0 8 2zm0 1a5 5 0 1 1 0 10A5 5 0 0 1 8 3z"/>
+        <path d="M8 5v3l2 1.5"/>
+      </svg>
+    ),
+    log: (
+      <svg viewBox="0 0 16 16" fill="currentColor">
+        <path d="M2 2h12v12H2V2zm1 1v10h10V3H3z"/>
+        <path d="M4 5h8M4 8h8M4 11h5"/>
+      </svg>
+    ),
+    default: (
+      <svg viewBox="0 0 16 16" fill="currentColor">
+        <rect x="2" y="2" width="12" height="12" rx="1" fill="none" stroke="currentColor"/>
+      </svg>
+    ),
+  };
+
+  return <span className="tab-icon">{icons[icon] || icons['default']}</span>;
+}

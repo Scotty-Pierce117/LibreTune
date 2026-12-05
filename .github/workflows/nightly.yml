@@ -16,6 +16,11 @@ env:
   CARGO_TERM_COLOR: always
   CARGO_INCREMENTAL: "0"
 
+# Everything the build touches lives under source_code/.
+defaults:
+  run:
+    working-directory: source_code
+
 jobs:
   check-changes:
     name: Check for Recent Changes
@@ -72,10 +77,10 @@ jobs:
         with:
           node-version: "24"
           cache: npm
-          cache-dependency-path: crates/libretune-app/package-lock.json
+          cache-dependency-path: source_code/crates/libretune-app/package-lock.json
 
       - name: Frontend type check
-        working-directory: crates/libretune-app
+        working-directory: source_code/crates/libretune-app
         run: |
           npm ci
           npm run check:tauri-sync
@@ -107,21 +112,21 @@ jobs:
         with:
           node-version: "24"
           cache: npm
-          cache-dependency-path: crates/libretune-app/package-lock.json
+          cache-dependency-path: source_code/crates/libretune-app/package-lock.json
 
       - name: Install frontend dependencies
-        working-directory: crates/libretune-app
+        working-directory: source_code/crates/libretune-app
         run: npm ci
 
       - name: Stamp nightly version
-        working-directory: crates/libretune-app/src-tauri
+        working-directory: source_code/crates/libretune-app/src-tauri
         run: |
           DATE_STAMP=${{ needs.check-changes.outputs.date_stamp }}
           sed -i "s/\"version\": \"[^\"]*\"/\"version\": \"0.1.0-nightly.${DATE_STAMP}\"/" tauri.conf.json
           echo "Version stamped as 0.1.0-nightly.${DATE_STAMP}"
 
       - name: Build Tauri app (Linux)
-        working-directory: crates/libretune-app
+        working-directory: source_code/crates/libretune-app
         run: npx tauri build --target x86_64-unknown-linux-gnu
 
       - name: Check AppImage glibc baseline
@@ -130,13 +135,13 @@ jobs:
       - uses: ./.github/actions/collect-tauri-artifacts
         with:
           platform: linux
-          dest: crates/libretune-app/artifacts/linux
+          dest: source_code/crates/libretune-app/artifacts/linux
 
       - name: Upload Linux artifacts
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: linux-x86_64-${{ needs.check-changes.outputs.date_stamp }}
-          path: crates/libretune-app/artifacts/linux/*
+          path: source_code/crates/libretune-app/artifacts/linux/*
           if-no-files-found: error
           retention-days: 7
 
@@ -157,26 +162,26 @@ jobs:
         with:
           node-version: "24"
           cache: npm
-          cache-dependency-path: crates/libretune-app/package-lock.json
+          cache-dependency-path: source_code/crates/libretune-app/package-lock.json
 
       - name: Install frontend dependencies
-        working-directory: crates/libretune-app
+        working-directory: source_code/crates/libretune-app
         run: npm ci
 
       - name: Build Tauri app (Windows - Portable)
-        working-directory: crates/libretune-app
+        working-directory: source_code/crates/libretune-app
         run: npx tauri build --target x86_64-pc-windows-msvc --no-bundle
 
       - uses: ./.github/actions/collect-tauri-artifacts
         with:
           platform: windows
-          dest: crates/libretune-app/artifacts/windows
+          dest: source_code/crates/libretune-app/artifacts/windows
 
       - name: Upload Windows artifacts
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: windows-x86_64-${{ needs.check-changes.outputs.date_stamp }}
-          path: crates/libretune-app/artifacts/windows/*
+          path: source_code/crates/libretune-app/artifacts/windows/*
           if-no-files-found: error
           retention-days: 7
 
@@ -197,14 +202,14 @@ jobs:
         with:
           node-version: "24"
           cache: npm
-          cache-dependency-path: crates/libretune-app/package-lock.json
+          cache-dependency-path: source_code/crates/libretune-app/package-lock.json
 
       - name: Install frontend dependencies
-        working-directory: crates/libretune-app
+        working-directory: source_code/crates/libretune-app
         run: npm ci
 
       - name: Stamp nightly version
-        working-directory: crates/libretune-app/src-tauri
+        working-directory: source_code/crates/libretune-app/src-tauri
         run: |
           DATE_STAMP=${{ needs.check-changes.outputs.date_stamp }}
           sed -i '' "s/\"version\": \"[^\"]*\"/\"version\": \"0.1.0-nightly.${DATE_STAMP}\"/" tauri.conf.json
@@ -216,23 +221,23 @@ jobs:
           rustup target add x86_64-apple-darwin
 
       - name: Build Tauri app (macOS ARM)
-        working-directory: crates/libretune-app
+        working-directory: source_code/crates/libretune-app
         run: npx tauri build --target aarch64-apple-darwin
 
       - name: Build Tauri app (macOS Intel)
-        working-directory: crates/libretune-app
+        working-directory: source_code/crates/libretune-app
         run: npx tauri build --target x86_64-apple-darwin
 
       - uses: ./.github/actions/collect-tauri-artifacts
         with:
           platform: macos
-          dest: crates/libretune-app/artifacts/macos
+          dest: source_code/crates/libretune-app/artifacts/macos
 
       - name: Upload macOS artifacts
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: macos-aarch64-x86_64-${{ needs.check-changes.outputs.date_stamp }}
-          path: crates/libretune-app/artifacts/macos/*
+          path: source_code/crates/libretune-app/artifacts/macos/*
           if-no-files-found: error
           retention-days: 7
 
@@ -241,6 +246,10 @@ jobs:
     needs: [check-changes, build-linux, build-windows, build-macos]
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # Downloaded artifacts and the staged release files live at the repo root.
+    defaults:
+      run:
+        working-directory: .
     steps:
       - name: Download all artifacts
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2

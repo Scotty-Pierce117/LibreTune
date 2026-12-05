@@ -20,6 +20,11 @@ env:
   CARGO_TERM_COLOR: always
   CARGO_INCREMENTAL: "0"
 
+# Everything the build touches lives under source_code/.
+defaults:
+  run:
+    working-directory: source_code
+
 jobs:
   create-release:
     name: Create Release
@@ -83,14 +88,14 @@ jobs:
         with:
           node-version: "24"
           cache: npm
-          cache-dependency-path: crates/libretune-app/package-lock.json
+          cache-dependency-path: source_code/crates/libretune-app/package-lock.json
 
       - name: Install frontend dependencies
-        working-directory: crates/libretune-app
+        working-directory: source_code/crates/libretune-app
         run: npm ci
 
       - name: Build Tauri app (Linux)
-        working-directory: crates/libretune-app
+        working-directory: source_code/crates/libretune-app
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ startsWith(github.ref, 'refs/tags/') && secrets.TAURI_SIGNING_PRIVATE_KEY || '' }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ startsWith(github.ref, 'refs/tags/') && secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD || '' }}
@@ -102,13 +107,13 @@ jobs:
       - uses: ./.github/actions/collect-tauri-artifacts
         with:
           platform: linux
-          dest: crates/libretune-app/artifacts/linux
+          dest: source_code/crates/libretune-app/artifacts/linux
 
       - name: Upload Linux artifacts
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: linux-x86_64
-          path: crates/libretune-app/artifacts/linux/*
+          path: source_code/crates/libretune-app/artifacts/linux/*
           if-no-files-found: error
           retention-days: 30
 
@@ -129,14 +134,14 @@ jobs:
         with:
           node-version: "24"
           cache: npm
-          cache-dependency-path: crates/libretune-app/package-lock.json
+          cache-dependency-path: source_code/crates/libretune-app/package-lock.json
 
       - name: Install frontend dependencies
-        working-directory: crates/libretune-app
+        working-directory: source_code/crates/libretune-app
         run: npm ci
 
       - name: Build Tauri app (Windows)
-        working-directory: crates/libretune-app
+        working-directory: source_code/crates/libretune-app
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ startsWith(github.ref, 'refs/tags/') && secrets.TAURI_SIGNING_PRIVATE_KEY || '' }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ startsWith(github.ref, 'refs/tags/') && secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD || '' }}
@@ -145,13 +150,13 @@ jobs:
       - uses: ./.github/actions/collect-tauri-artifacts
         with:
           platform: windows
-          dest: crates/libretune-app/artifacts/windows
+          dest: source_code/crates/libretune-app/artifacts/windows
 
       - name: Upload Windows artifacts
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: windows-x86_64
-          path: crates/libretune-app/artifacts/windows/*
+          path: source_code/crates/libretune-app/artifacts/windows/*
           if-no-files-found: error
           retention-days: 30
 
@@ -172,10 +177,10 @@ jobs:
         with:
           node-version: "24"
           cache: npm
-          cache-dependency-path: crates/libretune-app/package-lock.json
+          cache-dependency-path: source_code/crates/libretune-app/package-lock.json
 
       - name: Install frontend dependencies
-        working-directory: crates/libretune-app
+        working-directory: source_code/crates/libretune-app
         run: npm ci
 
       - name: Add Rust targets
@@ -184,14 +189,14 @@ jobs:
           rustup target add x86_64-apple-darwin
 
       - name: Build Tauri app (macOS ARM)
-        working-directory: crates/libretune-app
+        working-directory: source_code/crates/libretune-app
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ startsWith(github.ref, 'refs/tags/') && secrets.TAURI_SIGNING_PRIVATE_KEY || '' }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ startsWith(github.ref, 'refs/tags/') && secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD || '' }}
         run: npx tauri build --target aarch64-apple-darwin --config '${{ needs.create-release.outputs.tauri_config }}'
 
       - name: Build Tauri app (macOS Intel)
-        working-directory: crates/libretune-app
+        working-directory: source_code/crates/libretune-app
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ startsWith(github.ref, 'refs/tags/') && secrets.TAURI_SIGNING_PRIVATE_KEY || '' }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ startsWith(github.ref, 'refs/tags/') && secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD || '' }}
@@ -200,13 +205,13 @@ jobs:
       - uses: ./.github/actions/collect-tauri-artifacts
         with:
           platform: macos
-          dest: crates/libretune-app/artifacts/macos
+          dest: source_code/crates/libretune-app/artifacts/macos
 
       - name: Upload macOS artifacts
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: macos-aarch64-x86_64
-          path: crates/libretune-app/artifacts/macos/*
+          path: source_code/crates/libretune-app/artifacts/macos/*
           if-no-files-found: error
           retention-days: 30
 
@@ -215,6 +220,10 @@ jobs:
     needs: [create-release, build-linux, build-windows, build-macos]
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # Downloaded artifacts and the updater manifest live at the repo root.
+    defaults:
+      run:
+        working-directory: .
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -237,7 +246,7 @@ jobs:
           set -euo pipefail
           shopt -s nullglob
           sudo apt-get update -q && sudo apt-get install -y -q minisign
-          jq -r '.plugins.updater.pubkey' crates/libretune-app/src-tauri/tauri.conf.json \
+          jq -r '.plugins.updater.pubkey' source_code/crates/libretune-app/src-tauri/tauri.conf.json \
             | base64 -d > updater.pub
 
           one() { # one <glob> → exactly one match or fail

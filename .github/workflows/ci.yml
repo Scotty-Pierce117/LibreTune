@@ -14,6 +14,13 @@ env:
   CARGO_TERM_COLOR: always
   CARGO_INCREMENTAL: "0"
 
+# The Rust workspace, frontend and gauge engine all live under source_code/.
+# Run steps default there; paths consumed by actions (cache, artifacts, job
+# working-directory) are prefixed explicitly below.
+defaults:
+  run:
+    working-directory: source_code
+
 jobs:
   format:
     name: Format
@@ -46,6 +53,14 @@ jobs:
 
       - name: Test
         run: cargo test --workspace
+
+      # The v2 gauge model generates TypeScript bindings into
+      # packages/gauge-core (ts-rs export tests). Regenerate, then fail if
+      # the committed files drifted from the Rust source of truth.
+      - name: Check generated gauge-core bindings are in sync
+        run: |
+          cargo test -p libretune-core dash::v2::model::export_bindings
+          git diff --exit-code -- packages/gauge-core/src/generated
 
       - name: Clippy
         run: cargo clippy --workspace -- -D warnings
@@ -87,7 +102,7 @@ jobs:
     timeout-minutes: 15
     defaults:
       run:
-        working-directory: crates/libretune-app
+        working-directory: source_code/crates/libretune-app
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -96,9 +111,15 @@ jobs:
         with:
           node-version: "24"
           cache: npm
-          cache-dependency-path: crates/libretune-app/package-lock.json
+          cache-dependency-path: source_code/crates/libretune-app/package-lock.json
 
       - name: Install dependencies
+        run: npm ci
+
+      # The app type-checks gauge-core source directly (its sandbox uses
+      # `acorn`), so the frontend job needs that package's node_modules too.
+      - name: Install gauge-core dependencies
+        working-directory: source_code/packages/gauge-core
         run: npm ci
 
       # `tauri build` (nightly/release only) rejects mismatched major.minor
@@ -118,6 +139,38 @@ jobs:
 
       - name: Build
         run: npm run build
+
+  gauge-core:
+    name: Gauge engine
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: source_code/packages/gauge-core
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: source_code/packages/gauge-core/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Type check
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      # Includes the golden painter op-stream snapshots (reference records
+      # of the pre-overhaul renderers). `vitest run -u` regenerates them
+      # deliberately when a renderer change is intended.
+      - name: Unit tests and golden snapshots
+        run: npm run test:run
 
   security-audit:
     name: Security Audit
@@ -142,9 +195,13 @@ jobs:
   ci:
     name: CI
     if: always()
-    needs: [format, rust-linux, rust-windows, rust-macos, frontend, security-audit]
+    needs: [format, rust-linux, rust-windows, rust-macos, frontend, gauge-core, security-audit]
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    # No checkout in this job; stay in the runner's workspace root.
+    defaults:
+      run:
+        working-directory: .
     steps:
       - name: All required jobs passed
         run: |
@@ -155,6 +212,7 @@ jobs:
             "${{ needs.rust-windows.result }}"
             "${{ needs.rust-macos.result }}"
             "${{ needs.frontend.result }}"
+            "${{ needs.gauge-core.result }}"
             "${{ needs.security-audit.result }}"
           )
           for r in "${results[@]}"; do

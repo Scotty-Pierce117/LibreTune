@@ -9,7 +9,7 @@
 
 Modern, open-source ECU tuning software for Speeduino, rusEFI, epicEFI, and other INI-compatible aftermarket engine control units. Built with a Rust core and a native desktop UI via Tauri.
 
-> ⚠️ **Pre-release software.** LibreTune is under active development and has not shipped a stable release yet. The [nightly build](https://github.com/RallyPat/LibreTune/releases/tag/nightly) is the recommended way to run it — it is rebuilt whenever there are new commits and published only after the full test suite passes. Expect rough edges, and keep backups of your tunes. Contributions are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md) and the [CHANGELOG](CHANGELOG.md) for what's landed recently.
+> ⚠️ **Pre-release software.** LibreTune is under active development and has not shipped a stable release yet. The [nightly build](https://github.com/RallyPat/LibreTune/releases/tag/nightly) is the recommended way to run it — it is rebuilt whenever there are new commits and published only after the full test suite passes. Expect rough edges, and keep backups of your tunes. Contributions are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md) and the [CHANGELOG](source_code/CHANGELOG.md) for what's landed recently.
 
 ## Get LibreTune
 
@@ -35,7 +35,7 @@ Download the latest **[nightly build](https://github.com/RallyPat/LibreTune/rele
 
 </details>
 
-![LibreTune VE Table](docs/screenshots/vetable.png)
+![LibreTune VE Table](source_code/docs/screenshots/vetable.png)
 
 ## Features
 
@@ -66,20 +66,20 @@ Project-based workflow with restore points, Git-based tune versioning, CSV expor
 - **Action scripting**: Record and replay tuning actions across tunes, with INI-backed validation
 - **Lua scripting**: Sandboxed Lua 5.4 engine for custom calculations, automated test sequences, and advanced data processing (**Tools → ECU Lua Editor**)
 - **Extensible**: WASM plugin system with sandboxing and permission model
-- **Localization**: i18n scaffold with English, Brazilian Portuguese (`pt-BR`), and Hungarian (`hu-HU`); add new locales under `crates/libretune-app/src/i18n/locales/`
+- **Localization**: i18n scaffold with English, Brazilian Portuguese (`pt-BR`), and Hungarian (`hu-HU`); add new locales under `source_code/crates/libretune-app/src/i18n/locales/`
 - **Demo mode**: Run the app without an ECU using the bundled simulator (Settings → Enable Demo Mode)
 
-For full documentation, open the in-app manual (**Help → User Manual** — bundled with every build, no internet needed) or read the [architecture overview](docs/architecture.md).
+For full documentation, open the in-app manual (**Help → User Manual** — bundled with every build, no internet needed) or read the [architecture overview](source_code/docs/architecture.md).
 
 ## Screenshots
 
 | Welcome Screen | Settings Dialog | Dashboard |
 |:--------------:|:---------------:|:---------:|
-| ![Welcome](docs/screenshots/welcome.png) | ![Settings](docs/screenshots/settingsdialog.png) | ![Dashboard](docs/screenshots/LibreTune_dash.png) |
+| ![Welcome](source_code/docs/screenshots/welcome.png) | ![Settings](source_code/docs/screenshots/settingsdialog.png) | ![Dashboard](source_code/docs/screenshots/LibreTune_dash.png) |
 
 | AutoTune | ECU Settings | VE Table |
 |:--------:|:------------:|:--------:|
-| ![AutoTune](docs/screenshots/autotune.png) | ![ECU Settings](docs/screenshots/ECUSettings.png) | ![VE Table](docs/screenshots/vetable.png) |
+| ![AutoTune](source_code/docs/screenshots/autotune.png) | ![ECU Settings](source_code/docs/screenshots/ECUSettings.png) | ![VE Table](source_code/docs/screenshots/vetable.png) |
 
 ## Supported ECUs
 
@@ -89,7 +89,8 @@ For full documentation, open the in-app manual (**Help → User Manual** — bun
 | **rusEFI** | ✅ | ✅ |
 | **FOME** | ✅ | ✅ |
 | **epicEFI** | ✅ | ✅ |
-| **MegaSquirt MS2/MS3** | ✅ | Partial |
+| **MegaSquirt MS3** | ✅ | ✅ (1.6.2 reads, table writes and burns verified) |
+| **MegaSquirt MS2** | ✅ | Partial |
 
 Any ECU using the standard INI definition format should be compatible.
 
@@ -104,7 +105,7 @@ You will need **Rust (stable)** via [rustup](https://rustup.rs), **Node.js 20+**
 
 ```bash
 git clone https://github.com/RallyPat/LibreTune.git
-cd LibreTune/crates/libretune-app
+cd LibreTune/source_code/crates/libretune-app
 npm install
 npm run tauri dev
 ```
@@ -117,63 +118,71 @@ For an optimized release build, run `npm run tauri build` instead.
 
 ```
 libretune/
-├── crates/
-│   ├── libretune-core/         # Core Rust library
-│   │   └── src/
-│   │       ├── ini/            # INI file parsing
-│   │       ├── protocol/       # Serial communication
-│   │       ├── ecu/            # ECU memory model
-│   │       ├── datalog/        # Data logging
-│   │       ├── autotune/       # AutoTune algorithms
-│   │       ├── tune/           # Tune file management
-│   │       ├── dash/           # Dashboard format (incl. layout.rs defaults)
-│   │       ├── agent/          # AI assistant orchestrator, tools, safety tiers
-│   │       ├── llm/            # LLM provider trait + OpenAI/Anthropic/Google impls
-│   │       └── project/        # Project, restore points, Git versioning
-│   └── libretune-app/          # Tauri desktop application
-│       ├── src/                # React frontend (TypeScript)
-│       │   ├── components/     # UI (dialogs, dashboards, gauges, tuner-ui, …)
-│       │   ├── contexts/       # Cross-cutting React providers
-│       │   ├── hooks/          # Reusable hooks (realtime, ECU events, …)
-│       │   ├── i18n/           # Localization (en, hu-HU, pt-BR)
-│       │   └── stores/         # State stores
-│       └── src-tauri/          # Tauri backend (Rust)
-│           └── src/
-│               ├── commands/   # Tauri commands (~80 topic modules)
-│               └── state.rs    # Shared AppState
-├── docs/                       # User manual (mdBook) + architecture.md
-├── scripts/                    # Build and development scripts
-├── CHANGELOG.md                # Keep-a-Changelog history
-└── Cargo.toml                  # Workspace root
+├── source_code/                # Cargo workspace
+│   ├── crates/
+│   │   ├── libretune-core/     # Core Rust library
+│   │   │   └── src/
+│   │   │       ├── ini/        # INI file parsing
+│   │   │       ├── protocol/   # Serial communication
+│   │   │       ├── ecu/        # ECU memory model
+│   │   │       ├── datalog/    # Data logging
+│   │   │       ├── autotune/   # AutoTune algorithms
+│   │   │       ├── tune/       # Tune file management
+│   │   │       ├── dash/       # Dashboard format (incl. layout.rs defaults)
+│   │   │       ├── agent/      # AI assistant orchestrator, tools, safety tiers
+│   │   │       ├── llm/        # LLM provider trait + OpenAI/Anthropic/Google impls
+│   │   │       └── project/    # Project, restore points, Git versioning
+│   │   └── libretune-app/      # Tauri desktop application
+│   │       ├── src/            # React frontend (TypeScript)
+│   │       │   ├── components/ # UI (dialogs, dashboards, gauges, tuner-ui, …)
+│   │       │   ├── contexts/   # Cross-cutting React providers
+│   │       │   ├── hooks/      # Reusable hooks (realtime, ECU events, …)
+│   │       │   ├── i18n/       # Localization (en, hu-HU, pt-BR)
+│   │       │   └── stores/     # State stores
+│   │       └── src-tauri/      # Tauri backend (Rust)
+│   │           └── src/
+│   │               ├── commands/ # Tauri commands (~80 topic modules)
+│   │               └── state.rs  # Shared AppState
+│   ├── docs/                   # User manual (mdBook) + architecture.md
+│   ├── packages/gauge-core/    # Framework-independent gauge engine
+│   ├── scripts/                # Build and development scripts
+│   ├── CHANGELOG.md            # Keep-a-Changelog history
+│   └── Cargo.toml              # Workspace root
+├── .github/                    # CI, release workflows, issue templates
+├── CONTRIBUTING.md
+├── LICENSE
+└── README.md
 ```
 
-For a deeper dive into module boundaries and Phase 1–8 cleanup history, see [docs/architecture.md](docs/architecture.md) and [CHANGELOG.md](CHANGELOG.md).
+For a deeper dive into module boundaries and Phase 1–8 cleanup history, see [source_code/docs/architecture.md](source_code/docs/architecture.md) and [source_code/CHANGELOG.md](source_code/CHANGELOG.md).
 
 ## Development
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for development setup and guidelines, and [docs/architecture.md](docs/architecture.md) for a tour of the codebase.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for development setup and guidelines, and [source_code/docs/architecture.md](source_code/docs/architecture.md) for a tour of the codebase.
 
 ### Tests
 
 ```bash
-# Rust workspace
+# Rust workspace (from the repo root)
+cd source_code
 cargo test --workspace
 
 # Frontend (vitest)
-cd crates/libretune-app && npm run test:run
+cd source_code/crates/libretune-app && npm run test:run
 ```
 
 ### Lints & type checks
 
 ```bash
+cd source_code
 cargo clippy --workspace --all-targets -- -D warnings
 cargo fmt --all -- --check
 
-cd crates/libretune-app
+cd source_code/crates/libretune-app
 npm run typecheck
 ```
 
-The full pre-push pipeline (build + tests + clippy + fmt + frontend build/tests) is wrapped in [scripts/pre-push.sh](scripts/pre-push.sh). Both Git hooks are opt-in: `scripts/setup-git-hooks.ps1` (or `.sh`) enables the pre-commit format check, and `./scripts/pre-push.sh --install-hook` runs the full pipeline before every push.
+The full pre-push pipeline (build + tests + clippy + fmt + frontend build/tests) is wrapped in [source_code/scripts/pre-push.sh](source_code/scripts/pre-push.sh). Both Git hooks are opt-in: `source_code/scripts/setup-git-hooks.ps1` (or `.sh`) enables the pre-commit format check, and `./source_code/scripts/pre-push.sh --install-hook` runs the full pipeline before every push.
 
 ## License
 
