@@ -29,3 +29,29 @@ _Avoid_: datalog as a name for every log source
 **Fault review**:
 The pass over a drive log that finds and locates lost-sync events, CEL faults, resets, AFR excursions, and sensor dropouts, with the rule that fired. It reports evidence; it does not propose tune changes.
 _Avoid_: diagnostics, log analysis (as names for this pass)
+
+## Search
+
+**Command palette**:
+The single `Ctrl/Cmd+K` surface that finds **Table**, **Curve**, **Constant**, and **Dialog** entries, **App settings**, help topics, and **Commands**, and opens or runs the selected result.
+_Avoid_: global search, quick open, findability
+
+**Search corpus**:
+The read-only, definition-scoped index of **Table**, **Curve**, **Constant**, and **Dialog** entries, rebuilt when the loaded definition changes; **App settings**, help topics, and **Commands** are merged in at search time.
+_Avoid_: search index, search catalog
+
+**Constant**:
+A named value in the loaded ECU definition — scalar, array, or bit field — independent of where a dialog displays it.
+_Avoid_: setting, parameter, variable
+
+**Field**:
+A control inside a generated INI dialog that displays or edits a **constant**; one **constant** may have several field locations across dialogs.
+_Avoid_: setting
+
+**App setting**:
+A LibreTune preference outside the tune, owned by the application rather than the ECU definition.
+_Avoid_: setting (alone), constant
+
+**Command**:
+A named user action exposed by an app or INI menu that the **command palette** can run; contextual table and dialog operations are not commands.
+_Avoid_: action, menu item

@@ -13,6 +13,19 @@ relevant.
 
 ## [Unreleased]
 
+### 2026-12-04 - Findability model decided
+
+One `Ctrl/Cmd+K` command palette over a definition-scoped search corpus;
+detail in [issue #38](https://github.com/Scotty-Pierce117/LibreTune/issues/38).
+
+#### Added
+- **ADR** `docs/adr/0001-command-palette-search-corpus.md` records the
+  palette, corpus contract, canonical-entity rows, and the rejected
+  alternatives.
+- **Search vocabulary** in `GLOSSARY.md`: command palette, search corpus,
+  constant, field, app setting, and command (so "setting" is reserved for
+  LibreTune preferences, not INI constants).
+
 ### 2026-12-04 - Dashboard preview is a gauge demo
 
 **Preview** nudged each known channel by under 1% around a fixed cruise
