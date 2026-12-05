@@ -62,6 +62,8 @@ pub async fn burn_to_ecu(
     state: tauri::State<'_, AppState>,
     force: Option<bool>,
 ) -> Result<(), String> {
+    crate::commands::engine_guard::require_engine_stopped(&state).await?;
+
     if !force.unwrap_or(false) {
         let report = crate::commands::pin_conflicts::scan_pin_conflicts(&state).await?;
         if report.has_conflicts() {

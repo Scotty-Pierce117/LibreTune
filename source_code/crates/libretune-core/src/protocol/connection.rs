@@ -1822,7 +1822,11 @@ impl Connection {
             // answers a page read with 0x02 on some firmware — and an error
             // flag carries the ECU's own message, which is far more useful
             // than "Read error, status: 137".
-            strip_status_byte(&response.payload, params.length as usize, "Read")?
+            strip_status_byte(
+                &response.payload,
+                params.length as usize,
+                &format!("Read page {}", params.page),
+            )?
         } else {
             // Legacy protocol: the reply length is exactly the requested
             // count, so let the read return as soon as it has arrived instead

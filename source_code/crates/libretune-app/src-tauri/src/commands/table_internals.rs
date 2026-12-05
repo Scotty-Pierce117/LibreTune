@@ -374,6 +374,8 @@ pub(crate) async fn update_table_z_values_internal(
     table_name: &str,
     z_values: Vec<Vec<f64>>,
 ) -> Result<(), String> {
+    crate::commands::engine_guard::require_engine_stopped(state).await?;
+
     // Snapshot only what we need from the definition, then drop the lock
     // before doing any ECU I/O below — holding it across a blocking
     // conn.write_memory() call starves every other command that needs the
@@ -486,6 +488,8 @@ pub(crate) async fn update_constant_array_internal(
     constant_name: &str,
     values: Vec<f64>,
 ) -> Result<(), String> {
+    crate::commands::engine_guard::require_engine_stopped(state).await?;
+
     // Snapshot only what we need from the definition, then drop the lock
     // before doing any ECU I/O below — holding it across a blocking
     // conn.write_memory() call starves every other command that needs the

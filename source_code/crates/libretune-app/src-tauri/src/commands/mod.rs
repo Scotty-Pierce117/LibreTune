@@ -33,6 +33,7 @@ pub mod data_logging;
 pub mod debug_realtime;
 pub mod demo;
 pub mod dyno;
+pub mod engine_guard;
 pub mod file_io;
 pub mod find_inis;
 pub mod firmware_update;

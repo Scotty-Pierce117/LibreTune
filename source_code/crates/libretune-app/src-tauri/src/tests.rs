@@ -182,7 +182,7 @@ mod concurrency_tests {
     /// update_curve_data, update_table_data, and update_constant_string
     /// (2026-08-01): snapshot from `definition`, drop it, then do slow
     /// "ECU write" work.
-    fn build_state_for_lock_tests() -> Arc<AppState> {
+    pub(super) fn build_state_for_lock_tests() -> Arc<AppState> {
         let dev_path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("resources")
             .join("demo.ini");
@@ -903,5 +903,61 @@ signature = "Speeduino 2023-04"
             .err()
             .expect("err expected");
         assert!(err.contains("Factory-based connect failed"));
+    }
+}
+
+#[cfg(test)]
+mod engine_guard_refusal_tests {
+    use super::*;
+    use crate::commands::constant_update::update_constant_internal;
+    use libretune_core::protocol::{Connection, ConnectionConfig};
+    use libretune_core::simulator::EcuSimulator;
+    use std::time::Duration;
+
+    /// #49 acceptance: a refusal reaches the caller *and* leaves the tune
+    /// untouched. This is the command-layer path, not the pure predicate:
+    /// the guard must see RPM through the same realtime snapshot a live
+    /// connection uses, and must return before any state is mutated.
+    #[tokio::test]
+    async fn a_running_engine_refuses_update_constant_and_leaves_the_tune_unmodified() {
+        let state = super::concurrency_tests::build_state_for_lock_tests();
+
+        // Install a live simulator that is already turning. Ticking by hand
+        // disables its wall-clock auto-tick, so the RPM is deterministic.
+        let ini = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("resources")
+            .join("demo.ini");
+        let def = EcuDefinition::from_file(ini.to_string_lossy().as_ref()).expect("load demo INI");
+        let simulator = EcuSimulator::from_definition(&def);
+        simulator.tick_engine(Duration::from_millis(500));
+        let mut connection = Connection::with_protocol(
+            ConnectionConfig::default(),
+            def.protocol.clone(),
+            def.endianness,
+        );
+        connection
+            .connect_with_channel(Box::new(simulator.channel()))
+            .expect("simulator handshake");
+        *state.connection.lock().await = Some(connection);
+
+        assert!(
+            !*state.tune_modified.lock().await,
+            "the fixture starts with an unmodified tune"
+        );
+
+        // `launchRpm` is a plain scalar, so the call reaches the engine guard
+        // past the Bits pin-conflict check and before any write.
+        let err = update_constant_internal(&state, "launchRpm".to_string(), 5_000.0)
+            .await
+            .expect_err("a running engine must refuse the write");
+
+        assert!(
+            err.to_ascii_lowercase().contains("engine stopped"),
+            "the refusal must say the engine has to be stopped: {err}"
+        );
+        assert!(
+            !*state.tune_modified.lock().await,
+            "a refused write must not mark the tune modified: {err}"
+        );
     }
 }
