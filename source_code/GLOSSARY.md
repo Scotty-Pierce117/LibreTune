@@ -44,6 +44,24 @@ _Avoid_: backup (alone), restore point (the baseline is the pre-LibreTune origin
 The largest payload an ECU will accept in one framed serial read or write, reported by the ECU on connect; the definition's `blockingFactor` is only the fallback when the ECU does not answer.
 _Avoid_: buffer size, chunk size, page size (a page is the addressable unit; the blocking factor is the frame budget)
 
+## Channels and outputs
+
+**Controller output channel**:
+A realtime channel the ECU publishes at a fixed byte offset in its output block. It is the only kind a **Channel selector** or an SD-card **Field selection** can bind; a formula channel is computed by the host and has no offset.
+_Avoid_: output channel (alone), raw channel
+
+**Channel selector**:
+The dialog control that binds a **Load axis** or **Feedback input (PV)** to a **Controller output channel** by writing the channel's offset and byte size into two tune constants.
+_Avoid_: channel picker, channel dropdown
+
+**Load axis**:
+The tunable axis of a Generic PWM table or curve, bound to a **Controller output channel** — the table's Y axis and the curve's X axis.
+_Avoid_: load channel, Y axis (alone)
+
+**Feedback input (PV)**:
+The measured process variable a Generic Closed-Loop controller drives toward its target, bound to a **Controller output channel**.
+_Avoid_: PV channel, feedback channel
+
 ## Logs
 
 **Drive log**:
